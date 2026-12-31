@@ -60,4 +60,5 @@ namespace GenesisOpenWorld
     bool IsSiteDiscovered(int32 Index);
     int32 GetInstancedBatchCount();
     int32 GetTotalStaticInstances();
+    FVector GetFastTravelLocationCm(int32 SiteIndex);
 }

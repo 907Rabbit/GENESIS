@@ -1050,6 +1050,43 @@ void BuildOpenWorld(
         SpawnLabel(World, {Cx, Py - 980, BaseZ + 320}, {0, -90, 0}, TEXT("NORTH POLAR RELAY  /  +320 M N"), 22.f);
     }
 
+    // 8f. CORE-005-H: Climbable Lab 01 Rooftop Stairs + Observation Deck (Z = 480) & Long-Distance Pathway Network (all HISM-batched)
+    {
+        // Walkable exterior staircase along Lab 01 south wall rising from Z = 0 (-360, -520) up to Lab 01 Roof (Z = 478)
+        for (int32 Step = 0; Step < 16; ++Step)
+        {
+            const double Sx = -240.0 + Step * 64.0;
+            const double Sz = 15.0 + Step * 30.0;
+            SpawnBox(World, Cube, {Sx, -540.0, Sz}, {74.0, 160.0, 30.0}, Concrete);
+        }
+        // Lab 01 Rooftop safety parapets around roof deck (X=-475..1205, Y=-450..450, Z=478)
+        SpawnBox(World, Cube, {365,  445, 530}, {1680, 18, 104}, Steel);
+        SpawnBox(World, Cube, {-470,   0, 530}, {18, 900, 104}, Steel);
+        SpawnBox(World, Cube, {1200,   0, 530}, {18, 900, 104}, Steel);
+        SpawnBox(World, Cube, {840, -445, 530}, {730, 18, 104}, Steel); // Leave gap at stairs top
+        SpawnLabel(World, {365, 390, 620}, {0, -90, 0}, TEXT("LAB 01 ROOFTOP OBSERVATORY  /  +4.8 M"), 18.f);
+
+        // Long-distance graphite pathway guide pylons connecting all 10 sites
+        auto SpawnPylonRoute = [&](FVector2D A, FVector2D B, int32 Count)
+        {
+            for (int32 i = 1; i < Count; ++i)
+            {
+                const double T = double(i) / double(Count);
+                const double Px = FMath::Lerp(A.X, B.X, T);
+                const double Py = FMath::Lerp(A.Y, B.Y, T);
+                const double Gz = SampleTerrainHeightCm(Px, Py);
+                SpawnBox(World, Cube, {Px, Py, Gz + 110.0}, {22, 22, 220}, Steel);
+                SpawnBox(World, Cube, {Px, Py, Gz + 225.0}, {68, 18, 18}, Concrete);
+            }
+        };
+        // Containment Rotunda 03 -> Badlands Observatory
+        SpawnPylonRoute({-10400, 1200}, {-21000, -11000}, 7);
+        // Observation Ridge -> Archive Vault
+        SpawnPylonRoute({-2200, 7800}, {-2200, 18500}, 5);
+        // Containment Rotunda 03 -> Far West Beacon
+        SpawnPylonRoute({-10400, 1200}, {-44000, 0}, 8);
+    }
+
     // 9. Horizon Megastructure Spires around R = 148 m
     for (int32 Index = 0; Index < 8; ++Index)
     {
@@ -1154,4 +1191,23 @@ bool IsSiteDiscovered(int32 Index)
 
 int32 GetInstancedBatchCount() { return GStream.StaticBatches.Num(); }
 int32 GetTotalStaticInstances() { return GStream.TotalStaticInstances; }
+
+FVector GetFastTravelLocationCm(int32 SiteIndex)
+{
+    const int32 Safe = ((SiteIndex % UE_ARRAY_COUNT(Landmarks)) + UE_ARRAY_COUNT(Landmarks)) % UE_ARRAY_COUNT(Landmarks);
+    switch (Safe)
+    {
+    case 0: return FVector(-335.0, -180.0, 94.0);             // LAB 01
+    case 1: return FVector(-4200.0, 1000.0, SampleTerrainHeightCm(-4200.0, 1000.0) + 110.0);
+    case 2: return FVector(-2200.0, 7800.0, SampleTerrainHeightCm(-2200.0, 7800.0) + 120.0);
+    case 3: return FVector(-3600.0, -7200.0, SampleTerrainHeightCm(-3600.0, -7200.0) + 110.0);
+    case 4: return FVector(-2200.0, 17650.0, 580.0);          // ARCHIVE VAULT aisle
+    case 5: return FVector(-9800.0, 1200.0, 220.0);           // CONTAINMENT ROTUNDA 03
+    case 6: return FVector(-43400.0, 0.0, 440.0);             // FAR WEST BEACON
+    case 7: return FVector(11000.0, 0.0, 280.0);              // RIFT CANYON BRIDGE
+    case 8: return FVector(-21200.0, -11000.0, 1750.0);       // BADLANDS OBSERVATORY deck
+    case 9: return FVector(-2200.0, 30750.0, 580.0);          // NORTH POLAR RELAY plaza
+    default: return FVector(-335.0, -180.0, 94.0);
+    }
+}
 } // namespace GenesisOpenWorld

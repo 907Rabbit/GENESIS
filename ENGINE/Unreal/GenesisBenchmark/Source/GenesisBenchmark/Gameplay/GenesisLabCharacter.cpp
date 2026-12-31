@@ -93,3 +93,6 @@ void AGenesisLabCharacter::CycleWaypoint() { if (CanNavigate()) Lab()->CycleWayp
 void AGenesisLabCharacter::CycleAtmosphere() { if (CanNavigate()) Lab()->CycleAtmosphere(); }
 
 void AGenesisLabCharacter::ToggleSurveyMap() { if (CanNavigate()) Lab()->ToggleSurveyMap(); }
+
+void AGenesisLabCharacter::ToggleGraphicsPreset() { if (CanNavigate()) Lab()->ToggleGraphicsPreset(); }
+void AGenesisLabCharacter::FastTravelToWaypoint() { if (CanNavigate()) Lab()->FastTravelToWaypoint(); }

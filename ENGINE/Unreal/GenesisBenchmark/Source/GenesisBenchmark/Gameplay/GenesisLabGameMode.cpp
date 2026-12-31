@@ -76,20 +76,7 @@ void AGenesisLabGameMode::InitGame(const FString& MapName, const FString& Option
 {
     Super::InitGame(MapName, Options, ErrorMessage);
     Start = GetWorld()->SpawnActor<APlayerStart>(StartView().GetLocation(), StartView().Rotator());
-        // CORE-005-F: Disable heavy Lumen GI/Reflections/VSM unused by matte achromatic graphite shading
-    auto SetCVarInt = [](const TCHAR* Name, int32 Val)
-    {
-        if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(Name))
-        {
-            Var->Set(Val, ECVF_SetByCode);
-        }
-    };
-    SetCVarInt(TEXT("r.DynamicGlobalIlluminationMethod"), 0);
-    SetCVarInt(TEXT("r.ReflectionMethod"), 0);
-    SetCVarInt(TEXT("r.Shadow.Virtual.Enable"), 0);
-    SetCVarInt(TEXT("r.AntiAliasingMethod"), 1);
-    SetCVarInt(TEXT("r.MotionBlurQuality"), 0);
-    SetCVarInt(TEXT("r.BloomQuality"), 0);
+        SetGraphicsPreset(false); // Default: PERFORMANCE (~100+ FPS on Iris Xe)
     BuildLaboratory();
 }
 
@@ -613,3 +600,58 @@ FVector AGenesisLabGameMode::GetSiteLocation(int32 Index) const { return Genesis
 
 int32 AGenesisLabGameMode::GetInstancedBatchCount() const { return GenesisOpenWorld::GetInstancedBatchCount(); }
 int32 AGenesisLabGameMode::GetTotalStaticInstances() const { return GenesisOpenWorld::GetTotalStaticInstances(); }
+
+void AGenesisLabGameMode::ToggleGraphicsPreset()
+{
+    SetGraphicsPreset(!bQualityGraphics);
+}
+
+void AGenesisLabGameMode::SetGraphicsPreset(bool bQuality)
+{
+    bQualityGraphics = bQuality;
+    auto SetCVarInt = [](const TCHAR* Name, int32 Val)
+    {
+        if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(Name))
+        {
+            Var->Set(Val, ECVF_SetByCode);
+        }
+    };
+    if (bQualityGraphics)
+    {
+        SetCVarInt(TEXT("r.DynamicGlobalIlluminationMethod"), 1);
+        SetCVarInt(TEXT("r.ReflectionMethod"), 1);
+        SetCVarInt(TEXT("r.Shadow.Virtual.Enable"), 1);
+        SetCVarInt(TEXT("r.AntiAliasingMethod"), 4);
+        SetCVarInt(TEXT("r.MotionBlurQuality"), 0);
+        SetCVarInt(TEXT("r.BloomQuality"), 0);
+        Message = TEXT("Graphics Preset: QUALITY (Lumen GI + VSM + TSR)");
+    }
+    else
+    {
+        SetCVarInt(TEXT("r.DynamicGlobalIlluminationMethod"), 0);
+        SetCVarInt(TEXT("r.ReflectionMethod"), 0);
+        SetCVarInt(TEXT("r.Shadow.Virtual.Enable"), 0);
+        SetCVarInt(TEXT("r.AntiAliasingMethod"), 1);
+        SetCVarInt(TEXT("r.MotionBlurQuality"), 0);
+        SetCVarInt(TEXT("r.BloomQuality"), 0);
+        Message = TEXT("Graphics Preset: PERFORMANCE (FXAA, High FPS)");
+    }
+}
+
+bool AGenesisLabGameMode::FastTravelToWaypoint()
+{
+    if (!GenesisOpenWorld::IsSiteDiscovered(ActiveWaypointIndex))
+    {
+        Message = FString::Printf(TEXT("Fast travel locked: %s not yet surveyed"), *GenesisOpenWorld::GetWaypointName(ActiveWaypointIndex));
+        return false;
+    }
+    auto* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+    APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+    if (!Pawn) return false;
+    const FVector Dest = GenesisOpenWorld::GetFastTravelLocationCm(ActiveWaypointIndex);
+    GenesisOpenWorld::UpdateTerrainStreaming(GetWorld(), Dest);
+    Pawn->SetActorLocation(Dest, false, nullptr, ETeleportType::TeleportPhysics);
+    bSurveyMapOpen = false;
+    Message = FString::Printf(TEXT("Fast traveled to %s"), *GenesisOpenWorld::GetWaypointName(ActiveWaypointIndex));
+    return true;
+}

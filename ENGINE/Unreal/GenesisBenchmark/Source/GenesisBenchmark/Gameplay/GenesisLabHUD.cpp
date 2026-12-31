@@ -74,8 +74,8 @@ void AGenesisLabHUD::DrawHUD()
         CompX + 12 * S, T + 8 * S, .88f, .94f, Regular);
     Text(FString::Printf(TEXT("WP [T]  %s"), *Mode->GetWaypointSummary(PlayerPos)),
         CompX + 12 * S, T + 28 * S, .88f, .84f, Regular);
-    Text(FString::Printf(TEXT("ATMO [V]  %s   |   SITES %d/%d"),
-        *Mode->GetAtmosphereName(), Mode->GetDiscoveredSiteCount(), Mode->GetTotalSiteCount()),
+    Text(FString::Printf(TEXT("ATMO [V] %s  |  GFX [F2] %s  |  SITES %d/%d"),
+        *Mode->GetAtmosphereName(), *Mode->GetGraphicsPresetName(), Mode->GetDiscoveredSiteCount(), Mode->GetTotalSiteCount()),
         CompX + 12 * S, T + 48 * S, .85f, .74f, Regular);
     Text(FString::Printf(TEXT("CHUNK (%d,%d) %d/25  |  PROPS %d  |  NEAREST %s"),
         Chunk.X, Chunk.Y, Mode->GetActiveChunkCount(), Mode->GetActiveProceduralProps(), *Nearest),
@@ -151,7 +151,7 @@ void AGenesisLabHUD::DrawHUD()
         Ink(Mx, My, Mw, Mh, .02f, .93f);
         Ink(Mx, My, Mw, 2, .85f);
         Ink(Mx, My + (Mh - 2) * S, Mw, 2, .50f);
-        Text(FString::Printf(TEXT("GENESIS ARCHITECTURAL SURVEY MAP   |   SITES %d/%d   |   [G] CLOSE   [T] WAYPOINT"),
+        Text(FString::Printf(TEXT("GENESIS SURVEY MAP  |  SITES %d/%d  |  [G] CLOSE  [T] WAYPOINT  [ENTER] FAST TRAVEL"),
             Mode->GetDiscoveredSiteCount(), Mode->GetTotalSiteCount()),
             Mx + 14 * S, My + 10 * S, .92f, .95f, Regular);
 

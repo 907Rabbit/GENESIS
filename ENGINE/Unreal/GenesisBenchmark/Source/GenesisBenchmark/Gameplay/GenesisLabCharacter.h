@@ -42,4 +42,6 @@ private:
     void CycleWaypoint();
     void CycleAtmosphere();
     void ToggleSurveyMap();
+    void ToggleGraphicsPreset();
+    void FastTravelToWaypoint();
 };

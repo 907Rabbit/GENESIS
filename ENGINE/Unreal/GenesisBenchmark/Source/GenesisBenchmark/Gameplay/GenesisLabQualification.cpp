@@ -574,6 +574,40 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         }
         break;
     case 37:
+        // CORE-005-H: Verify Fast Travel to surveyed Rift Canyon Bridge + QUALITY graphics preset (Lumen GI + VSM + TSR)
+        SetWaypointIndex(7);
+        if (!CheckQualification(FastTravelToWaypoint(), TEXT("CORE-005-H Fast Travel to surveyed Rift Canyon Bridge succeeded"))) return;
+        Player->SetControlRotation(FRotator(-6.0, 0.0, 0.0));
+        SetGraphicsPreset(true);
+        Next();
+        break;
+    case 38:
+        if (StageTime < 0.6) break;
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            QualificationTrace += FString::Printf(TEXT("QualityPreset gfx=%s pos=(%.1f,%.1f,%.1f) dt_ms=%.2f\n"),
+                *GetGraphicsPresetName(), Pos.X, Pos.Y, Pos.Z, DeltaSeconds * 1000.0);
+            if (!CheckQualification(IsQualityGraphicsPreset() && Pos.X > 10500.0,
+                TEXT("CORE-005-H QUALITY graphics preset (Lumen GI + VSM + TSR) & Fast Travel verified"))) return;
+            Capture(TEXT("20-world-quality-preset"));
+            SetGraphicsPreset(false);
+            // Visit Lab 01 Rooftop Observation Deck (+4.8 m)
+            Pawn->SetActorLocation(FVector(280.0, -240.0, 480.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+            Player->SetControlRotation(FRotator(-10.0, 180.0, 0.0));
+            Next();
+        }
+        break;
+    case 39:
+        if (StageTime < 0.45) break;
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            if (!CheckQualification(!IsQualityGraphicsPreset() && Pos.Z > 500.0,
+                TEXT("CORE-005-H returned to PERFORMANCE preset & Lab 01 Rooftop Observatory verified"))) return;
+            Capture(TEXT("21-world-lab-rooftop"));
+            Next();
+        }
+        break;
+    case 40:
         SetAtmospherePreset(0);
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
@@ -588,7 +622,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 38:
+    case 41:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

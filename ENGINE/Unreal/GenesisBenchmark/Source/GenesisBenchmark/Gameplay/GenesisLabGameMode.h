@@ -77,6 +77,11 @@ public:
     FVector GetSiteLocation(int32 Index) const;
     int32 GetInstancedBatchCount() const;
     int32 GetTotalStaticInstances() const;
+    void ToggleGraphicsPreset();
+    void SetGraphicsPreset(bool bQuality);
+    bool IsQualityGraphicsPreset() const { return bQualityGraphics; }
+    FString GetGraphicsPresetName() const { return bQualityGraphics ? TEXT("QUALITY") : TEXT("PERFORMANCE"); }
+    bool FastTravelToWaypoint();
     static FTransform StartView();
 
 private:
@@ -88,6 +93,7 @@ private:
     int32 ActiveWaypointIndex = 7;
     int32 AtmospherePreset = 0;
     bool bSurveyMapOpen = false;
+    bool bQualityGraphics = false;
     UPROPERTY() TObjectPtr<UMaterialInterface> Concrete;
     UPROPERTY() TObjectPtr<UMaterialInterface> Steel;
     UPROPERTY() TObjectPtr<UMaterialInterface> Wood;
