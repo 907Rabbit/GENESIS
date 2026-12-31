@@ -144,7 +144,26 @@ void AGenesisLabHUD::DrawHUD()
     Ink(MidX - 4*S, MidY, 8, 1, .92f);
     Ink(MidX, MidY - 4*S, 1, 8, .92f);
     // In-World Graphite Tactical Survey Map Overlay [G]
-    if (Mode->IsSurveyMapOpen() && !Mode->IsMenuOpen())
+    // CORE-005-P: Compact Top-Center Compass Bearing & Waypoint Elevation Delta (dZ) Strip
+    if (!Mode->IsMenuOpen() && PlayerOwner && PlayerOwner->GetPawn())
+    {
+        const FVector PLoc = PlayerOwner->GetPawn()->GetActorLocation();
+        const FVector WLoc = Mode->GetActiveWaypointLocation();
+        const float YawDeg = FRotator::ClampAxis(PlayerOwner->GetControlRotation().Yaw);
+        static const TCHAR* Card[] = { TEXT("E"), TEXT("SE"), TEXT("S"), TEXT("SW"), TEXT("W"), TEXT("NW"), TEXT("N"), TEXT("NE") };
+        const int32 CIdx = FMath::RoundToInt(YawDeg / 45.f) % 8;
+        const double DistM = FVector2D::Distance(FVector2D(PLoc.X, PLoc.Y), FVector2D(WLoc.X, WLoc.Y)) * 0.01;
+        const double DeltaZM = (WLoc.Z - PLoc.Z) * 0.01;
+        const float Bw = 430.f, Bh = 26.f;
+        const float Bx = (W - Bw * S) * 0.5f, By = 12.f * S;
+        Ink(Bx, By, Bw, Bh, .03f, .82f);
+        Ink(Bx, By, Bw, 2.f, .78f);
+        Text(FString::Printf(TEXT("HDG %03d (%s)  |  WP %d/%d: %.0f m  |  dZ %+.1f m"),
+            FMath::RoundToInt(YawDeg), Card[CIdx], Mode->GetActiveWaypointIndex() + 1, Mode->GetTotalSiteCount(), DistM, DeltaZM),
+            Bx + 14.f * S, By + 5.f * S, .78f, .92f, Regular);
+    }
+
+        if (Mode->IsSurveyMapOpen() && !Mode->IsMenuOpen())
     {
         const float Mw = 620.f, Mh = 410.f;
         const float Mx = (W - Mw * S) * 0.5f;
@@ -195,6 +214,7 @@ void AGenesisLabHUD::DrawHUD()
             if (Mode->GetTotalSiteCount() >= 13) DrawRoute(10, 12);
             if (Mode->GetTotalSiteCount() >= 14) DrawRoute(0, 13);
             if (Mode->GetTotalSiteCount() >= 15) DrawRoute(6, 14);
+            if (Mode->GetTotalSiteCount() >= 16) DrawRoute(11, 15);
         }
         const int32 TotalSites = Mode->GetTotalSiteCount();
         const int32 WpIdx = Mode->GetActiveWaypointIndex();

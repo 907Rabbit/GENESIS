@@ -770,13 +770,39 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             SetSunCycleEnabled(false);
             QualificationTrace += FString::Printf(TEXT("DraftingGallery pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d sun_pitch=%.2f\n"),
                 Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), Pitch);
-            if (!CheckQualification(Region == TEXT("VAULTED DRAFTING GALLERY") && GetDiscoveredSiteCount() == GetTotalSiteCount() &&
+            if (!CheckQualification(Region == TEXT("VAULTED DRAFTING GALLERY") && GetDiscoveredSiteCount() >= 15 &&
                 Pitch < -17.0 && Pitch > -67.0,
                 TEXT("CORE-005-O Vaulted Drafting Gallery (15/15 sites) & visual-only grayscale sun cycle [N]"))) return;
             Next();
         }
         break;
     case 52:
+        // CORE-005-P: Site #16 CANTILEVER ARCHIVE CITADEL (+26 m twin-tower megastructure & sky-catwalk) + Specimen #08 & Compass Strip
+        SetWaypointIndex(15);
+        Pawn->SetActorLocation(FVector(21350.0, -19500.0, 2600.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(8.0, 0.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 53:
+        if (StageTime < 0.85)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Region = GetPlayerRegion(Pos);
+            const bool bSpec8 = CollectOrLoadSpecimen();
+            Capture(TEXT("28-world-archive-citadel"));
+            QualificationTrace += FString::Printf(TEXT("ArchiveCitadel pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d\n"),
+                Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount());
+            if (!CheckQualification(Region == TEXT("CANTILEVER ARCHIVE CITADEL") && GetDiscoveredSiteCount() == GetTotalSiteCount() && bSpec8,
+                TEXT("CORE-005-P Cantilever Archive Citadel (16/16 sites), Specimen #08 & live compass dZ strip"))) return;
+            Next();
+        }
+        break;
+    case 54:
         SetAtmospherePreset(0);
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
@@ -791,7 +817,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 53:
+    case 55:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

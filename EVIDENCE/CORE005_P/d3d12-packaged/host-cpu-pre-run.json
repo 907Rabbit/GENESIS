@@ -1,0 +1,7 @@
+﻿{
+    "timestamp":  "2026-12-31T06:47:40.0387562-09:00",
+    "status":  "QUIET",
+    "total_cpu_avg_pct":  13.99,
+    "total_cpu_max_pct":  18.15,
+    "llama_server_cpu_delta_s":  0.25
+}

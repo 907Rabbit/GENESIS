@@ -44,6 +44,7 @@ constexpr FLandmark Landmarks[] = {
     { TEXT("SUNKEN SEISMIC VAULT"), -24500.0,   9000.0, 2800.0 },
     { TEXT("APEX PANORAMA OVERLOOK"), -8000.0, -24500.0, 3200.0 },
     { TEXT("VAULTED DRAFTING GALLERY"), 16500.0, 15500.0, 3000.0 },
+    { TEXT("CANTILEVER ARCHIVE CITADEL"), 22000.0, -19500.0, 3200.0 },
 };
 
 struct FStreamState
@@ -459,6 +460,8 @@ double SampleTerrainHeightCm(double X, double Y)
         Z = FMath::Lerp(4200.0, Z, SmoothStep(1300.0, 3100.0, ApexD));
         const double DraftD = FVector2D::Distance(FVector2D(X, Y), FVector2D(16500.0, 15500.0));
         Z = FMath::Lerp(1200.0, Z, SmoothStep(1500.0, 2900.0, DraftD));
+        const double CitD = FVector2D::Distance(FVector2D(X, Y), FVector2D(22000.0, -19500.0));
+        Z = FMath::Lerp(2600.0, Z, SmoothStep(1500.0, 3000.0, CitD));
         if (Y > 19600.0 && Y < 31200.0)
         {
             const double CondDx = FMath::Abs(X - (-2200.0));
@@ -1293,6 +1296,37 @@ void BuildOpenWorld(
         SpawnLabel(World, {Gx + 1650.0, Gy, Gz + 360.0}, {0, 180, 0}, TEXT("VAULTED DRAFTING GALLERY  /  +12.0 M"), 20.f);
     }
 
+    // 8f7. CORE-005-P: Site #16 CANTILEVER ARCHIVE CITADEL (+22000, -19500, Z = +2600 cm) — Twin Megastructure Towers & Sky-Catwalk (HISM-batched)
+    {
+        const double Cx = 22000.0, Cy = -19500.0, Cz = 2600.0;
+        // Main citadel plinth terrace
+        SpawnBox(World, Cube, {Cx, Cy, Cz - 22}, {4400, 2600, 44}, Concrete);
+        // Twin stepped brutalist archive monolith towers (West Tower & East Tower)
+        for (double Tx : {-1450.0, 1450.0})
+        {
+            SpawnBox(World, Cube, {Cx + Tx, Cy, Cz + 900.0}, {900, 1200, 1800}, Stone);
+            SpawnBox(World, Cube, {Cx + Tx, Cy, Cz + 2050.0}, {1120, 1360, 520}, Concrete);
+            // Cantilevered archive cornice fins
+            SpawnBox(World, Cube, {Cx + Tx * 0.72, Cy, Cz + 1420.0}, {680, 960, 90}, Steel);
+        }
+        // 36 m suspended steel sky-catwalk linking the twin towers at ground/plaza deck & upper span (+11 m)
+        SpawnBox(World, Cube, {Cx, Cy, Cz + 1120.0}, {2600, 340, 48}, Steel);
+        SpawnBox(World, Cube, {Cx, Cy - 175.0, Cz + 1190.0}, {2600, 24, 110}, Concrete);
+        SpawnBox(World, Cube, {Cx, Cy + 175.0, Cz + 1190.0}, {2600, 24, 110}, Concrete);
+        // Monumental ground-level archive stacks flanking the central walkway
+        for (int32 Stack = -2; Stack <= 2; ++Stack)
+        {
+            SpawnBox(World, Cube, {Cx + Stack * 360.0, Cy - 760.0, Cz + 240.0}, {140, 260, 480}, Concrete);
+            SpawnBox(World, Cube, {Cx + Stack * 360.0, Cy + 760.0, Cz + 240.0}, {140, 260, 480}, Concrete);
+        }
+        // Specimen #08 plinth on central citadel promenade
+        SpawnBox(World, Cube, {Cx + 350.0, Cy, Cz + 42.0}, {60, 60, 84}, Steel);
+        SpawnBox(World, Cube, {Cx + 350.0, Cy, Cz + 98.0}, {32, 32, 32}, Concrete, true, FRotator(0, 45.0, 0));
+        SpawnLabel(World, {Cx + 350.0, Cy, Cz + 145.0}, {0, 180, 0}, TEXT("SPECIMEN 08: CITADEL WEIGHT (2 KG) [K]"), 10.f);
+        SpawnLamp(World, {Cx, Cy, Cz + 680.0}, 2400.f, 2.6f);
+        SpawnLabel(World, {Cx + 1100.0, Cy, Cz + 420.0}, {0, 180, 0}, TEXT("CANTILEVER ARCHIVE CITADEL  /  +26.0 M"), 20.f);
+    }
+
     // 8g. CORE-005-I: 10 Discoverable Scientific Survey Terminals (all HISM-batched) & Ambient Graphite Dust Weather
     {
         for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
@@ -1464,6 +1498,7 @@ FVector GetFastTravelLocationCm(int32 SiteIndex)
     case 12: return FVector(-24950.0, 9000.0, -850.0 + 100.0); // SUNKEN SEISMIC VAULT
     case 13: return FVector(-8000.0, -24200.0, 4200.0 + 100.0); // APEX PANORAMA OVERLOOK
     case 14: return FVector(15400.0, 15500.0, 1200.0 + 100.0); // VAULTED DRAFTING GALLERY
+    case 15: return FVector(21200.0, -19500.0, 2600.0 + 100.0); // CANTILEVER ARCHIVE CITADEL
     default: return FVector(-335.0, -180.0, 94.0);
     }
 }
@@ -1486,6 +1521,7 @@ constexpr const TCHAR* SurveyLogBodies[] = {
     TEXT("LOG 13 / SUNKEN SEISMIC VAULT: Recessed -8.5 m concrete baffle basin in the NW Badlands monitoring deep crust inertial stability."),
     TEXT("LOG 14 / APEX PANORAMA OVERLOOK: +42 m southern high-altitude vista deck framing Lab 01, Rift Canyon, Badlands, and Polar Relay."),
     TEXT("LOG 15 / VAULTED DRAFTING GALLERY: Seven-bay cathedral-scale brutalist drafting hall with suspended steel inspection catwalk and 1 kg prism."),
+    TEXT("LOG 16 / CANTILEVER ARCHIVE CITADEL: Twin-tower SE brutalist megastructure joined by a 36 m suspended steel sky-catwalk and 2 kg calibration weight."),
 };
 } // namespace
 
@@ -1575,6 +1611,7 @@ constexpr FFieldSpecimen FieldSpecimens[] = {
     { TEXT("ARCHIVE SPIRE PLATE"), -14500.0,  16250.0, 2.0 },
     { TEXT("SEISMIC RESONATOR CORE"), -24500.0,  9000.0, 2.0 },
     { TEXT("GRAPHITE DRAFTING PRISM"), 16950.0, 15500.0, 1.0 },
+    { TEXT("CITADEL CALIBRATION WEIGHT"), 22350.0, -19500.0, 2.0 },
 };
 } // namespace
 
