@@ -1,0 +1,91 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/GameModeBase.h"
+#include "GenesisSimulationHost.h"
+#include "GenesisLabGameMode.generated.h"
+
+class AGenesisLabCharacter;
+class UMaterialInterface;
+class UStaticMesh;
+
+UCLASS()
+class AGenesisLabGameMode final : public AGameModeBase
+{
+    GENERATED_BODY()
+
+public:
+    AGenesisLabGameMode();
+    virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
+    virtual void BeginPlay() override;
+    virtual void Tick(float DeltaSeconds) override;
+    virtual void EndPlay(EEndPlayReason::Type Reason) override;
+    virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
+
+    bool Select(APlayerController* Player);
+    void ClearSelection();
+    bool SpawnBody();
+    bool ApplyImpulse();
+    bool RemoveBody();
+    bool ResetExperiment();
+    bool ToggleTime();
+    bool SingleStep();
+    bool SaveExperiment();
+    bool RestoreExperiment();
+    void ToggleMenu();
+    void ChangeMass();
+    void ChangeSensitivity(double Offset);
+    bool IsMenuOpen() const { return bMenu; }
+    bool IsPaused() const { return bPaused || bFaulted; }
+    bool IsReady() const { return Host && Lease; }
+    double GetSensitivity() const { return Sensitivity; }
+    double GetSpawnMass() const { return SpawnMass; }
+    uint64 GetSelection() const { return Selection; }
+    const FString& GetMessage() const { return Message; }
+    AGenesisSimulationHost::FLabReading Read() const;
+    static FTransform StartView();
+
+private:
+    UPROPERTY() TObjectPtr<AGenesisSimulationHost> Host;
+    UPROPERTY() TObjectPtr<AActor> Start;
+    UPROPERTY() TObjectPtr<UStaticMesh> Cube;
+    UPROPERTY() TObjectPtr<UMaterialInterface> Concrete;
+    UPROPERTY() TObjectPtr<UMaterialInterface> Steel;
+    UPROPERTY() TObjectPtr<UMaterialInterface> Wood;
+    UPROPERTY() TObjectPtr<UMaterialInterface> Stone;
+    uint64 Lease = 0;
+    uint64 Selection = 0;
+    double SpawnMass = 1.0;
+    double Sensitivity = 1.0;
+    bool bPaused = false;
+    bool bMenu = false;
+    bool bFaulted = false;
+    bool bPausedBeforeMenu = false;
+    bool bPreviousScreenMessages = true;
+    FString Message = TEXT("Follow the instrument rail to begin.");
+    FString SavePath;
+
+    bool Reply(bool bAccepted, const TCHAR* Accepted, const TCHAR* Rejected);
+    uint64 TravelTarget() const;
+    bool PauseAtTravelLimit();
+    void BuildLaboratory();
+    void Box(const FVector& Centre, const FVector& Size, UMaterialInterface* Material, bool bSolid = true);
+    void Label(const FVector& Centre, const FRotator& Rotation, const TCHAR* Text, float Size);
+    void TickQualification(float DeltaSeconds);
+    FString EvidencePath;
+    int32 QualificationStage = 0;
+    double StageTime = 0.0;
+    double PreviousFrameTime = 0.0;
+    TArray<double> FrameMilliseconds;
+    FVector FirstPlayerPosition;
+    FRotator FirstPlayerRotation;
+    uint64 PausedTick = 0;
+    AGenesisSimulationHost::FLabReading ExpectedContinuation;
+    FString ExpectedWorld;
+    FString ExpectedScheduler;
+    FString QualificationTrace;
+    FString LastScreenshot;
+    void Capture(const TCHAR* Name);
+    void FinishQualification(bool bPassed);
+    bool CheckQualification(bool bCondition, const TCHAR* Name);
+};

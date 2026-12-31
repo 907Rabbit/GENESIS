@@ -1,0 +1,90 @@
+#include "GenesisLabCharacter.h"
+#include "GenesisLabGameMode.h"
+#include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/InputComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Materials/MaterialInterface.h"
+
+AGenesisLabCharacter::AGenesisLabCharacter()
+{
+    GetCapsuleComponent()->InitCapsuleSize(31.f, 88.f);
+    bUseControllerRotationYaw = true;
+    GetCharacterMovement()->bOrientRotationToMovement = false;
+    GetCharacterMovement()->MaxWalkSpeed = 300.f;
+    GetCharacterMovement()->JumpZVelocity = 350.f;
+    auto* Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("LaboratoryCamera"));
+    Camera->SetupAttachment(RootComponent);
+    Camera->SetRelativeLocation(FVector(0, 0, 63));
+    Camera->bUsePawnControlRotation = true;
+    Camera->FieldOfView = 80.f;
+    auto& Post = Camera->PostProcessSettings;
+    Post.bOverride_AutoExposureMethod = true;
+    Post.AutoExposureMethod = AEM_Manual;
+    Post.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
+    Post.AutoExposureApplyPhysicalCameraExposure = false;
+    Post.bOverride_AutoExposureBias = true;
+    Post.AutoExposureBias = 1.f;
+    auto* Grayscale = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Game/GenesisGraphite/Materials/M_GenesisGraphite_GrayscalePost.M_GenesisGraphite_GrayscalePost"));
+    if (Grayscale) Post.AddBlendable(Grayscale, 1.f);
+}
+
+void AGenesisLabCharacter::SetupPlayerInputComponent(UInputComponent* Input)
+{
+    Super::SetupPlayerInputComponent(Input);
+    Input->BindAxis(TEXT("LabForward"), this, &AGenesisLabCharacter::MoveForward);
+    Input->BindAxis(TEXT("LabRight"), this, &AGenesisLabCharacter::MoveRight);
+    Input->BindAxis(TEXT("LabYaw"), this, &AGenesisLabCharacter::LookYaw);
+    Input->BindAxis(TEXT("LabPitch"), this, &AGenesisLabCharacter::LookPitch);
+    Input->BindAction(TEXT("LabJump"), IE_Pressed, this, &AGenesisLabCharacter::JumpPressed);
+    Input->BindAction(TEXT("LabJump"), IE_Released, this, &AGenesisLabCharacter::StopJumping);
+    Input->BindAction(TEXT("LabSprint"), IE_Pressed, this, &AGenesisLabCharacter::SprintPressed);
+    Input->BindAction(TEXT("LabSprint"), IE_Released, this, &AGenesisLabCharacter::SprintReleased);
+    Input->BindAction(TEXT("LabSelect"), IE_Pressed, this, &AGenesisLabCharacter::Select);
+    Input->BindAction(TEXT("LabClear"), IE_Pressed, this, &AGenesisLabCharacter::ClearSelection);
+    Input->BindAction(TEXT("LabSpawn"), IE_Pressed, this, &AGenesisLabCharacter::SpawnBody);
+    Input->BindAction(TEXT("LabMass"), IE_Pressed, this, &AGenesisLabCharacter::ChangeMass);
+    Input->BindAction(TEXT("LabImpulse"), IE_Pressed, this, &AGenesisLabCharacter::Impulse);
+    Input->BindAction(TEXT("LabRemove"), IE_Pressed, this, &AGenesisLabCharacter::RemoveBody);
+    Input->BindAction(TEXT("LabTime"), IE_Pressed, this, &AGenesisLabCharacter::ToggleTime);
+    Input->BindAction(TEXT("LabStep"), IE_Pressed, this, &AGenesisLabCharacter::StepTime);
+    Input->BindAction(TEXT("LabReset"), IE_Pressed, this, &AGenesisLabCharacter::Reset);
+    Input->BindAction(TEXT("LabSave"), IE_Pressed, this, &AGenesisLabCharacter::Save);
+    Input->BindAction(TEXT("LabRestore"), IE_Pressed, this, &AGenesisLabCharacter::Restore);
+    Input->BindAction(TEXT("LabMenu"), IE_Pressed, this, &AGenesisLabCharacter::Menu);
+    Input->BindAction(TEXT("LabSensitivityDown"), IE_Pressed, this, &AGenesisLabCharacter::SensitivityDown);
+    Input->BindAction(TEXT("LabSensitivityUp"), IE_Pressed, this, &AGenesisLabCharacter::SensitivityUp);
+    Input->BindAction(TEXT("LabExit"), IE_Pressed, this, &AGenesisLabCharacter::Exit);
+}
+
+AGenesisLabGameMode* AGenesisLabCharacter::Lab() const { return GetWorld()->GetAuthGameMode<AGenesisLabGameMode>(); }
+bool AGenesisLabCharacter::CanNavigate() const { const auto* Mode = Lab(); return Mode && !Mode->IsMenuOpen(); }
+void AGenesisLabCharacter::MoveForward(float Value) { if (Value && CanNavigate()) AddMovementInput(GetActorForwardVector(), Value); }
+void AGenesisLabCharacter::MoveRight(float Value) { if (Value && CanNavigate()) AddMovementInput(GetActorRightVector(), Value); }
+void AGenesisLabCharacter::LookYaw(float Value) { if (Value && CanNavigate()) AddControllerYawInput(Value * Lab()->GetSensitivity()); }
+void AGenesisLabCharacter::LookPitch(float Value) { if (Value && CanNavigate()) AddControllerPitchInput(Value * Lab()->GetSensitivity()); }
+void AGenesisLabCharacter::JumpPressed() { if (CanNavigate()) Jump(); }
+void AGenesisLabCharacter::SprintPressed() { if (CanNavigate()) GetCharacterMovement()->MaxWalkSpeed = 560.f; }
+void AGenesisLabCharacter::SprintReleased() { GetCharacterMovement()->MaxWalkSpeed = 300.f; }
+void AGenesisLabCharacter::Select() { if (CanNavigate()) Lab()->Select(Cast<APlayerController>(Controller)); }
+void AGenesisLabCharacter::ClearSelection() { if (CanNavigate()) Lab()->ClearSelection(); }
+void AGenesisLabCharacter::SpawnBody() { if (CanNavigate()) Lab()->SpawnBody(); }
+void AGenesisLabCharacter::ChangeMass() { if (CanNavigate()) Lab()->ChangeMass(); }
+void AGenesisLabCharacter::Impulse() { if (CanNavigate()) Lab()->ApplyImpulse(); }
+void AGenesisLabCharacter::RemoveBody() { if (CanNavigate()) Lab()->RemoveBody(); }
+void AGenesisLabCharacter::ToggleTime() { if (CanNavigate()) Lab()->ToggleTime(); }
+void AGenesisLabCharacter::StepTime() { if (CanNavigate()) Lab()->SingleStep(); }
+void AGenesisLabCharacter::Reset() { if (auto* Mode = Lab()) Mode->ResetExperiment(); }
+void AGenesisLabCharacter::Save() { if (auto* Mode = Lab()) Mode->SaveExperiment(); }
+void AGenesisLabCharacter::Restore() { if (auto* Mode = Lab()) Mode->RestoreExperiment(); }
+void AGenesisLabCharacter::Menu() { if (auto* Mode = Lab()) Mode->ToggleMenu(); }
+void AGenesisLabCharacter::SensitivityDown() { if (auto* Mode = Lab()) Mode->ChangeSensitivity(-.15); }
+void AGenesisLabCharacter::SensitivityUp() { if (auto* Mode = Lab()) Mode->ChangeSensitivity(.15); }
+void AGenesisLabCharacter::Exit()
+{
+    if (const auto* Mode = Lab(); Mode && Mode->IsMenuOpen())
+        UKismetSystemLibrary::QuitGame(this, Cast<APlayerController>(Controller), EQuitPreference::Quit, false);
+}

@@ -1,0 +1,4 @@
+GN001-R6A deterministic texture generation
+size=256x256
+format=8-bit grayscale PNG
+seeds=T01_FinePencil:1001,T02_MediumPencil:1002,T03_HeavyPencil:1003,T04_DirectionalCrosshatch:1004,T05_IrregularGraphite:1005,T06_PaperGrain:1006,T07_PressureVariation:1007,T08_MaterialVariation:1008

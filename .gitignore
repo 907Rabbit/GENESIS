@@ -1,0 +1,22 @@
+# GENESIS .gitignore
+PLAYABLE/
+EXPORTS/
+tmp/
+build/
+build-*/
+.*/
+**/Intermediate/
+**/Binaries/
+**/DerivedDataCache/
+**/Saved/
+*.zip
+*.pak
+*.ucas
+*.utoc
+*.exe
+*.dll
+*.pdb
+*.obj
+*.lib
+*.pch
+__pycache__/

@@ -1,0 +1,17 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.1.0",
+  "FriendlyName": "Genesis Graphite",
+  "Description": "GN-001 graphite renderer integration boundary.",
+  "Category": "GENESIS",
+  "EnabledByDefault": true,
+  "CanContainContent": false,
+  "Modules": [
+    {
+      "Name": "GenesisGraphite",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ]
+}

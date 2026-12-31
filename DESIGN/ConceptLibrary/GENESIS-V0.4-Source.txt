@@ -1,0 +1,1364 @@
+# **GENESIS: The Infinite Archive**
+
+## **V0.4 — Systems Architecture and Universe Engineering**
+
+The design is moving beyond a conventional sandbox into a **persistent, programmable universe simulation experienced through a first-person, living pencil illustration.**
+
+All previously approved features remain in the master development scope. This iteration establishes how those features interact, how the universe operates and how the software should be constructed.
+
+[My Time in the Torment Nexus - by Henry Farrell](https://images.openai.com/static-rsc-4/cdvwqLdyyE4yO0DuuYIBR73hizww11hevDT-lMWh0vrcfb9I6--8UPRqjoahYhrQRXq3-Oo4TpceyTIitaYYIh3oaDRh2MRmJ54mQTquspCND-0Nh3llyx4o2WzDHbWo6mx-pcK64KmYjn9bmHGaD8kGPTf7RZtzgakQoqTlPJg?purpose=inline)
+
+[The rules of the game: using mechanism design to deliver a better, fairer Britain](https://images.openai.com/static-rsc-4/uitcC3dU9JCmk7W4quPRWBDXjaxzVy4w55C_fwWrT3LrSzckWeBNzwjfHw1k_Zme1h_fUxLl1odOPTLcqQlPtihJqsqk4IJChxx6KSsbZ8K3TjEDi6bWue4o63O_iOGnltdwWLb1v0yd-JQM1jmqdYDgPDmxtvEXJFOnAxawwjA?purpose=inline)
+
+[【特殊設定ミステリー小説の書き方１】非日常のルールで描く論理の美学と基本構造｜案内人](https://images.openai.com/static-rsc-4/NDP0zoZT0fScLlozIYYrv-5SKchF65CyWaFdqN6VN1Jy5PNy_hDM7ZV9iX08O_14JGfeBCBH_tqFrSUqBmP5Qik3-cgA2L9GCB7P2voDJ-D6voQWIW0M1pM_pBX4bAavISCncGxPGU5gRdOoZOhRXG0Nk7rNx8iC_fuP593jQ38?purpose=inline)
+
+19
+
+# **01 — Permanent design constitution**
+
+| ID   | Rule                                                                                                                 |
+| ---- | -------------------------------------------------------------------------------------------------------------------- |
+| GC01 | Every visible game element must appear drawn in grayscale pencil.                                                    |
+| GC02 | The player is not restricted to a predetermined profession.                                                          |
+| GC03 | The universe evolves independently of player intervention.                                                           |
+| GC04 | Conventional physics should follow established scientific relationships within documented simulation approximations. |
+| GC05 | Fictional physics must remain internally consistent.                                                                 |
+| GC06 | Machines must function through interacting components.                                                               |
+| GC07 | Knowledge is a primary form of progression.                                                                          |
+| GC08 | Construction and destruction produce persistent consequences.                                                        |
+| GC09 | Inhabitants possess independent goals and identities.                                                                |
+| GC10 | The player can eventually create entirely new universes.                                                             |
+| GC11 | Gameplay systems must be modular and extensible.                                                                     |
+| GC12 | Scientific simulations must support reproducible testing.                                                            |
+| GC13 | Local AI must be optional rather than a dependency for basic gameplay.                                               |
+| GC14 | Single-player development comes first, with multiplayer considered architecturally from the beginning.               |
+| GC15 | The universe must support modding and player-created content.                                                        |
+| GC16 | Previously approved features remain in scope unless explicitly removed.                                              |
+
+These rules govern future development decisions.
+
+# **02 — The starting city: Palimpsest**
+
+*Proposed name.*
+
+A palimpsest is a manuscript that has been erased and written over while retaining traces of its previous contents. This is an appropriate name for a city composed of overlapping technological eras and historical realities.
+
+[Apocalyps Annemarie Petri](https://images.openai.com/static-rsc-4/rjos91AjmIrpRVze520voT_TcFnJq1ljn4NGIwkfHSLqhbQ_ZQL0ksvwZql3C5VewTK53ZBzAqYeGZUzG4IaMQbZ06bB1_d7aviAS7A2cSUcz3oDo0OVlqhe8yoVe-zM6szW3sS9AeKFbgKmnXQl9rCsRsAg9vrWnvF_ZYZtivM?purpose=inline)
+
+[Gotham City | The SuperHeroHype Forums](https://images.openai.com/static-rsc-4/8gOz5au0-qHuxxdo9GIES9dOHX4Fc5TL9DBu-cvs2V1ovZuAweQTU0eCWhcmKCUG3HnIQCbSitfO_L_x0BrVi6_S6PPf1kyoQ7nJnj0omWcgJgtigbSGr3jQDCsvdtv5JhVEX5ok4FgRCMRg-pQYzhYKamh8TS622KeSgpJIL6E?purpose=inline)
+
+[#illustration #draw #art #artist #artwork #architecture #archilovers #details | Gaëtan Amossé | 10 commentaires](https://images.openai.com/static-rsc-4/NxmM3XR0YOdtBhZwi9bmBb1GhgLMTKPH4zpCnKQmc05XYjZF_DPW7wyvfhyJcEloFxQv2YihaFyToqSNwrUrGfDwHPoEjhbE-H1HAzbuRCRNUdyOPGZx8URGOvFPcf_JP2SLu1EHFojNMjR1w76g3PBW3sV0qYNp7RbQmXhMnwE?purpose=inline)
+
+18
+
+The city was not necessarily constructed in its current form. Portions of different civilizations and timelines were brought together during the Fracture.
+
+### **Technological districts**
+
+| ID   | Era                   | Available discoveries                            |
+| ---- | --------------------- | ------------------------------------------------ |
+| ER01 | Prehistoric           | Fossils, primitive tools, ancient organisms      |
+| ER02 | Ancient               | Stone architecture, metallurgy, agriculture      |
+| ER03 | Medieval              | Mechanical devices, fortifications, windmills    |
+| ER04 | Renaissance           | Scientific instruments, mechanical automation    |
+| ER05 | Industrial revolution | Steam engines, factories, railways               |
+| ER06 | Electrical revolution | Generators, motors, electrical networks          |
+| ER07 | First World War era   | Historical machinery and infrastructure          |
+| ER08 | Second World War era  | Industrial and military technology               |
+| ER09 | Atomic age            | Research facilities, early computers             |
+| ER10 | Modern age            | Electronics, vehicles, modern infrastructure     |
+| ER11 | Information age       | Networks, robotics, artificial intelligence      |
+| ER12 | Future age            | Advanced automation, synthetic organisms         |
+| ER13 | Interstellar age      | Spacecraft and planetary engineering             |
+| ER14 | Dimensional age       | Spatial manipulators and gateways                |
+| ER15 | Unknown age           | Technologies that cannot initially be classified |
+
+A player could encounter a medieval settlement operating inside a modern skyscraper while autonomous robots maintain an electrical network originally constructed centuries later.
+
+## **City population**
+
+[Dystopian Graphic Novels Midjourney Prompt | PromptBase](https://images.openai.com/static-rsc-4/LsalaaBDiPNFOzSCljRa1TLnq4tFv7GQ6QsMGvt-lAc26FizOFAva4Vnh51qKqhXznJ9k58VJeiVxF52JM1Q1APlsy4nOoV_z0HuBTwJJeA-55b_c20B6uBw6JxDiykSi8MzRNTv8Y19VCO6UFcw2VmTh7YpUwaPFknUzjaNbP8?purpose=inline)
+
+**Hidden settlements**
+
+Small communities surviving inside abandoned infrastructure.
+
+[Revolutionizing Road Repair with AI-Powered Robot ARRES - TheNota](https://images.openai.com/static-rsc-4/v78IxX4KsNjwOFZnZ0_ZhpgbG3DElZiNLfi6rP917UHULvQMzMNxWYYwfFydfl83AZGqYyw4SZYMQY8dgwnFJ78_rLcLMf_H-10Zxo0JHsgPI0k25MY-tUYd3vTpGzAt7ZnHfzYAhpbzw70W3Kt5Ht6SDG-uv9t3qhL8pdJXbiI?purpose=inline)
+
+**Autonomous machines**
+
+Machines continuing forgotten maintenance and manufacturing tasks.
+
+[Hyper Rebellion: Blood & Circuits by Kvlt Games - Indiegogo](https://images.openai.com/static-rsc-4/DNhqG3a6QrwJLcHZ-5lfdX4VeanifNPGgED7pC4HwUtzt8dsFJVR6IJ8JZmRKe_IdCTlGJYKkZl9R6sryUQ7L_v-FqF-Ds1NLRcgaujg8IomxPKrPpjlEUUTxntBGaJZpX8l7tOMWwogH1mZejYclp6Q9qjE2zJxpwlM4fp7bOU?purpose=inline)
+
+**Independent factions**
+
+Communities with competing economic and political interests.
+
+[【ロマンタス・トピア小説の書き方３】絶望の世界で惹かれ合う魅力的なキャラクターの造形術｜案内人](https://images.openai.com/static-rsc-4/uzgeGPToxYz-VPz-G2AXuDOGeQIV3Eh6Oe-XB8hYlCQ-8PW5ayf7cu59jw2cFzPg1EgxLTMUcGN78p4lSRwMgtJdFdGoBOfkM-NIpRMBKKx2Wr-y2ZWmgUi1ld6tT7U8KmiSfZsWsEcCNyJOe4aU6kTNOqRPYqvO_pv_RwmmKWc?purpose=inline)
+
+**Unknown entities**
+
+Lifeforms whose visible structures change with dimensional position.
+
+The city should feel abandoned without actually being lifeless.
+
+# **03 — Living graphite rendering system**
+
+The rendering system will be treated as a primary game technology rather than a cosmetic filter.
+
+[Roy Carruthers | The Engineer, Watson (1938) | MutualArt](https://images.openai.com/static-rsc-4/np9P8qUOwRZj-iYmWdGrp0oopGGMjEGD56GTto6To1MXV-SCUSM68WcE0zXDM8Rkfg4C8FOiqYEgQ_glWeLliGpXSylPcBFnFb1sbbbxUYa8SuwqwhJhw1eTtCMu9aY-T2s6EQD0sn02c62KEkZGXGt0qg0P8dg6gTqqFb_IcFw?purpose=inline)
+
+[기초부터 시작하는 건축드로잉 가이드](https://images.openai.com/static-rsc-4/L4Smltwfxqoyx_dNraCZTGVeuLrsfa5tSri9jcbyWG2W5Ms7a2u0YdPty5cG3WwFRnTNZK1hlNBN2Wn-2Hf2851RUj0FmAjdHiCi1WY1Dj-EHK1JqmM5aOe2kWm9s2aSewxJe_n1JlnwKOoJPQNTj8-7eawvfJqwbN5hOnBuJk0?purpose=inline)
+
+[Gothic cathedral in rich contrast, towering spires and intricate details, charcoal drawing highlighting depth, created with charcoal pencils, and charcoal art | Imaginebuddy](https://images.openai.com/static-rsc-4/iQXX6pJMvRuO1_BsJHlKn7SGql83OBvj_fRBMrTFh-zC-AHGUVKtQxBab6aDUrJhQoxNfBzEvpHIU3Tq4fyww9Ps4KUD8S9T8FJ3VGm2jqIDZldJMixC0rWeMygzkCkio5NAdlT4NMmyBmLHcK8mdZ0QzB9E9vphHORETx8dmsM?purpose=inline)
+
+17
+
+## **Rendering layers**
+
+| Layer | Function                         |
+| ----- | -------------------------------- |
+| GL01  | Underlying 3D geometry           |
+| GL02  | Surface material properties      |
+| GL03  | Lighting and shadow evaluation   |
+| GL04  | Object silhouette lines          |
+| GL05  | Surface-following pencil strokes |
+| GL06  | Directional crosshatching        |
+| GL07  | Graphite density and pressure    |
+| GL08  | Permanent paper grain            |
+| GL09  | Mechanical construction lines    |
+| GL10  | Animated pencil marks            |
+| GL11  | Smudging and erasure             |
+| GL12  | Dimensional projection lines     |
+| GL13  | Atmospheric graphite effects     |
+| GL14  | Hand-drawn interface             |
+| GL15  | Final grayscale enforcement      |
+
+### **Material-specific rendering**
+
+| Material           | Pencil treatment                              |
+| ------------------ | --------------------------------------------- |
+| Steel              | Fine directional strokes and sharp highlights |
+| Rust               | Irregular granular graphite                   |
+| Wood               | Longitudinal pencil grain                     |
+| Stone              | Rough crosshatching                           |
+| Concrete           | Layered stippling and surface fractures       |
+| Glass              | Sparse outlines and reflected shading         |
+| Water              | Flowing directional strokes                   |
+| Skin               | Fine blended graphite                         |
+| Vegetation         | Organic layered strokes                       |
+| Fabric             | Woven crosshatching                           |
+| Smoke              | Soft graphite smudging                        |
+| Fire               | Animated white and gray contours              |
+| Electricity        | Sharp white branching lines                   |
+| Dimensional matter | Overlapping unstable construction lines       |
+
+## **Interactive graphite rendering mockup**
+
+Graphite density
+
+55%
+
+Paper grain
+
+35%
+
+Crosshatching
+
+65%
+
+Erasure
+
+0%
+
+Show construction lines
+
+Reset materialInteractive conceptual rendering controls. The actual renderer would operate on 3D geometry, surface normals, material properties and lighting.
+
+### **Important technical requirements**
+
+Pencil strokes should be attached primarily to object or world coordinates so they do not slide across surfaces when the camera moves. Paper grain can remain screen-space.
+
+Additional requirements include temporal stability, grayscale lighting, material-dependent stroke direction, distance-dependent detail and scalable rendering quality.
+
+A simple grayscale post-processing filter alone will not satisfy the art direction.
+
+# **04 — Physics architecture**
+
+The game will use three separate physics layers.
+
+**Layer 1 — Conventional physics**
+
+Newtonian mechanics, fluids, electricity, heat, structural mechanics and conventional materials.
+
+**Layer 2 — Extended mathematical physics**
+
+Higher-dimensional geometry, curved spaces, coordinate transformations and non-Euclidean connectivity.
+
+**Layer 3 — Fictional and experimental physics**
+
+Dimensional energy, reality modification, fictional temporal manipulation and optional FERMiON-inspired fields.
+
+### **Conventional simulation library**
+
+| ID   | Physics system          | Simulation basis                         |
+| ---- | ----------------------- | ---------------------------------------- |
+| PH01 | Rigid-body dynamics     | Force, mass and acceleration             |
+| PH02 | Rotational dynamics     | Torque and angular momentum              |
+| PH03 | Gravity                 | Gravitational fields                     |
+| PH04 | Friction                | Contact forces                           |
+| PH05 | Elasticity              | Stress and strain                        |
+| PH06 | Structural mechanics    | Load transmission                        |
+| PH07 | Fluid dynamics          | Pressure and flow                        |
+| PH08 | Aerodynamics            | Lift and drag                            |
+| PH09 | Hydrodynamics           | Buoyancy and fluid resistance            |
+| PH10 | Thermodynamics          | Energy transfer                          |
+| PH11 | Heat conduction         | Temperature gradients                    |
+| PH12 | Electricity             | Voltage, current and resistance          |
+| PH13 | Magnetism               | Magnetic forces and induction            |
+| PH14 | Optics                  | Reflection and refraction                |
+| PH15 | Acoustics               | Sound propagation                        |
+| PH16 | Chemistry               | Reaction and material transformations    |
+| PH17 | Orbital mechanics       | Gravitational trajectories               |
+| PH18 | Material fatigue        | Repeated-load degradation                |
+| PH19 | Corrosion               | Environmental material degradation       |
+| PH20 | Combustion              | Simplified thermal reaction models       |
+| PH21 | Radiation               | Abstracted particle and energy transport |
+| PH22 | Atmospheric physics     | Pressure, composition and weather        |
+| PH23 | Soil mechanics          | Terrain stability                        |
+| PH24 | Biological mechanics    | Motion and organism structures           |
+| PH25 | Conservation accounting | Mass, energy and momentum tracking       |
+
+The physics systems should support configurable levels of fidelity. Full engineering-grade simulation is not necessary for every object or interaction.
+
+# **05 — Realism configuration**
+
+Players and server administrators can configure realism independently for each major system.
+
+### **Example world realism configuration**
+
+0 — Disabled · 1 — Simplified · 2 — Detailed · 3 — Experimental/high fidelity
+
+Mechanical physics
+
+Detailed
+
+Structural integrity
+
+Detailed
+
+Electrical systems
+
+Detailed
+
+Thermodynamics
+
+Detailed
+
+Fluid dynamics
+
+Detailed
+
+Survival requirements
+
+Detailed
+
+Injury simulation
+
+Detailed
+
+Biological evolution
+
+Detailed
+
+Material degradation
+
+Detailed
+
+Economic simulation
+
+Detailed
+
+Environmental hazards
+
+Detailed
+
+Dimensional physics
+
+Detailed
+
+Casual preset
+
+Scientific preset
+
+Proposed settings interface. Higher fidelity would require additional computational resources and may not be available for every system.
+
+This makes it possible for one player to enjoy exploration while another uses the same game as an engineering simulator.
+
+# **06 — Detailed biological and injury system**
+
+Living organisms will have simulated anatomy rather than relying exclusively on a single health bar.
+
+[Human skeleton engraving 1894](https://images.openai.com/static-rsc-4/VwCNsHi6EqltRJDRhLpqvtar6yM1pGFudh4E-5IjznVgrZuKSfZARK14tuVJx9pVx8UPJ4WY5tCdtouxIrWSnQgOEf_i-fdnekwW1OfiiK2TtX5Yw6tc5RDIFXqHvaN27HQPpjsiiq76PBhjPmI6MeozUF0cddC06szdlFvg45o-zsGApoYXduO1bPSrd0s1?purpose=inline)
+
+[Contour of a life model, filled in muscular system based off of anatomical drawings from "Atlas of Human Anatomy for the Artist," by Stephen Rogers Peck - 18x24" graphite (13) | Images :: Behance](https://images.openai.com/static-rsc-4/9FcKD77p2TsebEHjO1qAaQP_mZEqny1psZjweLjqTEzBzIIUw-MwM3LgK2r60nGmGB9kPE-K8da-w83XA6jWRqWcbnUwccJ17ZYEpVP7wYs9cfBPVRI8wINOvOrpnUP_jOABJ09UnI43DL9SY02hoFJ0K-AUNfYe4I1QUv1J7WE?purpose=inline)
+
+[KALYSTA Actuation: giving robots and exoskeletons muscles | Sciences](https://images.openai.com/static-rsc-4/r4E_lkFktb6I9ZRjLMqFTZcCO4AH2ehOq4TUYQGr_pfP_610hqq-79evsIwPJ9pAqKEC8FROdNxlMrOdiuxpJf3elZvA-EeLT5JCLVWnjzOFc6yyPn4Sq4Ldmfa9IUoDWfp-9lcSuMKahl9UgHuCC7cCz13w1fPVCnqPCNRMz4Y?purpose=inline)
+
+12
+
+| ID   | Body system         | Gameplay function                     |
+| ---- | ------------------- | ------------------------------------- |
+| AN01 | Skeleton            | Structure and load support            |
+| AN02 | Muscles             | Movement and strength                 |
+| AN03 | Circulatory system  | Oxygen and nutrient transport         |
+| AN04 | Respiratory system  | Breathing and gas exchange            |
+| AN05 | Nervous system      | Sensation and motor control           |
+| AN06 | Digestive system    | Nutrition and resource intake         |
+| AN07 | Immune system       | Disease resistance                    |
+| AN08 | Endocrine system    | Metabolic regulation                  |
+| AN09 | Sensory systems     | Environmental perception              |
+| AN10 | Skin and tissue     | Protection and temperature regulation |
+| AN11 | Reproductive system | Biological inheritance                |
+| AN12 | Cognitive system    | Memory and behavior                   |
+
+### **Injury and health states**
+
+| Category      | Possible gameplay states                             |
+| ------------- | ---------------------------------------------------- |
+| Structural    | Fractures, joint damage, dislocation                 |
+| Tissue        | Bruising, cuts, burns                                |
+| Circulatory   | Blood loss and impaired circulation                  |
+| Neurological  | Reduced coordination and sensory function            |
+| Environmental | Hypothermia, overheating, dehydration                |
+| Chemical      | Fictional poisoning and contamination                |
+| Biological    | Infection, disease, parasites                        |
+| Psychological | Stress, fear, confusion, hallucinations              |
+| Mechanical    | Damaged joints, motors, processors and sensors       |
+| Dimensional   | Fictional partial phasing and projection instability |
+
+Different player species will use different anatomical systems. A robot may require replacement components instead of medical treatment.
+
+# **07 — Engineering workstation architecture**
+
+The player receives eight interconnected engineering interfaces.
+
+[Engineer technician designing drawings mechanicalÂ parts engineering Engine manufacturing factory Industry Industrial work project blueprints measuring bearings caliper tools](https://images.openai.com/static-rsc-4/3VATJT-8g5QyLk6JVUByCjXLvlYwIWBBwLOn_kl8u005qPLMkIhhv6CHWm62WPrCT2qH6XZA3ZzmwBKmPZB4z5ySqCOW3wxoEhA_BFCJY_oGaGGb5tBXo9yl4MrzZVU2e2V1zOKBDH_jDzggqg88b1DkVBvRMXFd18ipPLz2GdstzNKLGqB9yU-1n9j-tE4L?purpose=inline)
+
+**EN01 — Physical workbench**
+
+Manipulate, repair and assemble physical objects.
+
+[Yangiliklar - aniq mexanik rasmlar uchun muhim texnik standartlar](https://images.openai.com/static-rsc-4/m4850LogBa_Jb-VzP7FqulhdeqwApFGWBuOjAZWdOMUKWq7_h3GRFO5AuFYDHakU8AjHvl7Hqab81r0uFIwrr3w4588Ov--4gjUyScxOSpO9e22w9o6FenzDRmTxHjlOTUTZ-8yl3aHhzSNbD1OAb5kfYsxdk_dLPdw_wMu36RI?purpose=inline)
+
+**EN02 — CAD editor**
+
+Parametric shapes, measurements and assembly constraints.
+
+[Mosfet H-Bridge Arduino at Eunice King blog](https://images.openai.com/static-rsc-4/QXBWFu201WMoJSgBpYg7lG_Gw9Hg7Zsbf6vdj8Kh1-XeW23o8_m219T4BdqKn7NYOJYXLsVgTSAAnMtonToxgXIlhMhR7rNLxXwiNa3zFjmk4fUvUMSsF9VB-rRuh-LtSnziVv4rbw8ixA4CcK6eqqa3CNMHZeBcmDPPpTFnpHY?purpose=inline)
+
+**EN03 — Circuit editor**
+
+Design functional electrical networks.
+
+[Visualize Your Code with Ease | Code Visualizer](https://images.openai.com/static-rsc-4/gKe1ZuWij0cLW04QmN6GE4OL-0cwijt30gJyhDDx3HGyDuUHECzV3spDXv6rXw5jJIxxmKeMUswQjMFdCRf2l_Uw7xQD5x3wvPHVxW-lJF6CdNkLxKv_QHNnmcvQb4S3EMt-CaeL4rUNPktcKmRFVf_JTpsGK0_qyxVxJ3i4jnA?purpose=inline)
+
+**EN04 — Node programming**
+
+Connect logic, sensors, actions and machine states.
+
+[Gearbox Rebuild - Gearbox & Overdrive - The Triumph Sports Six Club Forum](https://images.openai.com/static-rsc-4/rGBrurHZMdOyk6cbIKDoT6VcNukWi5Rc67hWJRl_CF6xClYSxcsIqAZa7AmOM86Ehk2cmnzMAVcziQJUsjM6tE-SixoyBqjtufTmXl8UMMcXfDsx4hk8Mbb5gQ9bcZ6gtrEKtymn8eqlT0FEGdOql5fDzPgwlh9xbBNAhzGO0Xs?purpose=inline)
+
+**EN05 — Component assembly**
+
+Build functional machinery from modular parts.
+
+[Redefining Design: Art with Constraints | by Shubham Gupta | Bootcamp | Medium](https://images.openai.com/static-rsc-4/jRgMIt4YDZtqnbJX8FoYrCJJb8t23U-yFCCkG754YrIe5iCsiexn_oXZD6fStxHna2LVotpoSEa7H44gKF7vH4mLYmaH6S-LmJzqTS3XG5anpBBeP90E1rameykhm6BGLkdwetCPrtvjnlfgHMQF2XQqGs4e2brWGoIagKHoiXg?purpose=inline)
+
+**EN06 — Freehand design**
+
+Convert recognized drawings into editable component geometry.
+
+[Physical vector seamless pattern on squared sheet](https://images.openai.com/static-rsc-4/2cC0Ul7USQ669Kyza-F3mrwbkZw0zwk58JMzSIo1Fi039aHAD1o_BoU0i1QE-5N5uXV4p9BpYvx91pEyeNTAQTxo_3lall5M74FIbS_NiaR7zP-jiVnqHJCEQ2cxmXnRIi05EPz1oE-JH9YLQm0XrPvRYjj5m8ai8ujjD5uBn-ThjFbL_5piUf0pGKXnu33f?purpose=inline)
+
+**EN07 — Field equation editor**
+
+Define experimental fields and simulation rules.
+
+[Robot Intern Research Assistant - Pencil Drawing | AI Art Generator | Easy-Peasy.AI](https://images.openai.com/static-rsc-4/9ZOz0KhukWpfV3sh1pqy4IQSoUWFBOTV3UGc9lvgbRqZWgCi42SMMs7XwQpKYaHEpXNwuo0YyA2mFVCNEPmd7oHZnJ92kwseHw1ughOXQEb46psv4bnddxll3O9q40MRmzdjKY07jVZbsWB3xSM0eD1ORNnxt6jRgKMZlLrhigU?purpose=inline)
+
+**EN08 — AI engineering assistant**
+
+Suggest designs, diagnose failures and explain simulation results.
+
+The freehand system would translate recognized shapes and components into a structured engineering model. It would not assume that arbitrary drawings automatically represent functional machinery.
+
+## **Programmable machine interface**
+
+Conceptual visual programming graph for an autonomous vehicle. Sensors provide state information, logic evaluates conditions and actuators execute permitted actions.
+
+### **Player-created software**
+
+Players could write simulated machine programs using:
+
+```
+while machine.active:    scan_environment()    if battery.level < 0.20:        return_to_station()    elif obstacle_detected():        stop()        calculate_new_route()    elif resource_detected():        collect_resource()    else:        explore()
+```
+
+This is illustrative scripting syntax. The actual game would expose a controlled API.
+
+Scripts should execute inside a resource-limited sandbox with no unrestricted access to the player's operating system, filesystem or multiplayer server.
+
+# **08 — Destruction and reconstruction**
+
+Destruction must become part of the persistent simulation rather than a temporary animation.
+
+[Ruin  - Drawing by Peter Illig | Saatchi Art | Architecture drawing, Fine art, Building art](https://images.openai.com/static-rsc-4/C9QG1qCxhYbkP3s0N5Cy1tvJkEQH1DomElUP5DWsj1MtH1F6qsDkLvy-ag8S3vSWB9VdJPr6tvnaXW9LGW7i4b3mJ5YNRCy9oPyCwLrtnh0qdwuvAXR01sgr1iKB9YdBrSI82dfvVq6aUg3NBAHMJsXSKnGMdbFdGjAM_xcu8QI?purpose=inline)
+
+[Le forme dell’equilibrio e la statica grafica Le vicende di una scienza applicata all’arte del costruire | Espazium](https://images.openai.com/static-rsc-4/Pl4asbhb-8DbIQF0rrKV9H6o-VihVLWr9YDJsrUOlHNq-kfMXLEqomyPaEJK5d2oH7ncpX0v6WFgUZD5O5y7NI5W_-k992lLjwaHhZAZLt8x7f4kYe6DAOdNoKNtYzUmF-aFydGeG-q7aKA0LvSEVc6lPwla304vz163nTaHA4s?purpose=inline)
+
+[Underground by David Macaulay: Architectural Drawings of Pipes and Machinery](https://images.openai.com/static-rsc-4/A1n8vqLmsKM89UB_m5NEqbWwX8JPAuTfKO-cZf5x14zIm0JITkdOLNwgOy9tbY2SpRp2_CyvBDnH5Pgr4vXeQpUzw2eQygpxmetxYuxqZA2ypC7SXgaNsjH5xbFjs_1QxquDKEmYf5mo12N9PU9i3RkouEBbDCRdUiJEK_mPU-s?purpose=inline)
+
+16
+
+| ID   | Destruction system              |
+| ---- | ------------------------------- |
+| DS01 | Terrain excavation              |
+| DS02 | Terrain deformation             |
+| DS03 | Building damage                 |
+| DS04 | Structural collapse             |
+| DS05 | Component-level damage          |
+| DS06 | Mechanical deformation          |
+| DS07 | Electrical failure              |
+| DS08 | Thermal damage                  |
+| DS09 | Fluid leaks                     |
+| DS10 | Material fatigue                |
+| DS11 | Environmental deterioration     |
+| DS12 | Geological damage               |
+| DS13 | Infrastructure disruption       |
+| DS14 | Biological environmental damage |
+| DS15 | Persistent debris               |
+| DS16 | Salvage and recycling           |
+| DS17 | Manual repair                   |
+| DS18 | Automated repair                |
+| DS19 | Structural reinforcement        |
+| DS20 | Complete reconstruction         |
+| DS21 | Dimensional erasure             |
+| DS22 | Reality reconstruction          |
+
+### **Proposed destruction architecture**
+
+Use different representations for different objects rather than forcing the entire world into one voxel system.
+
+| Object                 | Representation                                  |
+| ---------------------- | ----------------------------------------------- |
+| Terrain                | Chunked voxel or signed-distance field          |
+| Buildings              | Modular structural components                   |
+| Small objects          | Rigid bodies and breakable components           |
+| Machinery              | Functional component graph                      |
+| Biological organisms   | Anatomical component hierarchy                  |
+| Debris                 | Pooled physics objects and persistent summaries |
+| Distant destruction    | Statistical state changes                       |
+| Dimensional structures | Custom geometric representation                 |
+
+A damaged generator may still operate at reduced efficiency. A bridge may remain standing until its remaining supports are overloaded.
+
+# **09 — Time architecture**
+
+Time will be an explicit simulation resource.
+
+| ID   | Time mode                 | Function                                      |
+| ---- | ------------------------- | --------------------------------------------- |
+| TM01 | Real time                 | Normal gameplay                               |
+| TM02 | Accelerated time          | Observe processes at increased speed          |
+| TM03 | Pause                     | Inspect a local simulation                    |
+| TM04 | Step simulation           | Advance a scientific experiment incrementally |
+| TM05 | Generational advance      | Observe long-term biological evolution        |
+| TM06 | Historical advance        | Observe civilization development              |
+| TM07 | Localized time fields     | Fictional regional time manipulation          |
+| TM08 | Historical reconstruction | Rebuild recorded world states                 |
+| TM09 | Timeline branching        | Create a divergent world history              |
+| TM10 | Offline progression       | Advance supported server-side simulations     |
+| TM11 | Replay                    | Reproduce recorded events                     |
+| TM12 | Experimental rollback     | Restore a scientific sandbox checkpoint       |
+
+## **Time and history model**
+
+Persistent snapshots and event journals can support branching histories without requiring destructive modification of an existing save.
+
+In multiplayer, individual players cannot arbitrarily pause or rewind the shared authoritative world. Such operations would occur in isolated experiments, authorized regions or separate timeline instances.
+
+Offline progression would use bounded event-based catch-up rather than processing every missed frame.
+
+# **10 — Player control modes**
+
+All five selected control modes will operate within the same universe.
+
+[A drawing of a large room with columns and a clock - SeaArt AI](https://images.openai.com/static-rsc-4/QgTTWISiQquM5rf9JWFITdbClSNfi3XmOqSXVKwqmpse-yAlmmXtlfji-Olqmlf9wJTUdC6zEA0LsJLIalZi-pkKYdnEin8FikdDC9TB0z-XOzAri-EAZe__unpF7Tr1WmV4GV6DnhUcGTQPsYnMY0brAecbQXMMPsHdK2s2wo8?purpose=inline)
+
+**CM01 — First-person**
+
+Exploration, combat, interaction and direct engineering.
+
+[Videoinspección de Tuberías - CCTV y Robots | Cartomex](https://images.openai.com/static-rsc-4/2t6exj5peKT9q8d8QL8MB0ouOQ8OKkjFlE3ejftZy6RBYpBg5Cr92Gipq0Z0p8EP883b0GUtUshqDkYd5ZKkRSVca1NVgk1uEZEtHQrNTdoFUfSrD3zf99XbMa5QnVjSE8YEBpOOkm8qGo3X71MrCGfy1awyfkZ0TkBpBrhzziM?purpose=inline)
+
+**CM02 — Remote robot operation**
+
+Control drones, vehicles, robotic arms and machinery.
+
+[Julie Harrison](https://images.openai.com/static-rsc-4/2JXjaEZeo0IEUJxIfmCZCNQov_YLsDKEsgHZa7hNcCGMSqK0ZxGoEAroiwPoKMFrs18ozO2mhxpoklEkEGYe1b1FrWBiVr6lSglCGpXnii87RCrKNRVdUB2o9a5baD7K-WwwXjkp2-koysrmNydSleqCWjymZD7Y8IcScgxpgYI?purpose=inline)
+
+**CM03 — Microscopic observation**
+
+Study organisms, materials and cellular environments.
+
+[Claude Bragdon: Drawings of the Fourth Dimension (1913-1915) – SOCKS](https://images.openai.com/static-rsc-4/NiuGxW-2rM64NyvnnEDdPAMOoGdmg7ZqJmutc6BdiaZfv2FlDniOiaLn77_xQHPodi9KI0YVlPntvJDhGohPuRRLxqyZWxuwLJji7ROkognwAqiJzTn-IlyVC61RfIxOcOd7yiUtzKmhRY0z9pgr_90TASrllrQWxHsnwcemcoQ?purpose=inline)
+
+**CM04 — Dimensional scanner**
+
+Inspect mathematical projections and fictional spatial fields.
+
+[Fictional Industrial age city map by EndriuMaster on DeviantArt](https://images.openai.com/static-rsc-4/tfCj16hXOf6Y5Qr4XfkPdL0RWnkVrjuwAAoYaJ2Twn5O_bxwddu97svf6yunRpXFPZ8WL-9Gr0yvTzRqd54f8KxNu19G5jruPbITERRnsd8AnuAcKWusjanAVQoq92QNU15XHLvObax6ip1OS9mEGo6xTZBOflrHCdcQe5sPq0M?purpose=inline)
+
+**CM05 — Civilization management**
+
+Manage settlements, populations, trade and infrastructure.
+
+[銀河イラスト - No: 25524822｜無料イラスト・フリー素材なら「イラストAC」](https://images.openai.com/static-rsc-4/wNZRWeuwxPOztJQfxPr895Y5LrEYSAcmtu4KZNIymzpf0aQVEw7Az00ry5sXF8MYM6a22DCDLMR95kOUj-BAOfQCYJILgucvJKwRUH2iYkML0TnCaKKjWahovSeat70BU3NVyCU3xzXGVQcdQn50WhnPwudy3vt6Xen6juBTQos?purpose=inline)
+
+**CM06 — Universe engineering**
+
+Proposed late-game interface for creating new realities.
+
+The transitions between these modes should preserve the player's relationship with the world. Civilization management could be performed through an in-game terminal rather than granting unexplained omniscience.
+
+# **11 — The economy simulation**
+
+GENESIS should support economies ranging from primitive barter to automated interdimensional industrial networks.
+
+| ID   | Economic system                 |
+| ---- | ------------------------------- |
+| EC01 | Barter                          |
+| EC02 | Multiple currencies             |
+| EC03 | Dynamic supply and demand       |
+| EC04 | Resource scarcity               |
+| EC05 | Property ownership              |
+| EC06 | Employment                      |
+| EC07 | Player-operated businesses      |
+| EC08 | NPC-operated businesses         |
+| EC09 | Manufacturing costs             |
+| EC10 | Transportation costs            |
+| EC11 | Energy markets                  |
+| EC12 | Agricultural markets            |
+| EC13 | Technology licensing            |
+| EC14 | Blueprint trading               |
+| EC15 | Automated logistics             |
+| EC16 | Faction trade agreements        |
+| EC17 | Interplanetary trade            |
+| EC18 | Interdimensional trade          |
+| EC19 | Resource-only economies         |
+| EC20 | Economic collapse               |
+| EC21 | Inflation and deflation         |
+| EC22 | Taxes and public infrastructure |
+| EC23 | Collective ownership            |
+| EC24 | Black markets                   |
+| EC25 | Industrial monopolies           |
+
+### **Industrial resource chain**
+
+**Extraction**
+
+Ore, minerals, biological resources
+
+**Transportation**
+
+Vehicles, pipelines, conveyors
+
+**Processing**
+
+Refining and material preparation
+
+**Manufacturing**
+
+Parts, machines and equipment
+
+**Distribution**
+
+Trade, warehousing and logistics
+
+**Consumption**
+
+Civilizations, machines and inhabitants
+
+**Recycling**
+
+Recover materials from damaged objects
+
+An important consequence is that warfare, infrastructure damage, migration, technological discoveries and natural disasters could influence prices and resource availability.
+
+# **12 — Universe creation system**
+
+This becomes a major late-game capability and a directly accessible feature in creative and scientific sandbox modes.
+
+[Singer Laren](https://images.openai.com/static-rsc-4/DNWGvIHMFqVEPHACPAtZmgcYkwDn3YxBeNTqf2NLpi3d_Exk4SNlXlqXnSSoismFJbCJghkZkSroWizGXoq-SrobJC9IDFcGNxOs9izdLcq_C4outY9COWMDsbeHsBUYepWVlLCvtAggACS4YENKs1Ejp5YFhGgpsHWaVVkaeeM?purpose=inline)
+
+[Celestial Knowledge – easelstories](https://images.openai.com/static-rsc-4/X6BJ3BUA-KKJW733GO26X2jRA7w-Js6ELUmS6aOyZ0b74BjFbaZ73NPk_o4gw1bu1qxZnfZYfIXvNh2VjosgP1Fvd2hn0q9dI9c2P25t-v37tOjLjX8uPHAQgeylK4jO8ww24t6RHY9FBlVB18QfHAKnVu4yGMveBvi2h1G00go?purpose=inline)
+
+[Samuel Gomez - surreale Kunst  -  auf Creativ100.de](https://images.openai.com/static-rsc-4/SkHLamxzRXSXQrM7QNwB-bWGGH3E6QcfCUNh25heuYbw7EQQaxIbwOfGFXsF-OqnjTcoIMjmFjnheSrZcNBbuk3qnOWttMqQAXL4p1PHhyJDOYfAQHNgYfvjVxzMtnT6GWpvrMpmpaFqv1TqzbPR-6DuIOSgyeGXkvFX8G0D_Ek?purpose=inline)
+
+18
+
+The player can construct new simulated universes with distinct physical rules, initial conditions, dimensional structures and inhabitants.
+
+## **Universe parameters**
+
+| ID   | Parameter                                |
+| ---- | ---------------------------------------- |
+| UC01 | Universe seed                            |
+| UC02 | Number of spatial dimensions             |
+| UC03 | Spatial topology                         |
+| UC04 | Gravitational strength                   |
+| UC05 | Initial matter distribution              |
+| UC06 | Initial energy distribution              |
+| UC07 | Simulation time scale                    |
+| UC08 | Material properties                      |
+| UC09 | Star formation model                     |
+| UC10 | Planet formation model                   |
+| UC11 | Atmospheric conditions                   |
+| UC12 | Initial biological organisms             |
+| UC13 | Mutation probabilities                   |
+| UC14 | Environmental selection pressures        |
+| UC15 | Initial civilizations                    |
+| UC16 | Technological development                |
+| UC17 | Artificial intelligence population       |
+| UC18 | Available resource distributions         |
+| UC19 | Fictional field interactions             |
+| UC20 | Dimensional connectivity                 |
+| UC21 | Environmental hazards                    |
+| UC22 | Historical starting conditions           |
+| UC23 | Universe persistence                     |
+| UC24 | Computational simulation budget          |
+| UC25 | FERMiON experimental model configuration |
+
+## **Interactive universe creator concept**
+
+### **GENESIS — Universe Engineering Terminal**
+
+Universe seed
+
+Spatial dimensions3 spatial dimensions
+
+Spatial topologyInfinite procedural
+
+Relative gravity
+
+1.0×
+
+
+
+Matter density index
+
+55%
+
+Initial biological population
+
+20%
+
+Initial technology
+
+10%
+
+Physics configuration
+
+Conventional baseline
+
+Extended mathematical geometry
+
+FERMiON experimental field model
+
+Custom fictional physics
+
+Generate conceptual universe
+
+Generated topology
+
+**Infinite procedural**
+
+Physics configuration
+
+**Conventional**
+
+Biological population index
+
+**20%**
+
+Technology index
+
+**10%**
+
+&#x20;Copy universe configurationThis is a conceptual interface with a procedural visual preview, not an actual cosmological simulation.
+
+## **Nested universe mechanics**
+
+A newly created universe could contain inhabitants that eventually develop the ability to create universes of their own.
+
+To make this computationally possible, nested universes would be represented by:
+
+- Unique seeds and parameter manifests.
+- Persistent snapshots and event histories.
+- Independently allocated simulation budgets.
+- Statistical representations of inactive regions.
+- On-demand detailed simulation.
+- Explicit limits on recursion and computational resources.
+
+The game would create the experience of an indefinitely expandable hierarchy, not perform literally infinite computation.
+
+# **13 — Artificial intelligence architecture**
+
+Artificial intelligence will operate at multiple scales, from individual organisms to entire civilizations.
+
+| ID   | Intelligence layer              | Responsibility                     |
+| ---- | ------------------------------- | ---------------------------------- |
+| AI01 | Reflex intelligence             | Immediate reactions                |
+| AI02 | Behavioral intelligence         | Needs and routine actions          |
+| AI03 | Adaptive intelligence           | Learning from experience           |
+| AI04 | Planning intelligence           | Multi-step decisions               |
+| AI05 | Social intelligence             | Relationships and communication    |
+| AI06 | Engineering intelligence        | Machine design and maintenance     |
+| AI07 | Scientific intelligence         | Experiments and hypothesis testing |
+| AI08 | Collective intelligence         | Groups and hive systems            |
+| AI09 | Civilization intelligence       | Long-term social organization      |
+| AI10 | Artificial consciousness models | Experimental self-modeling agents  |
+| AI11 | Dimensional intelligence        | Fictional nonhuman perception      |
+| AI12 | Universe intelligence           | Large-scale simulation management  |
+
+Artificial consciousness models would represent computational behavior and self-modeling, not a scientifically established demonstration of consciousness.
+
+## **NPC knowledge system**
+
+Each major inhabitant could possess an independent record of:
+
+| Memory category | Example                          |
+| --------------- | -------------------------------- |
+| Episodic        | Events personally experienced    |
+| Semantic        | Facts and learned concepts       |
+| Procedural      | How to perform tasks             |
+| Spatial         | Locations and routes             |
+| Social          | Relationships and reputation     |
+| Emotional       | Associations with experiences    |
+| Technical       | Blueprints and machine knowledge |
+| Historical      | Recorded civilization events     |
+| Hypothetical    | Unverified beliefs and theories  |
+
+NPCs can possess incorrect information. However, their beliefs must remain separate from the authoritative simulation state.
+
+### **Proposed agent architecture**
+
+Language models may propose dialogue, plans and actions, but only validated commands can change the authoritative world.
+
+# **14 — Procedural invention and research**
+
+NPCs and machine civilizations should eventually be capable of discovering technologies without the player's assistance.
+
+A research agent could:
+
+1. Identify a problem.
+2. Retrieve existing knowledge.
+3. Generate a possible solution.
+4. Construct a simulated prototype.
+5. Measure performance.
+6. Compare alternative designs.
+7. Reject unsuccessful designs.
+8. Record successful discoveries.
+9. Transfer knowledge to other agents.
+10. Manufacture improved technology.
+
+This produces an evolutionary technology system rather than a completely fixed technology tree.
+
+### **Research categories**
+
+| ID   | Discipline                     |
+| ---- | ------------------------------ |
+| RS01 | Mathematics                    |
+| RS02 | Mechanics                      |
+| RS03 | Electrical engineering         |
+| RS04 | Materials science              |
+| RS05 | Chemistry                      |
+| RS06 | Biology                        |
+| RS07 | Genetics                       |
+| RS08 | Computer science               |
+| RS09 | Artificial intelligence        |
+| RS10 | Robotics                       |
+| RS11 | Astronomy                      |
+| RS12 | Thermodynamics                 |
+| RS13 | Optics                         |
+| RS14 | Agriculture                    |
+| RS15 | Medicine                       |
+| RS16 | Linguistics                    |
+| RS17 | Archaeology                    |
+| RS18 | Economics                      |
+| RS19 | Higher-dimensional mathematics |
+| RS20 | Fictional field engineering    |
+
+Research is constrained by the simulation's available components, resources and permissible physical rules. New designs must pass the same validation system used for player-created machinery.
+
+# **15 — FERMiON integration**
+
+Your existing FERMiON research could contribute several independently testable modules to GENESIS.
+
+The game should not depend on proving the Master Field Equation correct before becoming playable.
+
+Instead, conventional systems establish a baseline, and experimental systems can be compared against that baseline.
+
+| Research module             | GENESIS application                 | Baseline comparison               |
+| --------------------------- | ----------------------------------- | --------------------------------- |
+| Information-density fields  | Fictional material organization     | Conventional field simulation     |
+| Recursive memory            | Persistent NPC memory               | Standard retrieval systems        |
+| Adaptive attention          | Agent decision prioritization       | Utility-based AI                  |
+| Energy minimization         | Behavior and resource optimization  | Conventional optimization         |
+| Psilang                     | Player-defined simulation equations | Standard numerical solvers        |
+| Semantic communication      | Machine-agent communication         | Structured JSON messages          |
+| Local CoreLM                | Experimental NPC reasoning          | Conventional planners             |
+| Higher-dimensional geometry | Spatial navigation                  | Standard mathematical projections |
+
+### **Optional informational-field model**
+
+An experimental simulation can use a normalized information-density field:
+
+\\[ \psi(\mathbf{x},t)\geq 0, \qquad \int\_\Omega\psi\\,dV=1. \\]
+
+With a proposed energy functional:
+
+\\[ \begin{aligned} E[\psi]=\int\_\Omega\Bigg[ &\kappa|\nabla\psi|^2 +\alpha\frac{|\nabla\psi|^2}{\psi}\\\ &+\beta\psi\log\psi \Bigg]dV +\gamma D\_{\mathrm{KL}}(\psi\\|F) +\delta C[\psi]. \end{aligned} \\]
+
+A possible normalized gradient-flow implementation is:
+
+\\[ \frac{\partial\psi}{\partial t} = -M\left(\frac{\delta E}{\delta\psi}-\lambda(t)\right), \\]
+
+where, under suitable boundary conditions and constant mobility \\(M\\), the normalization multiplier is
+
+\\[ \lambda(t)= \frac{1}{|\Omega|} \int\_\Omega\frac{\delta E}{\delta\psi}\\,dV. \\]
+
+Numerical implementation would still require positivity preservation, dimensional consistency, regularization of singular terms and independent stability tests.
+
+Potential fictional applications include reality coherence, dimensional instability, information organization and adaptive material fields.
+
+**The experimental field must remain separate from established physical simulation until its behavior has been validated for its intended use.**
+
+# **16 — Software architecture V0.4**
+
+The rendering engine, simulation engine, AI system and persistent universe database should be separated.
+
+**GENESIS — Unreal Engine 5**
+
+Rendering, player controls, audio and interfaces
+
+**Engine integration layer**
+
+Commands, entity synchronization, events and snapshots
+
+**Independent C++ simulation core**
+
+Physics
+
+Engineering
+
+Materials
+
+Biology
+
+Evolution
+
+Economy
+
+Civilization
+
+Dimensions
+
+Artificial intelligence
+
+World generation
+
+Time management
+
+Scientific research
+
+**Persistence**
+
+World state, snapshots and history
+
+**Local / dedicated server**
+
+Authoritative universe execution
+
+## **Technology choices**
+
+| System                | Proposed implementation               |
+| --------------------- | ------------------------------------- |
+| Rendering             | Unreal Engine 5                       |
+| Native simulation     | C++20                                 |
+| Gameplay scripting    | Unreal Blueprints                     |
+| External validation   | Python and NumPy                      |
+| Scientific prototypes | Python, SciPy and optional JAX        |
+| Game scripting        | Sandboxed Lua or WebAssembly          |
+| Data definitions      | JSON and structured data assets       |
+| Persistence           | SQLite and binary chunk files         |
+| Asset modeling        | Blender                               |
+| Source control        | Git with large-file support           |
+| Automated testing     | CTest and Unreal automation tests     |
+| Local AI              | OpenAI-compatible local API           |
+| Procedural generation | Deterministic seeded algorithms       |
+| Plugin architecture   | Versioned native and scripted modules |
+| Multiplayer           | Authoritative server                  |
+| Modding               | Versioned public game API             |
+
+UE5 remains the primary engine. Unity remains an alternative rather than a second simultaneous development target.
+
+# **17 — Entity architecture**
+
+Every persistent object should possess a unique identity and composable properties.
+
+Examples include stones, buildings, robots, organs, machines, organisms, vehicles, planets and even simulated universes.
+
+```
+{
+  "entity_id": "machine_000042",
+  "entity_type": "autonomous_robot",
+  "universe_id": "origin",
+  "components": {
+    "transform": {},
+    "material": {},
+    "structure": {},
+    "physics": {},
+    "power": {},
+    "controller": {},
+    "sensors": {},
+    "actuators": {},
+    "memory": {},
+    "inventory": {},
+    "ownership": {},
+    "damage": {},
+    "history": {}
+  }
+}
+```
+
+This is an illustrative data structure.
+
+An entity-component architecture allows different objects to share compatible systems.
+
+For example, a vehicle, robot and industrial generator could all use the same electrical-power component. A biological organism and an artificial inhabitant could both use memory and decision components.
+
+This minimizes duplicated functionality as the game grows.
+
+# **18 — Simulation scheduling**
+
+Not every system needs to update at the same frequency.
+
+| System                      | Proposed update rate             |
+| --------------------------- | -------------------------------- |
+| Rendering                   | 30–60+ FPS                       |
+| Player input                | Every frame                      |
+| Local physics               | Fixed 60 Hz baseline             |
+| Combat                      | Physics or gameplay tick         |
+| Mechanical machinery        | 20–120 Hz, depending on model    |
+| Electrical networks         | Event-driven or solver-dependent |
+| Structural damage           | Event-driven                     |
+| Thermal systems             | 1–10 Hz                          |
+| Local NPC behavior          | 2–10 Hz                          |
+| NPC long-term planning      | Event-driven                     |
+| Language model reasoning    | Asynchronous, on demand          |
+| Biological metabolism       | Configurable                     |
+| Evolution                   | Generational                     |
+| Regional economy            | Simulated minutes or hours       |
+| Civilization development    | Simulated days or years          |
+| Distant universe simulation | Event-based catch-up             |
+
+These frequencies are initial engineering targets. Actual requirements must be established through profiling and numerical convergence tests.
+
+### **Performance budget priorities**
+
+Graphite rendering and graphics
+
+40%
+
+Local physics and combat
+
+20%
+
+World generation and streaming
+
+15%
+
+AI and gameplay
+
+10%
+
+Engineering simulation
+
+10%
+
+Background simulation
+
+5%
+
+Illustrative allocation of a frame-time budget, not measured hardware performance. Background work may also run asynchronously on separate threads.
+
+# **19 — Simulation fidelity levels**
+
+The universe can contain billions of conceptual inhabitants without representing every individual as an active game object.
+
+| Level | Representation                         |
+| ----- | -------------------------------------- |
+| F0    | Fully active physical entity           |
+| F1    | Simplified physical entity             |
+| F2    | Individual behavioral agent            |
+| F3    | Group-level simulation                 |
+| F4    | Population statistics                  |
+| F5    | Regional historical model              |
+| F6    | Procedural seed and initial conditions |
+| F7    | Archived inactive universe             |
+
+When the player approaches an area, its representation transitions toward higher detail.
+
+These transitions must preserve important invariants such as population counts, ownership, resource balances and significant historical events.
+
+The simulation should not simply invent a completely different local world every time a region is loaded.
+
+# **20 — Modding architecture**
+
+GENESIS should eventually become a platform for creating games and simulations inside the game.
+
+| Mod category | Player capabilities        |
+| ------------ | -------------------------- |
+| MD01         | New materials              |
+| MD02         | New machines               |
+| MD03         | New organisms              |
+| MD04         | New species                |
+| MD05         | New technologies           |
+| MD06         | New vehicles               |
+| MD07         | New buildings              |
+| MD08         | New factions               |
+| MD09         | New cultures               |
+| MD10         | New narratives             |
+| MD11         | New environments           |
+| MD12         | New world generators       |
+| MD13         | New economic systems       |
+| MD14         | New agent behaviors        |
+| MD15         | New physics models         |
+| MD16         | New dimensional geometries |
+| MD17         | New scientific experiments |
+| MD18         | New universe presets       |
+| MD19         | New interfaces             |
+| MD20         | New game modes             |
+
+Mods must declare dependencies, required game versions, permissions and resource limits.
+
+The final rendering pipeline would enforce grayscale output regardless of imported asset colors, although pencil-style material requirements would still need asset validation.
+
+# **21 — Automated scientific validation**
+
+Every major simulation system should include a reproducible test suite.
+
+| Test ID | Validation target                      |
+| ------- | -------------------------------------- |
+| QA01    | Grayscale output compliance            |
+| QA02    | Graphite temporal stability            |
+| QA03    | First-person movement                  |
+| QA04    | Collision correctness                  |
+| QA05    | Mechanical energy accounting           |
+| QA06    | Gear ratio analytical parity           |
+| QA07    | Electrical circuit analytical parity   |
+| QA08    | Heat conduction numerical convergence  |
+| QA09    | Fluid mass accounting                  |
+| QA10    | Structural equilibrium                 |
+| QA11    | Material failure behavior              |
+| QA12    | Genetic inheritance                    |
+| QA13    | Mutation reproducibility               |
+| QA14    | Population accounting                  |
+| QA15    | Resource conservation                  |
+| QA16    | Economic transaction consistency       |
+| QA17    | Procedural seed reproducibility        |
+| QA18    | Save/load identity preservation        |
+| QA19    | Timeline branch isolation              |
+| QA20    | Higher-dimensional projection accuracy |
+| QA21    | AI command validation                  |
+| QA22    | Script sandbox isolation               |
+| QA23    | Multiplayer state synchronization      |
+| QA24    | Mod dependency validation              |
+| QA25    | Experimental field positivity          |
+| QA26    | Experimental field normalization       |
+| QA27    | Simulation numerical stability         |
+| QA28    | Universe creation reproducibility      |
+| QA29    | Memory consumption                     |
+| QA30    | Rendering performance                  |
+
+Validation should distinguish between gameplay correctness, numerical correctness and empirical scientific accuracy. Passing a software test does not establish that an experimental physical theory describes reality.
+
+# **22 — Revised project directory**
+
+Based on your Windows and G: drive development workflow, the proposed isolated repository is:
+
+```
+G:\GENESIS\
+│
+├── DESIGN\
+│   ├── Constitution\
+│   ├── MasterGameDesign\
+│   ├── ConceptLibrary\
+│   ├── ArtDirection\
+│   ├── Lore\
+│   └── Specifications\
+│
+├── ENGINE\
+│   └── Unreal\
+│
+├── CORE\
+│   ├── EntitySystem\
+│   ├── EventSystem\
+│   ├── Scheduling\
+│   ├── Configuration\
+│   └── PluginSystem\
+│
+├── SIMULATION\
+│   ├── Physics\
+│   ├── Engineering\
+│   ├── Electronics\
+│   ├── Thermodynamics\
+│   ├── Materials\
+│   ├── Destruction\
+│   ├── Biology\
+│   ├── Evolution\
+│   ├── Economy\
+│   ├── Civilization\
+│   ├── Dimensions\
+│   ├── Time\
+│   └── Universe\
+│
+├── AI\
+│   ├── Agents\
+│   ├── Memory\
+│   ├── Planning\
+│   ├── LocalModels\
+│   └── FERMiON\
+│
+├── RENDERING\
+│   ├── Graphite\
+│   ├── Crosshatching\
+│   ├── Paper\
+│   ├── Outlines\
+│   └── Erasure\
+│
+├── CONTENT\
+│   ├── Characters\
+│   ├── Creatures\
+│   ├── Machinery\
+│   ├── Buildings\
+│   ├── Vehicles\
+│   ├── Worlds\
+│   └── Audio\
+│
+├── GENERATION\
+│   ├── Terrain\
+│   ├── Cities\
+│   ├── Ecosystems\
+│   ├── Civilizations\
+│   └── Universes\
+│
+├── PERSISTENCE\
+├── NETWORKING\
+├── SCRIPTING\
+├── MODDING\
+├── SCIENTIFIC_VALIDATION\
+├── TESTS\
+├── BENCHMARKS\
+├── TOOLS\
+├── BUILDS\
+└── DOCUMENTATION\
+```
+
+This remains a proposed repository structure. No directories or project files have been created yet.
+
+# **23 — Additional concept library**
+
+The following ideas extend the existing design without removing any approved features.
+
+[Thatcher | Mortal Engines Wiki | Fandom](https://images.openai.com/static-rsc-4/-Q1UzJfpwKrxgrJOq0fu7Ih9azYuaZAayRb1bHlvlEfNhvjnPl6HVUXhDU0OFSKLwDtbTNMfDSDoCtnICSBJh6ny81owi9eH8znJwa7VFgEafWNmm2JAwyoCKtOs3627BuDgvEMW39yfiSuKxBbe8KLX9rLA0-3A7bofuVWmiYU?purpose=inline)
+
+EX01 — Mobile cities
+
+[Mushroom Citydrawing project #2 (1) | Images :: Behance](https://images.openai.com/static-rsc-4/dcFngAK-KdNmHsVBDFOAXZDvZbKUnRddPZlhgFLzubz7si7GwL_7ATl7Aii0bYNHIEYaOLhW6Rm7lOajiSHhSpwMMS6fO9D9W9VFqG4ca9NtWXDXMh2Y0m7jYyVsyZ8oxvMynFvyPEf8NHguQaQalOysGAHiAOuuAC7p-szUOBI?purpose=inline)
+
+EX02 — Living buildings
+
+[Vanished Technologies – Daniel Martin Diaz](https://images.openai.com/static-rsc-4/X5GuZqZ0V3jyv_vZ1ZY6LosRCn1K4jxuq2hOfEDSI2ai60jQDK3-LXwcqKuH66DptdH8JOGIKG6xCoH1dqKJMwMTL5KSiIEFqyERPOMLwKyLZK1sWAibuOKXRL3mEmQtcJDpnuorSIy0pHuu2HeKBitcmFNVAoSLUsy0I6dmoco?purpose=inline)
+
+EX03 — Space elevators
+
+[Stimuleringsfonds](https://images.openai.com/static-rsc-4/OYQUBRBIhwfN28_PcaIe3BcdTQmtTd9sZUYkIxK5YC0uonv--knINdEN7U_YALVvIQRMr19AgMNy2-eQMY-e4GhCUt72K4o4nJ2y8Gm6VN3uzH94n6UQj-Fw0zkCNpdM7bg8SX4ZVp_z7fV8ZgNYj13UWdnro6qyoU4m77uAxp8?purpose=inline)
+
+EX04 — Self-replicating machines
+
+[Plantimal 3: The Living Machines: Surreal Evolution | The National Arts Program Foundation](https://images.openai.com/static-rsc-4/v92rJRnSB0fUOg6lG7YUOviJKDlqv_tAocvMaW8D558zxgzZUARbngySjEIwYzv5bB0fyhCUbD_B19jKwBr9OtjY3EifV5thqQsErlxn-MKzFTAJ95CIOu9nSyAtfp3CHwKDK48CwkXwT0IEN52wClE-PhLzSFXqSLA8daQo6EI?purpose=inline)
+
+EX05 — Planetary engineering
+
+[Architecture chaos by StefyARH on DeviantArt](https://images.openai.com/static-rsc-4/4ajyA9-iMM0x6V5KzHE1MGM8TrkjaAbwj7w4USAMBADVrz5B-L3cMJkWRg4yKLju3tp9YeyP_wdgzFIMAMtYb6doFvHV-xBQHgzN2Tz_S9zzP7sBat74tT142b9FECIYenOoEHAc1YSF5Mq4-S4nyEyR5KC1HqMwiwA1cA6sdDw?purpose=inline)
+
+EX06 — Gravity laboratories
+
+[The Gospel Of The Orphan Crushing Machine | Stuart Delony](https://images.openai.com/static-rsc-4/IuGcWrL1ighiBv5WxW4kNvKeLeaRv5Bsbswf_srf0p7ZAa0IdzgMhepRr213Y7bZ3N1qz0sR5zQhkSO3h0fmK15_kdNPrjP5HyPX81WrIAfApTFQaSCcBc2G88vTKmGZC-5R1ibZaNMQ4ZL-BNHSDpiy72oqr6ub62YqznTSHKE?purpose=inline)
+
+EX07 — Clockwork civilizations
+
+[熊澤 未来子 / KUMAZAWA Mikiko - MIZUMA ART GALLERY](https://images.openai.com/static-rsc-4/QWAt-0Yh3GHqAPlhN3-H5i-AzomRPyhMdw_CKcbxm8sOvM3OsGI9rJH1wEsBc6S9gJWJlrEinhGAnMw7YMIch-bAiWbUCpGvccWc1Hq_CmO-C4ZnfQVPi4UaijNuzeQJwkqpxLHZzRYE5bmAao-twaNDDDHax3hvgANhcx0vAKU?purpose=inline)
+
+EX08 — Living worlds
+
+[Dyson Sphere Technical-Metal Poster -  Leon Vance Wall Art | Metaleks](https://images.openai.com/static-rsc-4/DbGA_g_4LFIuezv422X80C3FECi1l19JJDjcmVmy6uXD-U-rF43aAwxX_-s07STbvcwH8ZsylTdZUS_I_NJCVprttwvCGxkBXh_AkVi9t-ois2z0Hl6vcQbqo8i6M7rTeTS-ysLzULQpm8MavQUzpQTkyfScV4z_L5HM--Jymag?purpose=inline)
+
+EX09 — Stellar megastructures
+
+| ID   | Additional concept                                        |
+| ---- | --------------------------------------------------------- |
+| EX10 | Autonomous archaeological expeditions                     |
+| EX11 | Reconstruct extinct organisms                             |
+| EX12 | Artificial planetary ecosystems                           |
+| EX13 | Mechanical civilizations with independent languages       |
+| EX14 | Player-designed operating systems for simulated computers |
+| EX15 | Autonomous scientific institutions                        |
+| EX16 | Procedural invention competitions                         |
+| EX17 | Civilization migration between universes                  |
+| EX18 | Restoration of destroyed historical cities                |
+| EX19 | Construction of artificial planets                        |
+| EX20 | Dyson swarm-inspired energy infrastructure                |
+| EX21 | Simulated machine consciousness transfer                  |
+| EX22 | Biological and mechanical symbiosis                       |
+| EX23 | Mechanical organisms that evolve                          |
+| EX24 | Player-created religions and cultures                     |
+| EX25 | Automatic translation of generated languages              |
+| EX26 | Interdimensional archaeology                              |
+| EX27 | Nested artificial realities                               |
+| EX28 | Civilization-scale memory systems                         |
+| EX29 | Programmable material assemblies                          |
+| EX30 | Autonomous world repair systems                           |
+| EX31 | Player-built scientific observatories                     |
+| EX32 | Time capsules across generations                          |
+| EX33 | Autonomous newspapers recording world events              |
+| EX34 | Procedural literature written by inhabitants              |
+| EX35 | Functional radio broadcasting networks                    |
+| EX36 | Simulated postal and communication systems                |
+| EX37 | Historical museums generated from player actions          |
+| EX38 | Autonomous architectural design                           |
+| EX39 | Blueprint evolution across generations                    |
+| EX40 | Civilizations discovering their own simulated nature      |
+
+# **24 — Development qualification roadmap**
+
+The project should now adopt a gated development program rather than continually expanding the specification without implementation.
+
+| Gate   | Deliverable             | Completion requirement                         |
+| ------ | ----------------------- | ---------------------------------------------- |
+| GN-000 | Foundation              | Repository and build system                    |
+| GN-001 | Graphite renderer       | Playable grayscale rendering benchmark         |
+| GN-002 | First-person controller | Movement and interaction                       |
+| GN-003 | Entity system           | Persistent component-based objects             |
+| GN-004 | Engineering core        | Validated mechanical and electrical components |
+| GN-005 | Ruined city             | Handcrafted starting environment               |
+| GN-006 | Inventory               | Resources, salvage and persistence             |
+| GN-007 | Combat                  | Basic encounters and damage                    |
+| GN-008 | Procedural generation   | Streamed reproducible environments             |
+| GN-009 | Construction            | Functional structures                          |
+| GN-010 | Destruction             | Persistent physical damage                     |
+| GN-011 | Programming             | Sandboxed machine scripting                    |
+| GN-012 | Evolution               | Reproducible inheritance and adaptation        |
+| GN-013 | Artificial intelligence | Persistent autonomous agents                   |
+| GN-014 | Dimensions              | Mathematical projection and navigation         |
+| GN-015 | Economy                 | Resource transactions and production           |
+| GN-016 | Civilization            | Autonomous settlements                         |
+| GN-017 | Temporal systems        | Snapshots and branching history                |
+| GN-018 | Infinite Archive        | Connected world instances                      |
+| GN-019 | Universe creation       | Configurable persistent universes              |
+| GN-020 | Cooperative multiplayer | Authoritative network synchronization          |
+| GN-021 | Dedicated servers       | Persistent multiplayer worlds                  |
+| GN-022 | Modding                 | Public versioned extension API                 |
+| GN-023 | FERMiON                 | Independently tested experimental plugins      |
+| GN-024 | Optimization            | Performance qualification                      |
+| GN-025 | Expanded content        | Additional civilizations and realities         |
+
+## **First actual development objective: GN-001**
+
+[Top 10 Exciting Halloween Art Exhibition Ideas with iDraw Pen Plotters](https://images.openai.com/static-rsc-4/4cvWH8rq5C364QfZue2sbiEVBLfvZhsTfDB_KYE8FFfP0SCO8xYF6ePEfzC2ICfR6A2-DFNvr2HaqdvBAL8m25d_yMNNSq3h8fDTS-x-gb1C5PvFoHWiFXau-Ll5qgdnnbBsDVaQ5KUlPb2BDswSuCSSoUIjU7JGvx9dCgNa0pA?purpose=inline)
+
+[uunatek.com](https://uunatek.com/blogs/tips-and-tricks/top-10-exciting-halloween-art-exhibition-ideas-with-idraw-pen-plotters?utm_source=chatgpt.com)
+
+The first milestone should demonstrate a single street containing buildings, vegetation, metal objects, glass, moving machinery, dynamic lighting and environmental effects.
+
+The test environment must establish whether the graphite appearance can remain convincing during actual first-person movement.
+
+Proposed test hardware remains your GTX 1660 6 GB system, with scalable rendering settings and an initial target of 1080p at 30 FPS.
+
+# **25 — Final concept selection before implementation**
+
+This round focuses on additional gameplay concepts and the initial production strategy.
+
+**Advanced construction**
+
+Select all
+
+Mobile citiesLiving buildingsSpace elevatorsUnderground civilizationsFloating citiesArtificial planetsStellar megastructuresDimensional structures
+
+**Advanced technology**
+
+Select all
+
+Self-replicating machinesProgrammable matterAutonomous inventionMachine evolutionBiological fabricationPlanetary engineeringSimulated computersArtificial intelligence civilizations
+
+**Player tools**
+
+Select all
+
+Portable engineering scannerMultifunction construction toolPhysical drafting notebookProgrammable companion robotRemote dronesDimensional scannerPortable laboratoryAI engineering assistant
+
+**Starting city conditions**
+
+Select all
+
+Randomized weatherDynamic seasonsDamaged power gridActive industrial machinesHidden underground communitiesCompeting factionsDimensional anomaliesProcedural historical evidence
+
+**Player-created content**
+
+Select all
+
+Custom machinesCustom vehiclesCustom organismsCustom buildingsCustom civilizationsCustom programsCustom physicsCustom universesCustom narratives
+
+**World history**
+
+Select all
+
+Historical museumsNPC-written booksGenerated newspapersRadio broadcastsCivilization recordsArchaeological evidencePlayer legacyMultiple historical timelines
+
+**Advanced simulation**
+
+Select all
+
+Independent language evolutionAutonomous scientific discoveryMachine consciousness modelsBiological and mechanical symbiosisCulture and religion evolutionCivilization extinctionNested universesExperimental information fields
+
+**First development milestone**
+
+Select all
+
+GN-000 — Repository foundationGN-001 — Graphite rendererGenerate complete Codex implementation promptFormal master game design documentCreate asset specification libraryCreate independent C++ simulation prototype
+
+Additional concepts or instructions
+
+0 features selected
+
+Select everything
+
+Submit V0.5 feedback
+
+**Recommended next step:** Freeze the V0.4 design as the master feature baseline, establish `G:\GENESIS`, and prepare a comprehensive Codex implementation prompt for GN-000 and GN-001.
+
+The complete game remains the long-term objective. The first working milestone is a real-time, navigable, photorealistic pencil-drawn world upon which the remaining simulation systems can be built.

@@ -1,0 +1,19 @@
+{
+  "classification": "CORE004_A_FIRST_PLAYABLE_PASS_BOUNDED",
+  "archive_path": "G:\\GENESIS\\EXPORTS\\GENESIS_CORE004_A_PORTABLE.zip",
+  "archive_bytes": 8681038,
+  "archive_sha256": "7497F887BAA335EF97DE8E6F83066A4A90F0CF304D4C48A48EBD5395A423A825",
+  "total_archive_entries": 282,
+  "manifest_verified": 281,
+  "protected_sources_verified": 198,
+  "protected_sources_total": 198,
+  "evidence_manifest_files": 195,
+  "clean_extract_verified": true,
+  "self_contained": false,
+  "external_dependencies": [
+    "Unreal Engine 5.8 (G:\\EpicGames\\UE_5.8)",
+    "Visual Studio 2022 / Windows SDK (MSVC Win64 toolchain)",
+    "Standalone playable build kept separate at G:\\GENESIS\\PLAYABLE\\CORE004_A"
+  ],
+  "verified_at_local": "2026-12-30 20:20:01 -0900"
+}

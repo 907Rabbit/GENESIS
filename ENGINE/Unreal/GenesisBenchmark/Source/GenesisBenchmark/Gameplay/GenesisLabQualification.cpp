@@ -1,0 +1,276 @@
+#include "GenesisLabGameMode.h"
+#include "GenesisLabCharacter.h"
+#include "Components/StaticMeshComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/FileManager.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "RHI.h"
+#include "UnrealClient.h"
+
+void AGenesisLabGameMode::Capture(const TCHAR* Name)
+{
+    if (GUsingNullRHI) return;
+    LastScreenshot = FPaths::Combine(EvidencePath, FString(Name) + TEXT(".png"));
+    FScreenshotRequest::RequestScreenshot(LastScreenshot, true, false);
+}
+
+bool AGenesisLabGameMode::CheckQualification(bool bCondition, const TCHAR* Name)
+{
+    QualificationTrace += FString::Printf(TEXT("%s %s\n"), bCondition ? TEXT("PASS") : TEXT("FAIL"), Name);
+    UE_LOG(LogTemp, Display, TEXT("CORE004_QUAL %s %s"), bCondition ? TEXT("PASS") : TEXT("FAIL"), Name);
+    if (!bCondition) FinishQualification(false);
+    return bCondition;
+}
+
+void AGenesisLabGameMode::FinishQualification(bool bPassed)
+{
+    QualificationStage = -1;
+    if (Host && Lease)
+    {
+        const uint64 PreviousLease = Lease;
+        const bool bReleased = Host->ReleaseControlledAdvancement(Lease);
+        const bool bRejected = Host->AdvanceControlled(PreviousLease, Read().Tick, 1, MAX_uint64) ==
+            AGenesisSimulationHost::EControlledAdvance::Unauthorized;
+        bPassed = bPassed && bReleased && bRejected;
+        QualificationTrace += FString::Printf(TEXT("Teardown released=%d stale_lease_rejected=%d\n"), bReleased, bRejected);
+        Lease = 0;
+        Host->Destroy();
+        Host = nullptr;
+    }
+    if (FrameMilliseconds.Num())
+    {
+        auto Sorted = FrameMilliseconds;
+        Sorted.Sort();
+        const int32 Count = Sorted.Num();
+        double Sum = 0.0;
+        for (double Value : Sorted) Sum += Value;
+        const double Median = (Sorted[(Count - 1) / 2] + Sorted[Count / 2]) * .5;
+        QualificationTrace += FString::Printf(TEXT("Frame samples=%d mean_fps=%.4f median_ms=%.4f p95_ms=%.4f max_ms=%.4f\n"),
+            Count, 1000.0 * Count / Sum, Median, Sorted[FMath::CeilToInt(.95 * Count) - 1], Sorted.Last());
+        FString CSV = TEXT("frame,wall_ms\n");
+        for (int32 Index = 0; Index < Count; ++Index)
+            CSV += FString::Printf(TEXT("%d,%.6f\n"), Index + 1, FrameMilliseconds[Index]);
+        FFileHelper::SaveStringToFile(CSV, *FPaths::Combine(EvidencePath, TEXT("frame-times.csv")));
+    }
+    QualificationTrace += bPassed ? TEXT("QUALIFICATION PASS\n") : TEXT("QUALIFICATION FAIL\n");
+    FFileHelper::SaveStringToFile(QualificationTrace, *FPaths::Combine(EvidencePath, TEXT("gameplay-results.txt")));
+    FPlatformMisc::RequestExitWithStatus(false, bPassed ? 0 : 2, TEXT("GenesisLabQualification"));
+}
+
+void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
+{
+    if (QualificationStage < 0) return;
+    StageTime += DeltaSeconds;
+    if (!LastScreenshot.IsEmpty())
+    {
+        if (!IFileManager::Get().FileExists(*LastScreenshot))
+        {
+            if (StageTime > 10.0) CheckQualification(false, *FString::Printf(TEXT("screenshot %s"), *LastScreenshot));
+            return;
+        }
+        LastScreenshot.Reset();
+        StageTime = 0.0;
+    }
+    auto* Player = GetWorld()->GetFirstPlayerController();
+    auto* Pawn = Player ? Cast<AGenesisLabCharacter>(Player->GetPawn()) : nullptr;
+    const auto Next = [&] { ++QualificationStage; StageTime = 0.0; };
+    const auto AimAtBody = [&]
+    {
+        FVector Eye;
+        FRotator View;
+        Player->GetPlayerViewPoint(Eye, View);
+        Player->SetControlRotation((Read().PositionMetres * 100.0 - Eye).Rotation());
+    };
+    switch (QualificationStage)
+    {
+    case 0:
+        if (StageTime < (GUsingNullRHI ? 1.0 : 4.0)) break;
+        if (!CheckQualification(IsReady() && Pawn && Host->IsChaosSimulationDisabled() &&
+            !Host->AdvanceLogicalMicroseconds(1000) && !Host->AcquireControlledAdvancement(),
+            TEXT("initialized real lab mode, sole lease, proxy Chaos disabled"))) return;
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        FirstPlayerRotation = Player->GetControlRotation();
+        Capture(TEXT("01-entry"));
+        Next();
+        break;
+    case 1:
+        if (StageTime < 2.0 && (FVector::Dist(FirstPlayerPosition, Pawn->GetActorLocation()) <= 130.0 ||
+            Player->GetControlRotation().Equals(FirstPlayerRotation, .05)))
+        {
+            Pawn->MoveForward(1.f);
+            Pawn->LookYaw(FMath::Min(DeltaSeconds, .08f) * 4.f);
+            break;
+        }
+        if (!CheckQualification(FVector::Dist(FirstPlayerPosition, Pawn->GetActorLocation()) > 85.0 &&
+            !Player->GetControlRotation().Equals(FirstPlayerRotation, .05), TEXT("walking and camera input moved the player"))) return;
+        Pawn->SprintPressed();
+        if (!CheckQualification(Pawn->GetCharacterMovement()->MaxWalkSpeed > 300.f, TEXT("sprint sets navigation speed"))) return;
+        Pawn->SprintReleased();
+        Pawn->JumpPressed();
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 2:
+        if (StageTime < .2) break;
+        Pawn->StopJumping();
+        if (!CheckQualification(Pawn->GetActorLocation().Z > FirstPlayerPosition.Z + 10.0,
+            TEXT("jump moved the player upward"))) return;
+        Capture(TEXT("02-exploration"));
+        Next();
+        break;
+    case 3:
+        if (StageTime < .55) break;
+        if (!CheckQualification(ToggleTime() && SpawnBody() && !SpawnBody() && Read().Mass == 1.0 &&
+            Read().PositionMetres.X == 1.8 && Read().Entity, TEXT("spawn at zero line, capacity enforced"))) return;
+        AimAtBody();
+        Next();
+        break;
+    case 4:
+        if (StageTime < .15) break;
+        AimAtBody();
+        if (!CheckQualification(Select(Player) && GetSelection() == Read().Entity,
+            TEXT("player view trace selected the generation-aware body"))) return;
+        Capture(TEXT("03-selection"));
+        Next();
+        break;
+    case 5:
+        if (!CheckQualification(ApplyImpulse() && Read().VelocityMetresPerSecond.X == 1.0,
+            TEXT("1 kg sample after 1 N s: +1.000 m/s"))) return;
+        if (!CheckQualification(ToggleTime(), TEXT("resume after impulse"))) return;
+        Next();
+        break;
+    case 6:
+        if (StageTime < 1.15) break;
+        if (!CheckQualification(Read().PositionMetres.X > 2.4 &&
+            Host->GetActualProxyLocation().Equals(Read().PositionMetres * 100.0, .00001),
+            TEXT("running tick moved authoritative body and synchronized proxy"))) return;
+        QualificationTrace += FString::Printf(TEXT("Motion tick=%llu x_m=%.9f vx_m_per_s=%.9f\n"),
+            Read().Tick, Read().PositionMetres.X, Read().VelocityMetresPerSecond.X);
+        AimAtBody();
+        Capture(TEXT("04-motion"));
+        Next();
+        break;
+    case 7:
+        if (!CheckQualification(ToggleTime(), TEXT("pause enabled"))) return;
+        PausedTick = Read().Tick;
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Capture(TEXT("05-paused"));
+        Next();
+        break;
+    case 8:
+        if (StageTime < .30)
+        {
+            Pawn->MoveRight(-1.f);
+            break;
+        }
+        if (!CheckQualification(Read().Tick == PausedTick &&
+            FVector::Dist(FirstPlayerPosition, Pawn->GetActorLocation()) > 10.0,
+            TEXT("paused tick held while player continued moving"))) return;
+        AimAtBody();
+        Capture(TEXT("06-measurements"));
+        Next();
+        break;
+    case 9:
+        if (!CheckQualification(SingleStep() && Read().Tick == PausedTick + 1 && SaveExperiment(),
+            TEXT("one 1 ms tick and matched world/scheduler save"))) return;
+        for (int32 Step = 0; Step < 24; ++Step)
+            if (!CheckQualification(SingleStep(), TEXT("continuation step"))) return;
+        ExpectedContinuation = Read();
+        if (!CheckQualification(Host->SaveLab(Lease, ExpectedWorld, ExpectedScheduler) && RestoreExperiment() &&
+            Read().Tick == PausedTick + 1 && !GetSelection(), TEXT("restore recovered earlier tick and cleared selection"))) return;
+        for (int32 Step = 0; Step < 24; ++Step)
+            if (!CheckQualification(SingleStep(), TEXT("restored continuation step"))) return;
+        {
+            FString World, Scheduler;
+            if (!CheckQualification(Host->SaveLab(Lease, World, Scheduler) && World == ExpectedWorld &&
+                Scheduler == ExpectedScheduler && Read().PositionMetres == ExpectedContinuation.PositionMetres,
+                TEXT("deterministic continuation: world, scheduler and position identical"))) return;
+            const bool bBadSlotWritten = FFileHelper::SaveStringToFile(TEXT("invalid"), *SavePath);
+            FString AfterWorld, AfterScheduler;
+            if (!CheckQualification(bBadSlotWritten && !RestoreExperiment() && Host->SaveLab(Lease, AfterWorld, AfterScheduler) &&
+                AfterWorld == World && AfterScheduler == Scheduler,
+                TEXT("malformed save rejected with world and scheduler unchanged"))) return;
+        }
+        {
+            const uint64 OldId = Read().Entity;
+            if (!CheckQualification(ResetExperiment() && !Read().Entity && !GetSelection() &&
+                !Host->SimulationProxy->IsVisible(), TEXT("reset removed object, selection and proxy"))) return;
+            ChangeMass();
+            if (!CheckQualification(SpawnBody() && Read().Mass == 2.0 && Read().Entity != OldId &&
+                !Host->ImpulseLabBody(Lease, OldId),
+                TEXT("2 kg sample uses a fresh generation and stale impulse rejects"))) return;
+        }
+        AimAtBody();
+        Next();
+        break;
+    case 10:
+        // The player camera cache is republished after Reset teleports the pawn.
+        if (StageTime < .35)
+        {
+            AimAtBody();
+            break;
+        }
+        if (!CheckQualification(Select(Player), TEXT("second trace selected the replacement body"))) return;
+        if (!CheckQualification(ApplyImpulse() && Read().VelocityMetresPerSecond.X == .5,
+            TEXT("2 kg sample after 1 N s: +0.500 m/s"))) return;
+        ToggleMenu();
+        ChangeSensitivity(.15);
+        if (!CheckQualification(IsMenuOpen() && IsPaused() && GetSensitivity() > 1.0,
+            TEXT("menu pauses and sensitivity changes"))) return;
+        Capture(TEXT("07-menu"));
+        Next();
+        break;
+    case 11:
+        ToggleMenu();
+        if (!CheckQualification(RemoveBody() && !Read().Entity && !GetSelection(),
+            TEXT("explicit removal clears authoritative body and selection"))) return;
+        if (!CheckQualification(SpawnBody(), TEXT("fresh sample loaded for travel-limit test"))) return;
+        Next();
+        break;
+    case 12:
+        if (StageTime < .35)
+        {
+            AimAtBody();
+            break;
+        }
+        if (!CheckQualification(Select(Player) && ApplyImpulse() && ApplyImpulse() && ApplyImpulse() &&
+            Read().VelocityMetresPerSecond.X == 1.5 && !ApplyImpulse() && ToggleTime(),
+            TEXT("travel-limit run began at +1.500 m/s, excess impulse rejected"))) return;
+        Next();
+        break;
+    case 13:
+        if (StageTime > 7.0)
+        {
+            const auto Stopped = Read();
+            QualificationTrace += FString::Printf(TEXT("Travel limit tick=%llu x_m=%.9f vx_m_per_s=%.9f\n"),
+                Stopped.Tick, Stopped.PositionMetres.X, Stopped.VelocityMetresPerSecond.X);
+            if (!CheckQualification(IsReady() && IsPaused() && Stopped.PositionMetres.X >= 10.798 &&
+                Stopped.PositionMetres.X <= 10.8 && Stopped.VelocityMetresPerSecond.X == 1.5 &&
+                !SingleStep() && !ToggleTime() && Read().Tick == Stopped.Tick,
+                TEXT("measurement limit paused before contact without changing physical velocity"))) return;
+            if (GUsingNullRHI)
+            {
+                FinishQualification(true);
+                return;
+            }
+            if (!CheckQualification(RemoveBody() && SpawnBody() && ToggleTime(),
+                TEXT("D3D12 performance profile initialized with live sample and active ticks"))) return;
+            AimAtBody();
+            Next();
+        }
+        break;
+    case 14:
+        if (StageTime < 2.0) break;
+        {
+            const double Now = FPlatformTime::Seconds();
+            if (PreviousFrameTime > 0.0) FrameMilliseconds.Add((Now - PreviousFrameTime) * 1000.0);
+            PreviousFrameTime = Now;
+        }
+        if (FrameMilliseconds.Num() >= 300 &&
+            CheckQualification(!IsPaused() && Read().Entity != 0, TEXT("300 frame timings from the live laboratory")))
+            FinishQualification(true);
+        break;
+    }
+}

@@ -1,0 +1,89 @@
+{
+  "pass": true,
+  "images": [
+    {
+      "file": "01-entry.png",
+      "sha256": "240DC0CE0627C2E73A78021738D6289336161E81214BEECC0DE1F804EA53F17F",
+      "width": 1280,
+      "height": 720,
+      "grayscale_violations": 0,
+      "distinct_gray_levels": 252,
+      "minimum": 0,
+      "maximum": 251,
+      "mean": 143.92656141493055,
+      "pass": true
+    },
+    {
+      "file": "02-exploration.png",
+      "sha256": "397590A4FFFE888FE88799907E80400260CD41C78C204959F3181EEF816E3158",
+      "width": 1280,
+      "height": 720,
+      "grayscale_violations": 0,
+      "distinct_gray_levels": 252,
+      "minimum": 0,
+      "maximum": 251,
+      "mean": 140.83217122395834,
+      "pass": true
+    },
+    {
+      "file": "03-selection.png",
+      "sha256": "471AE5FE86481E6A0822BB2F4FF496090563A7F15097CABE7F5DF4BF6AD3EAA6",
+      "width": 1280,
+      "height": 720,
+      "grayscale_violations": 0,
+      "distinct_gray_levels": 252,
+      "minimum": 0,
+      "maximum": 251,
+      "mean": 130.0468402777778,
+      "pass": true
+    },
+    {
+      "file": "04-motion.png",
+      "sha256": "5260522840E1EA673AE4D3C942DA8E548E1BC5D95B0CDE3D3AB379712C7563C8",
+      "width": 1280,
+      "height": 720,
+      "grayscale_violations": 0,
+      "distinct_gray_levels": 252,
+      "minimum": 0,
+      "maximum": 251,
+      "mean": 138.705859375,
+      "pass": true
+    },
+    {
+      "file": "05-paused.png",
+      "sha256": "D06923672A8BC43637CAEE4E0B22238EE348870CCF9A9F465EA3C59CD9F63AC9",
+      "width": 1280,
+      "height": 720,
+      "grayscale_violations": 0,
+      "distinct_gray_levels": 252,
+      "minimum": 0,
+      "maximum": 251,
+      "mean": 138.74020290798612,
+      "pass": true
+    },
+    {
+      "file": "06-measurements.png",
+      "sha256": "07976998A832045F934FFED651AC00BD01C9C50AC9F3A74C6AF36C3EF4E6E001",
+      "width": 1280,
+      "height": 720,
+      "grayscale_violations": 0,
+      "distinct_gray_levels": 252,
+      "minimum": 0,
+      "maximum": 251,
+      "mean": 139.29778537326388,
+      "pass": true
+    },
+    {
+      "file": "07-menu.png",
+      "sha256": "4B4E91E4F81F1D95DEC4D53D7A31784EA702DA26F9CD2812A73CEA71AA11C7EB",
+      "width": 1280,
+      "height": 720,
+      "grayscale_violations": 0,
+      "distinct_gray_levels": 230,
+      "minimum": 18,
+      "maximum": 250,
+      "mean": 58.18662977430556,
+      "pass": true
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+B3 archive: 3,285,162 bytes
+B3 archive SHA-256: 4E168A23ED6CF33FBEEC3E9949E61DFD46D1D029BD68C6328538A41E18747F0F
+Archive manifest: 331/331
+Protected paths: 198/198 (includes 45 canonical files in B3 candidate tree)

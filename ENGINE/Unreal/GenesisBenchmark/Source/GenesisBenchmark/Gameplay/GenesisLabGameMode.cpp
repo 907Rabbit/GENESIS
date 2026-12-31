@@ -1,0 +1,445 @@
+#include "GenesisLabGameMode.h"
+#include "GenesisLabCharacter.h"
+#include "GenesisLabDualShock3.h"
+#include "GenesisLabHUD.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/TextRenderComponent.h"
+#include "Engine/DirectionalLight.h"
+#include "Engine/Engine.h"
+#include "Engine/PointLight.h"
+#include "Engine/SkyLight.h"
+#include "Engine/StaticMeshActor.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerStart.h"
+#include "HAL/FileManager.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/MemoryReader.h"
+#include "Serialization/MemoryWriter.h"
+
+namespace
+{
+constexpr int32 MaxSlotBytes = 256 * 1024;
+constexpr uint32 SlotMagic = 0x314C4E47;
+constexpr double RailLimitMetres = 10.8;
+constexpr double LabTickSeconds = .001;
+
+UMaterialInterface* Graphite(const TCHAR* Name)
+{
+    return LoadObject<UMaterialInterface>(nullptr, *FString::Printf(
+        TEXT("/Game/GenesisGraphite/Materials/MI_Graphite_%s.MI_Graphite_%s"), Name, Name));
+}
+
+void WriteText(FMemoryWriter& Writer, const FString& Text)
+{
+    const FTCHARToUTF8 Encoded(*Text);
+    int32 Size = Encoded.Length();
+    Writer << Size;
+    Writer.Serialize(const_cast<ANSICHAR*>(Encoded.Get()), Size);
+}
+
+bool ReadText(FMemoryReader& Reader, FString& Text)
+{
+    int32 Size = 0;
+    Reader << Size;
+    if (Size <= 0 || Size > Reader.TotalSize() - Reader.Tell() || Reader.IsError()) return false;
+    TArray<ANSICHAR> Bytes;
+    Bytes.SetNumUninitialized(Size + 1);
+    Reader.Serialize(Bytes.GetData(), Size);
+    Bytes[Size] = 0;
+    for (int32 Index = 0; Index < Size; ++Index)
+        if (uint8(Bytes[Index]) == 0 || uint8(Bytes[Index]) > 127) return false;
+    Text = UTF8_TO_TCHAR(Bytes.GetData());
+    return !Reader.IsError();
+}
+}
+
+AGenesisLabGameMode::AGenesisLabGameMode()
+{
+    DefaultPawnClass = AGenesisLabCharacter::StaticClass();
+    HUDClass = AGenesisLabHUD::StaticClass();
+    PrimaryActorTick.bCanEverTick = true;
+}
+
+FTransform AGenesisLabGameMode::StartView()
+{
+    return FTransform(FRotator(0, 12, 0), FVector(-335, -180, 94));
+}
+
+void AGenesisLabGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
+{
+    Super::InitGame(MapName, Options, ErrorMessage);
+    Start = GetWorld()->SpawnActor<APlayerStart>(StartView().GetLocation(), StartView().Rotator());
+    BuildLaboratory();
+}
+
+AActor* AGenesisLabGameMode::ChoosePlayerStart_Implementation(AController* Player)
+{
+    return Start ? Start.Get() : Super::ChoosePlayerStart_Implementation(Player);
+}
+
+void AGenesisLabGameMode::BeginPlay()
+{
+    Super::BeginPlay();
+    if (GEngine)
+    {
+        bPreviousScreenMessages = GEngine->bEnableOnScreenDebugMessages;
+        GEngine->bEnableOnScreenDebugMessages = false;
+    }
+    SavePath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Lab/Experiment.gnl"));
+    if (FParse::Value(FCommandLine::Get(), TEXT("GenesisLabEvidence="), EvidencePath))
+    {
+        IFileManager::Get().MakeDirectory(*EvidencePath, true);
+        SavePath = FPaths::Combine(EvidencePath, TEXT("QualificationExperiment.gnl"));
+    }
+    Host = GetWorld()->SpawnActor<AGenesisSimulationHost>();
+    if (Host)
+    {
+        Lease = Host->AcquireControlledAdvancement();
+        if (Lease && Host->ConfigureLab(Lease))
+        {
+            Host->SimulationProxy->SetMaterial(0, Steel);
+            UE_LOG(LogTemp, Display, TEXT("CORE004_A laboratory ready"));
+            return;
+        }
+        if (Lease) Host->ReleaseControlledAdvancement(Lease);
+        Host->Destroy();
+        Host = nullptr;
+        Lease = 0;
+    }
+    bFaulted = true;
+    Message = TEXT("The authoritative simulation could not start.");
+    UE_LOG(LogTemp, Error, TEXT("CORE004_A laboratory initialization failed"));
+}
+
+void AGenesisLabGameMode::EndPlay(EEndPlayReason::Type Reason)
+{
+    if (IsValid(Host) && Lease)
+    {
+        const bool bReleased = Host->ReleaseControlledAdvancement(Lease);
+        UE_LOG(LogTemp, Display, TEXT("CORE004_A lease released=%d"), bReleased);
+        Host->Destroy();
+    }
+    Host = nullptr;
+    Lease = 0;
+    if (GEngine) GEngine->bEnableOnScreenDebugMessages = bPreviousScreenMessages;
+    Super::EndPlay(Reason);
+}
+
+void AGenesisLabGameMode::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    if (IsReady() && !IsPaused())
+    {
+        const uint64 Tick = Read().Tick;
+        const uint64 Target = TravelTarget();
+        if (Target == Tick)
+        {
+            PauseAtTravelLimit();
+        }
+        else
+        {
+            const auto Result = Host->AdvanceControlledFrame(Lease, Tick, Target, DeltaSeconds);
+            using EAdvance = AGenesisSimulationHost::EControlledAdvance;
+            if (Result != EAdvance::Advanced && Result != EAdvance::WaitingForTime)
+            {
+                bFaulted = true;
+                Message = FString::Printf(TEXT("Simulation stopped at tick %llu (code %d)."), Read().Tick, int32(Result));
+                UE_LOG(LogTemp, Error, TEXT("CORE004_A %s"), *Message);
+                Host->ReleaseControlledAdvancement(Lease);
+                Lease = 0;
+            }
+            else PauseAtTravelLimit();
+        }
+    }
+    if (!EvidencePath.IsEmpty()) TickQualification(DeltaSeconds);
+    GenesisLabPollDualShock3();
+}
+
+AGenesisSimulationHost::FLabReading AGenesisLabGameMode::Read() const
+{
+    return Host ? Host->ReadLab() : AGenesisSimulationHost::FLabReading{};
+}
+
+bool AGenesisLabGameMode::Reply(bool bAccepted, const TCHAR* Accepted, const TCHAR* Rejected)
+{
+    Message = bAccepted ? Accepted : Rejected;
+    return bAccepted;
+}
+
+bool AGenesisLabGameMode::Select(APlayerController* Player)
+{
+    Selection = 0;
+    if (IsReady() && Player && Player->GetPawn())
+    {
+        FVector Eye;
+        FRotator Look;
+        Player->GetPlayerViewPoint(Eye, Look);
+        FCollisionQueryParams Params(SCENE_QUERY_STAT(LabSelection), false, Player->GetPawn());
+        FHitResult Hit;
+        if (GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Look.Vector() * 1600.0, ECC_Visibility, Params) &&
+            Hit.GetComponent() == Host->SimulationProxy)
+            Selection = Read().Entity;
+    }
+    return Reply(Selection != 0, TEXT("Body selected. F applies the calibrated impulse."), TEXT("Aim at the sphere and try again."));
+}
+
+void AGenesisLabGameMode::ClearSelection()
+{
+    Selection = 0;
+    Message = TEXT("Selection released.");
+}
+
+bool AGenesisLabGameMode::SpawnBody()
+{
+    return Reply(IsReady() && Host->SpawnLabBody(Lease, SpawnMass),
+        TEXT("Body created at the zero line. Aim and select it."), TEXT("The rail already holds a body, or the host is unavailable."));
+}
+
+bool AGenesisLabGameMode::ApplyImpulse()
+{
+    return Reply(IsReady() && Selection && Host->ImpulseLabBody(Lease, Selection),
+        TEXT("Applied +1.00 N s along the rail."), TEXT("Impulse refused. Select a live body within the rail's operating range."));
+}
+
+bool AGenesisLabGameMode::RemoveBody()
+{
+    if (!IsReady() || !Selection || !Host->RemoveLabBody(Lease, Selection))
+        return Reply(false, TEXT(""), TEXT("Select the body before removing it."));
+    Selection = 0;
+    return Reply(true, TEXT("Body removed from the simulation."), TEXT(""));
+}
+
+bool AGenesisLabGameMode::ResetExperiment()
+{
+    if (!IsReady()) return Reply(false, TEXT(""), TEXT("Simulation host unavailable."));
+    const uint64 Entity = Read().Entity;
+    if (Entity && !Host->RemoveLabBody(Lease, Entity))
+        return Reply(false, TEXT(""), TEXT("Reset failed. The experiment is still intact."));
+    Selection = 0;
+    if (auto* Player = GetWorld()->GetFirstPlayerController())
+        if (auto* Pawn = Cast<AGenesisLabCharacter>(Player->GetPawn()))
+        {
+            Pawn->GetCharacterMovement()->StopMovementImmediately();
+            Pawn->SprintReleased();
+            Pawn->TeleportTo(StartView().GetLocation(), StartView().Rotator(), false, false);
+            Player->SetControlRotation(StartView().Rotator());
+        }
+    return Reply(true, TEXT("Experiment reset. Q loads a sample at the zero line."), TEXT(""));
+}
+
+bool AGenesisLabGameMode::ToggleTime()
+{
+    if (!IsReady()) return Reply(false, TEXT(""), TEXT("Simulation host unavailable."));
+    if (bPaused && PauseAtTravelLimit()) return false;
+    bPaused = !bPaused;
+    Message = bPaused ? TEXT("Simulation paused. N advances exactly 1 ms.") : TEXT("Simulation running.");
+    return true;
+}
+
+bool AGenesisLabGameMode::SingleStep()
+{
+    using EAdvance = AGenesisSimulationHost::EControlledAdvance;
+    if (IsReady() && PauseAtTravelLimit()) return false;
+    return Reply(IsReady() && bPaused && !bFaulted &&
+        Host->AdvanceControlled(Lease, Read().Tick, 1, TravelTarget()) == EAdvance::Advanced,
+        TEXT("Advanced one authoritative tick (1 ms)."), TEXT("Pause the simulation before single stepping."));
+}
+
+uint64 AGenesisLabGameMode::TravelTarget() const
+{
+    const auto Reading = Read();
+    const double Velocity = Reading.VelocityMetresPerSecond.X;
+    if (!Reading.Entity || Velocity <= 0.0) return MAX_uint64;
+    const double Remaining = RailLimitMetres - Reading.PositionMetres.X;
+    // Bound only the upcoming dispatch. Long travel distances do not need conversion.
+    const double Ticks = Remaining / (Velocity * LabTickSeconds);
+    const uint64 Budget = uint64(FMath::Clamp(FMath::FloorToDouble(Ticks), 0.0, 64.0));
+    return Reading.Tick + FMath::Min(Budget, MAX_uint64 - Reading.Tick);
+}
+
+bool AGenesisLabGameMode::PauseAtTravelLimit()
+{
+    if (TravelTarget() != Read().Tick) return false;
+    bPaused = true;
+    bPausedBeforeMenu = true;
+    Message = TEXT("End of measurement range. Record the reading, then R to reset.");
+    return true;
+}
+
+void AGenesisLabGameMode::ToggleMenu()
+{
+    bMenu = !bMenu;
+    if (bMenu)
+    {
+        bPausedBeforeMenu = bPaused;
+        bPaused = true;
+        if (auto* Player = GetWorld()->GetFirstPlayerController())
+            if (auto* Pawn = Cast<AGenesisLabCharacter>(Player->GetPawn()))
+                Pawn->GetCharacterMovement()->StopMovementImmediately();
+    }
+    else bPaused = bPausedBeforeMenu;
+}
+
+void AGenesisLabGameMode::ChangeMass()
+{
+    SpawnMass = SpawnMass == 1.0 ? 2.0 : 1.0;
+    Message = FString::Printf(TEXT("Next sample mass: %.0f kg."), SpawnMass);
+}
+
+void AGenesisLabGameMode::ChangeSensitivity(double Offset)
+{
+    Sensitivity = FMath::Clamp(Sensitivity + Offset, .25, 2.5);
+    Message = FString::Printf(TEXT("Look sensitivity: %.2fx."), Sensitivity);
+}
+
+bool AGenesisLabGameMode::SaveExperiment()
+{
+    FString World, Scheduler;
+    if (!IsReady() || !Host->SaveLab(Lease, World, Scheduler))
+        return Reply(false, TEXT(""), TEXT("Save failed. Simulation host unavailable."));
+    TArray<uint8> Bytes;
+    FMemoryWriter Writer(Bytes, true);
+    auto Ledger = Host->GetControlledElapsedLedger();
+    auto Reading = Read();
+    uint32 Magic = SlotMagic;
+    uint8 Paused = bMenu ? bPausedBeforeMenu : bPaused;
+    Writer << Magic << Reading.Entity << Reading.Tick << Ledger.AcceptedMicroseconds
+        << Ledger.PendingMicroseconds << Ledger.FractionalMicroseconds << SpawnMass << Sensitivity << Paused;
+    WriteText(Writer, World);
+    WriteText(Writer, Scheduler);
+    IFileManager::Get().MakeDirectory(*FPaths::GetPath(SavePath), true);
+    const FString Pending = SavePath + TEXT(".pending");
+    return Reply(Bytes.Num() <= MaxSlotBytes && !Writer.IsError() &&
+        FFileHelper::SaveArrayToFile(Bytes, *Pending) && IFileManager::Get().Move(*SavePath, *Pending, true),
+        TEXT("Experiment and simulation timing saved."), TEXT("The experiment slot could not be written."));
+}
+
+bool AGenesisLabGameMode::RestoreExperiment()
+{
+    const int64 Size = IFileManager::Get().FileSize(*SavePath);
+    TArray<uint8> Bytes;
+    if (!IsReady() || Size <= 0 || Size > MaxSlotBytes || !FFileHelper::LoadFileToArray(Bytes, *SavePath) ||
+        Bytes.Num() != Size) return Reply(false, TEXT(""), TEXT("No readable experiment slot."));
+    FMemoryReader Reader(Bytes, true);
+    uint32 Magic = 0;
+    uint64 Entity = 0, Tick = 0;
+    uint8 Paused = 0;
+    double Mass = 0.0, SavedSensitivity = 0.0;
+    AGenesisSimulationHost::FElapsedLedger Ledger;
+    Reader << Magic << Entity << Tick << Ledger.AcceptedMicroseconds
+        << Ledger.PendingMicroseconds << Ledger.FractionalMicroseconds << Mass << SavedSensitivity << Paused;
+    FString World, Scheduler;
+    if (Magic != SlotMagic || (Mass != 1.0 && Mass != 2.0) || Paused > 1 ||
+        !FMath::IsFinite(SavedSensitivity) || SavedSensitivity < .25 || SavedSensitivity > 2.5 ||
+        !ReadText(Reader, World) || !ReadText(Reader, Scheduler) || !Reader.AtEnd() ||
+        !Host->RestoreLab(Lease, World, Scheduler, Entity, Tick, Ledger))
+        return Reply(false, TEXT(""), TEXT("Invalid experiment slot. Current state preserved."));
+    Selection = 0;
+    SpawnMass = Mass;
+    Sensitivity = SavedSensitivity;
+    bPausedBeforeMenu = Paused != 0;
+    bPaused = bMenu || bPausedBeforeMenu;
+    return Reply(true, TEXT("Experiment restored. Select the body again to inspect it."), TEXT(""));
+}
+
+void AGenesisLabGameMode::Box(const FVector& Centre, const FVector& Size, UMaterialInterface* Material, bool bSolid)
+{
+    if (!Cube) return;
+    auto* Actor = GetWorld()->SpawnActor<AStaticMeshActor>(Centre, FRotator::ZeroRotator);
+    auto* Mesh = Actor->GetStaticMeshComponent();
+    Mesh->SetMobility(EComponentMobility::Movable);
+    Mesh->SetStaticMesh(Cube);
+    Mesh->SetMaterial(0, Material);
+    Mesh->SetWorldScale3D(Size / 100.0);
+    Mesh->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+}
+
+void AGenesisLabGameMode::Label(const FVector& Centre, const FRotator& Rotation, const TCHAR* Text, float Size)
+{
+    auto* Actor = GetWorld()->SpawnActor<AActor>(Centre, Rotation);
+    auto* Type = NewObject<UTextRenderComponent>(Actor);
+    Actor->SetRootComponent(Type);
+    Type->SetWorldLocationAndRotation(Centre, Rotation);
+    Type->SetText(FText::FromString(Text));
+    Type->SetWorldSize(Size);
+    Type->SetTextRenderColor(FColor(222, 222, 222));
+    Type->RegisterComponent();
+}
+
+void AGenesisLabGameMode::BuildLaboratory()
+{
+    Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+    Concrete = Graphite(TEXT("Concrete"));
+    Steel = Graphite(TEXT("Steel"));
+    Wood = Graphite(TEXT("Wood"));
+    Stone = Graphite(TEXT("Stone"));
+    Box({365, 0, -12}, {1600, 820, 24}, Concrete);
+    Box({365, 414, 216}, {1600, 28, 432}, Concrete);
+    Box({365, -414, 216}, {1600, 28, 432}, Concrete);
+    Box({-448, 0, 216}, {28, 850, 432}, Concrete);
+    Box({1178, 0, 216}, {28, 850, 432}, Concrete);
+    Box({365, 0, 437}, {1600, 820, 18}, Concrete);
+    for (int32 Index = -1; Index <= 4; ++Index)
+    {
+        const int32 X = Index * 280;
+        Box({double(X), 394, 210}, {28, 44, 420}, Steel);
+        Box({double(X), -394, 210}, {28, 44, 420}, Steel);
+        Box({double(X), 0, 405}, {28, 808, 38}, Steel);
+        Box({double(X + 114), 0, 418}, {154, 244, 10}, Concrete);
+    }
+    for (int32 Row = -3; Row <= 3; ++Row)
+        Box({365, double(Row * 115), 0.3}, {1550, 1.5, 0.6}, Steel, false);
+    Box({655, 180, 82}, {1050, 123, 16}, Steel);
+    for (int32 X : {145, 360, 600, 840, 1130})
+        Box({double(X), 180, 36}, {18, 106, 72}, Steel);
+    Box({655, 226, 97}, {1050, 9, 14}, Stone);
+    Box({655, 134, 92}, {1050, 6, 5}, Stone);
+    for (int32 Index = 0; Index <= 9; ++Index)
+    {
+        const double X = 180 + 100 * Index;
+        Box({X, 153, 90.8}, {2, 25, 1.2}, Concrete, false);
+        Label({X + 8, 116, 86}, {0, -90, 0}, *FString::Printf(TEXT("%d"), Index), 10.f);
+    }
+    Box({1160, 180, 115}, {20, 110, 70}, Steel);
+    Box({1080, 178, 90.85}, {5, 88, 1.3}, Concrete, false);
+    Box({213, 313, 171}, {162, 11, 71}, Steel);
+    Label({140, 306, 199}, {0, -90, 0}, TEXT("01   INERTIA RAIL"), 14.f);
+    Label({140, 306, 174}, {0, -90, 0}, TEXT("1 N s / +X"), 11.f);
+    Box({-130, 302, 105}, {125, 20, 56}, Steel);
+    Label({-184, 290, 124}, {0, -90, 0}, TEXT("SAMPLE  /  01"), 12.f);
+    Box({-135, 302, 68}, {130, 85, 12}, Wood);
+    Box({-135, 302, 31}, {18, 69, 62}, Steel);
+    Box({530, -312, 85}, {235, 90, 14}, Wood);
+    for (int32 X : {425, 630}) Box({double(X), -312, 39}, {15, 78, 78}, Steel);
+    Box({528, -345, 137}, {200, 12, 90}, Steel);
+    Label({440, -337, 167}, {0, 90, 0}, TEXT("OBSERVATION"), 14.f);
+    Label({440, -337, 141}, {0, 90, 0}, TEXT("RECORD   COMPARE"), 10.f);
+    Box({680, 395, 285}, {350, 6, 104}, Steel);
+    Label({520, 390, 322}, {0, -90, 0}, TEXT("GENESIS"), 33.f);
+    Label({520, 390, 270}, {0, -90, 0}, TEXT("PHYSICAL SCIENCES / LAB 01"), 13.f);
+    Box({986, -335, 147}, {15, 126, 292}, Stone);
+    Box({1021, -322, 65}, {58, 73, 130}, Steel);
+
+    auto* Sun = GetWorld()->SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-57, -28, 0));
+    Sun->GetLightComponent()->SetMobility(EComponentMobility::Movable);
+    auto* SunLight = CastChecked<UDirectionalLightComponent>(Sun->GetLightComponent());
+    SunLight->SetIntensity(.7f);
+    SunLight->SetCastShadows(false);
+    for (double X : {-220.0, 125.0, 475.0, 825.0, 1100.0})
+    {
+        auto* Fixture = GetWorld()->SpawnActor<APointLight>(FVector(X, -45, 324), FRotator::ZeroRotator);
+        auto* Lamp = CastChecked<UPointLightComponent>(Fixture->GetLightComponent());
+        Lamp->SetMobility(EComponentMobility::Movable);
+        Lamp->SetUseInverseSquaredFalloff(false);
+        Lamp->SetIntensityUnits(ELightUnits::Unitless);
+        Lamp->SetAttenuationRadius(615.f);
+        Lamp->SetLightFalloffExponent(2.0f);
+        Lamp->SetIntensity(2.4f);
+        Lamp->SetCastShadows(false);
+    }
+}
