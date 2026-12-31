@@ -41,6 +41,7 @@ constexpr FLandmark Landmarks[] = {
     { TEXT("NORTH POLAR RELAY"), -2200.0,  32000.0, 2800.0 },
     { TEXT("INFINITE ARCHIVE SPIRE"), -14500.0, 16500.0, 2800.0 },
     { TEXT("BASALT CAVERN GROTTO"),  13000.0, -11000.0, 2800.0 },
+    { TEXT("SUNKEN SEISMIC VAULT"), -24500.0,   9000.0, 2800.0 },
 };
 
 struct FStreamState
@@ -445,6 +446,8 @@ double SampleTerrainHeightCm(double X, double Y)
         Z = FMath::Lerp(480.0, Z, SmoothStep(1350.0, 2450.0, SpireD));
         const double CavD = FVector2D::Distance(FVector2D(X, Y), FVector2D(13000.0, -11000.0));
         Z = FMath::Lerp(-1350.0, Z, SmoothStep(1200.0, 2200.0, CavD));
+        const double SeisD = FVector2D::Distance(FVector2D(X, Y), FVector2D(-24500.0, 9000.0));
+        Z = FMath::Lerp(-850.0, Z, SmoothStep(1150.0, 2300.0, SeisD));
         if (Y > 19600.0 && Y < 31200.0)
         {
             const double CondDx = FMath::Abs(X - (-2200.0));
@@ -1190,6 +1193,38 @@ void BuildOpenWorld(
         }
     }
 
+    // 8f4. CORE-005-L: Site #13 SUNKEN SEISMIC VAULT (-24500, +9000, Z = -850 cm) — Recessed Brutalist Overhang Basin (HISM-batched)
+    {
+        const double Vx = -24500.0, Vy = 9000.0, FloorZ = -850.0;
+        // Sunken circular-stepped basin floor & retaining ring walls
+        SpawnBox(World, Cube, {Vx, Vy, FloorZ - 18}, {2400, 2400, 36}, Concrete);
+        for (int32 Side = 0; Side < 4; ++Side)
+        {
+            const double Angle = Side * 90.0;
+            const double Rad = FMath::DegreesToRadians(Angle);
+            const double Rx = Vx + FMath::Cos(Rad) * 1120.0;
+            const double Ry = Vy + FMath::Sin(Rad) * 1120.0;
+            const bool bEW = (Side % 2 == 0);
+            SpawnBox(World, Cube, {Rx, Ry, FloorZ + 380.0}, bEW ? FVector(160, 2200, 760) : FVector(2200, 160, 760), Stone);
+            // Cantilevered brutalist overhang baffles projecting inward over the basin
+            const double Ox = Vx + FMath::Cos(Rad) * 760.0;
+            const double Oy = Vy + FMath::Sin(Rad) * 760.0;
+            SpawnBox(World, Cube, {Ox, Oy, FloorZ + 720.0}, bEW ? FVector(780, 1800, 110) : FVector(1800, 780, 110), Concrete);
+        }
+        // Central seismic resonance monoliths
+        for (double Mx : {-260.0, 260.0})
+        {
+            SpawnBox(World, Cube, {Vx + Mx, Vy - 180.0, FloorZ + 290.0}, {120, 120, 580}, Steel);
+            SpawnBox(World, Cube, {Vx + Mx, Vy + 180.0, FloorZ + 210.0}, {120, 120, 420}, Stone);
+        }
+        // Specimen #06 plinth at center of basin
+        SpawnBox(World, Cube, {Vx, Vy, FloorZ + 42.0}, {60, 60, 84}, Steel);
+        SpawnBox(World, Cube, {Vx, Vy, FloorZ + 98.0}, {32, 32, 32}, Concrete, true, FRotator(0, 45.0, 0));
+        SpawnLabel(World, {Vx, Vy, FloorZ + 145.0}, {0, 180, 0}, TEXT("SPECIMEN 06: SEISMIC CORE (2 KG) [K]"), 10.f);
+        SpawnLamp(World, {Vx, Vy, FloorZ + 520.0}, 2200.f, 2.5f);
+        SpawnLabel(World, {Vx + 900.0, Vy, FloorZ + 320.0}, {0, 180, 0}, TEXT("SUNKEN SEISMIC VAULT  /  -8.5 M"), 20.f);
+    }
+
     // 8g. CORE-005-I: 10 Discoverable Scientific Survey Terminals (all HISM-batched) & Ambient Graphite Dust Weather
     {
         for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
@@ -1357,6 +1392,7 @@ FVector GetFastTravelLocationCm(int32 SiteIndex)
     case 9: return FVector(-2200.0, 30750.0, 580.0);          // NORTH POLAR RELAY plaza
     case 10: return FVector(-14500.0, 15900.0, 3480.0 + 100.0); // INFINITE ARCHIVE SPIRE summit
     case 11: return FVector(12750.0, -11000.0, -1350.0 + 100.0); // BASALT CAVERN GROTTO
+    case 12: return FVector(-24950.0, 9000.0, -850.0 + 100.0); // SUNKEN SEISMIC VAULT
     default: return FVector(-335.0, -180.0, 94.0);
     }
 }
@@ -1376,6 +1412,7 @@ constexpr const TCHAR* SurveyLogBodies[] = {
     TEXT("LOG 10 / NORTH POLAR RELAY: +320 m N 48 m transmission mast linked underground via the 107 m Subterranean Archive Transit Conduit."),
     TEXT("LOG 11 / INFINITE ARCHIVE SPIRE: Five-tier +30 m vertical concrete atrium housing upper geodetic sky-bridge and archive galleries."),
     TEXT("LOG 12 / BASALT CAVERN GROTTO: Stepped overhang cavern carved at -13.5 m into the east Rift Canyon wall; rich in 2 kg dense basalt cores."),
+    TEXT("LOG 13 / SUNKEN SEISMIC VAULT: Recessed -8.5 m concrete baffle basin in the NW Badlands monitoring deep crust inertial stability."),
 };
 } // namespace
 
@@ -1463,6 +1500,7 @@ constexpr FFieldSpecimen FieldSpecimens[] = {
     { TEXT("BADLANDS MESA SAMPLE"),-20750.0, -11000.0, 2.0 },
     { TEXT("POLAR RELAY ALLOY"),    -2200.0,  31450.0, 1.0 },
     { TEXT("ARCHIVE SPIRE PLATE"), -14500.0,  16250.0, 2.0 },
+    { TEXT("SEISMIC RESONATOR CORE"), -24500.0,  9000.0, 2.0 },
 };
 } // namespace
 
@@ -1495,5 +1533,22 @@ double GetCarriedSpecimenMassKg()
 {
     return (GStream.CarriedSpecimenIdx >= 0 && GStream.CarriedSpecimenIdx < UE_ARRAY_COUNT(FieldSpecimens))
         ? FieldSpecimens[GStream.CarriedSpecimenIdx].MassKg : 0.0;
+}
+
+uint32 GetCollectedSpecimensMask()
+{
+    uint32 M = 0;
+    for (int32 Idx : GStream.CollectedSpecimens) { if (Idx >= 0 && Idx < 32) M |= (1u << Idx); }
+    return M;
+}
+int32 GetCarriedSpecimenIndex() { return GStream.CarriedSpecimenIdx; }
+void RestoreSpecimenState(uint32 CollectedMask, int32 CarriedIdx)
+{
+    GStream.CollectedSpecimens.Empty();
+    for (int32 i = 0; i < UE_ARRAY_COUNT(FieldSpecimens); ++i)
+    {
+        if (CollectedMask & (1u << i)) GStream.CollectedSpecimens.Add(i);
+    }
+    GStream.CarriedSpecimenIdx = (CarriedIdx >= 0 && CarriedIdx < UE_ARRAY_COUNT(FieldSpecimens)) ? CarriedIdx : -1;
 }
 } // namespace GenesisOpenWorld

@@ -690,9 +690,10 @@ bool AGenesisLabGameMode::SaveExplorationProgress()
     if (!Pawn || !PC) return false;
     const FVector P = Pawn->GetActorLocation();
     const double Yaw = PC->GetControlRotation().Yaw;
-    const FString Data = FString::Printf(TEXT("v1 %.3f %.3f %.3f %.3f %d %d %u %u\n"),
+    const FString Data = FString::Printf(TEXT("v1 %.3f %.3f %.3f %.3f %d %d %u %u %u %d\n"),
         P.X, P.Y, P.Z, Yaw, ActiveWaypointIndex, AtmospherePreset,
-        GenesisOpenWorld::GetDiscoveredSitesMask(), GenesisOpenWorld::GetLoggedTerminalsMask());
+        GenesisOpenWorld::GetDiscoveredSitesMask(), GenesisOpenWorld::GetLoggedTerminalsMask(),
+        GenesisOpenWorld::GetCollectedSpecimensMask(), GenesisOpenWorld::GetCarriedSpecimenIndex());
     const FString Path = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("GenesisExplorationProgress.sav"));
     const bool bOk = FFileHelper::SaveStringToFile(Data, *Path);
     Message = bOk ? TEXT("Exploration progress saved [F6] (authoritative physics separate)") : TEXT("Failed to save exploration progress");
@@ -721,6 +722,12 @@ bool AGenesisLabGameMode::LoadExplorationProgress()
     const uint32 DiscMask = (uint32)FCString::Atoi64(*Tok[7]);
     const uint32 LogMask = (uint32)FCString::Atoi64(*Tok[8]);
     GenesisOpenWorld::RestoreSurveyMasks(DiscMask, LogMask);
+    if (Tok.Num() >= 11)
+    {
+        const uint32 SpecMask = static_cast<uint32>(FCString::Atoi64(*Tok[9]));
+        const int32 CarriedIdx = FCString::Atoi(*Tok[10]);
+        GenesisOpenWorld::RestoreSpecimenState(SpecMask, CarriedIdx);
+    }
     GenesisOpenWorld::UpdateTerrainStreaming(GetWorld(), P);
     Pawn->SetActorLocation(P, false, nullptr, ETeleportType::TeleportPhysics);
     PC->SetControlRotation(FRotator(0.0, Yaw, 0.0));

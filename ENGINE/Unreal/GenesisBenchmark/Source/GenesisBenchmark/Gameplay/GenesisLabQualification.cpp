@@ -681,13 +681,42 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             const bool bAuthOk = bLoadedLab && Read().Entity != 0 && FMath::Abs(Read().Mass - 2.0) < 0.01;
             QualificationTrace += FString::Printf(TEXT("BasaltCavern pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d collected=%d lab_mass=%.1f\n"),
                 Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), Read().Mass);
-            if (!CheckQualification(Region == TEXT("BASALT CAVERN GROTTO") && GetDiscoveredSiteCount() == GetTotalSiteCount() &&
+            if (!CheckQualification(Region == TEXT("BASALT CAVERN GROTTO") && GetDiscoveredSiteCount() >= 12 &&
                 bCollected && bAuthOk,
                 TEXT("CORE-005-K Basalt Cavern Grotto (12/12 sites) & collectible 2 kg specimen measured on authoritative rail"))) return;
             Next();
         }
         break;
     case 46:
+        // CORE-005-L: Site #13 SUNKEN SEISMIC VAULT (-8.5 m overhang basin) & Specimen Persistence in Exploration Save/Load
+        SetWaypointIndex(12);
+        Pawn->SetActorLocation(FVector(-24850.0, 9000.0, -850.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(-6.0, 0.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 47:
+        if (StageTime < 0.75)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Region = GetPlayerRegion(Pos);
+            const bool bSpec6 = CollectOrLoadSpecimen();
+            Capture(TEXT("25-world-seismic-vault"));
+            const bool bSaved = SaveExplorationProgress();
+            const bool bLoaded = LoadExplorationProgress();
+            QualificationTrace += FString::Printf(TEXT("SeismicVault pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d persist=%d\n"),
+                Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount(), (bSaved && bLoaded) ? 1 : 0);
+            if (!CheckQualification(Region == TEXT("SUNKEN SEISMIC VAULT") && GetDiscoveredSiteCount() == GetTotalSiteCount() &&
+                bSpec6 && GetCollectedSpecimenCount() >= 2 && bSaved && bLoaded,
+                TEXT("CORE-005-L Sunken Seismic Vault (13/13 sites) & specimen persistence in exploration save/load"))) return;
+            Next();
+        }
+        break;
+    case 48:
         SetAtmospherePreset(0);
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
@@ -702,7 +731,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 47:
+    case 49:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();
