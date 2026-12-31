@@ -66,4 +66,7 @@ namespace GenesisOpenWorld
     int32 GetTotalTerminalCount();
     void UpdateAmbientDust(const FVector& PlayerLocationCm, double DeltaSeconds);
     int32 GetAmbientDustCount();
+    uint32 GetDiscoveredSitesMask();
+    uint32 GetLoggedTerminalsMask();
+    void RestoreSurveyMasks(uint32 DiscoveredMask, uint32 LoggedMask);
 }

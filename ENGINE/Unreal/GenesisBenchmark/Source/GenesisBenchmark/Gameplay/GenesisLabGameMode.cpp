@@ -682,3 +682,50 @@ void AGenesisLabGameMode::SetSurveyLogOpen(bool bOpen)
 int32 AGenesisLabGameMode::GetLoggedTerminalCount() const { return GenesisOpenWorld::GetLoggedTerminalCount(); }
 int32 AGenesisLabGameMode::GetTotalTerminalCount() const { return GenesisOpenWorld::GetTotalTerminalCount(); }
 int32 AGenesisLabGameMode::GetAmbientDustCount() const { return GenesisOpenWorld::GetAmbientDustCount(); }
+
+bool AGenesisLabGameMode::SaveExplorationProgress()
+{
+    auto* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+    APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+    if (!Pawn || !PC) return false;
+    const FVector P = Pawn->GetActorLocation();
+    const double Yaw = PC->GetControlRotation().Yaw;
+    const FString Data = FString::Printf(TEXT("v1 %.3f %.3f %.3f %.3f %d %d %u %u\n"),
+        P.X, P.Y, P.Z, Yaw, ActiveWaypointIndex, AtmospherePreset,
+        GenesisOpenWorld::GetDiscoveredSitesMask(), GenesisOpenWorld::GetLoggedTerminalsMask());
+    const FString Path = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("GenesisExplorationProgress.sav"));
+    const bool bOk = FFileHelper::SaveStringToFile(Data, *Path);
+    Message = bOk ? TEXT("Exploration progress saved [F6] (authoritative physics separate)") : TEXT("Failed to save exploration progress");
+    return bOk;
+}
+
+bool AGenesisLabGameMode::LoadExplorationProgress()
+{
+    auto* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+    APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+    if (!Pawn || !PC) return false;
+    const FString Path = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("GenesisExplorationProgress.sav"));
+    FString Data;
+    if (!FFileHelper::LoadFileToString(Data, *Path))
+    {
+        Message = TEXT("No exploration save found [F6 to save]");
+        return false;
+    }
+    TArray<FString> Tok;
+    Data.TrimStartAndEnd().ParseIntoArrayWS(Tok);
+    if (Tok.Num() < 9 || Tok[0] != TEXT("v1")) return false;
+    const FVector P(FCString::Atod(*Tok[1]), FCString::Atod(*Tok[2]), FCString::Atod(*Tok[3]));
+    const double Yaw = FCString::Atod(*Tok[4]);
+    const int32 Wp = FCString::Atoi(*Tok[5]);
+    const int32 Atmo = FCString::Atoi(*Tok[6]);
+    const uint32 DiscMask = (uint32)FCString::Atoi64(*Tok[7]);
+    const uint32 LogMask = (uint32)FCString::Atoi64(*Tok[8]);
+    GenesisOpenWorld::RestoreSurveyMasks(DiscMask, LogMask);
+    GenesisOpenWorld::UpdateTerrainStreaming(GetWorld(), P);
+    Pawn->SetActorLocation(P, false, nullptr, ETeleportType::TeleportPhysics);
+    PC->SetControlRotation(FRotator(0.0, Yaw, 0.0));
+    SetWaypointIndex(Wp);
+    SetAtmospherePreset(Atmo);
+    Message = TEXT("Exploration progress restored [F7]");
+    return true;
+}

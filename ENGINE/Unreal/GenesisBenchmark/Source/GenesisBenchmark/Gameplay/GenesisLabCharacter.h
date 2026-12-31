@@ -45,4 +45,6 @@ private:
     void ToggleGraphicsPreset();
     void FastTravelToWaypoint();
     void ToggleSurveyLog();
+    void SaveExplorationProgress();
+    void LoadExplorationProgress();
 };

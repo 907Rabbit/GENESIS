@@ -189,6 +189,7 @@ void AGenesisLabHUD::DrawHUD()
             DrawRoute(0, 7);
             DrawRoute(0, 2); DrawRoute(2, 4); DrawRoute(4, 9);
             DrawRoute(0, 3);
+            if (Mode->GetTotalSiteCount() >= 11) DrawRoute(4, 10);
         }
         const int32 TotalSites = Mode->GetTotalSiteCount();
         const int32 WpIdx = Mode->GetActiveWaypointIndex();

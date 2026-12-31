@@ -39,6 +39,7 @@ constexpr FLandmark Landmarks[] = {
     { TEXT("RIFT CANYON OUTPOST"), 13000.0,   0.0,  3200.0 },
     { TEXT("BADLANDS OBSERVATORY"), -21000.0, -11000.0, 2600.0 },
     { TEXT("NORTH POLAR RELAY"), -2200.0,  32000.0, 2800.0 },
+    { TEXT("INFINITE ARCHIVE SPIRE"), -14500.0, 16500.0, 2800.0 },
 };
 
 struct FStreamState
@@ -437,6 +438,8 @@ double SampleTerrainHeightCm(double X, double Y)
         Z = FMath::Lerp(640.0, Z, SmoothStep(900.0, 1900.0, BadObsD));
         const double PolarD = FVector2D::Distance(FVector2D(X, Y), FVector2D(-2200.0, 32000.0));
         Z = FMath::Lerp(480.0, Z, SmoothStep(1300.0, 2400.0, PolarD));
+        const double SpireD = FVector2D::Distance(FVector2D(X, Y), FVector2D(-14500.0, 16500.0));
+        Z = FMath::Lerp(480.0, Z, SmoothStep(1350.0, 2450.0, SpireD));
         if (Y > 19600.0 && Y < 31200.0)
         {
             const double CondDx = FMath::Abs(X - (-2200.0));
@@ -1095,6 +1098,50 @@ void BuildOpenWorld(
         SpawnPylonRoute({-10400, 1200}, {-44000, 0}, 8);
     }
 
+    // 8f2. CORE-005-J: Site #11 THE INFINITE ARCHIVE SPIRE (-14500, 16500) — 5-tier climbable vertical megastructure (+30 m interior atrium, HISM-batched)
+    {
+        const double Cx = -14500.0, Cy = 16500.0, BaseZ = 480.0;
+        // Ground plaza foundation
+        SpawnBox(World, Cube, {Cx, Cy, BaseZ - 18}, {2200, 2200, 36}, Concrete);
+        // Four towering corner structural megacolumns rising 34 m
+        for (double Ox : {-860.0, 860.0})
+            for (double Oy : {-860.0, 860.0})
+                SpawnBox(World, Cube, {Cx + Ox, Cy + Oy, BaseZ + 1700}, {160, 160, 3400}, Stone);
+        // Exterior louvered facade walls (leaving grand south entry open at ground level)
+        SpawnBox(World, Cube, {Cx, Cy + 900, BaseZ + 1700}, {1880, 44, 3400}, Concrete);
+        SpawnBox(World, Cube, {Cx - 900, Cy, BaseZ + 1700}, {44, 1880, 3400}, Concrete);
+        SpawnBox(World, Cube, {Cx + 900, Cy, BaseZ + 1700}, {44, 1880, 3400}, Concrete);
+        SpawnBox(World, Cube, {Cx, Cy - 900, BaseZ + 2050}, {1880, 44, 2700}, Concrete); // Open ground portal below
+
+        // 5 climbable interior mezzanine floors (+6 m, +12 m, +18 m, +24 m, +30 m) around an open central light-well atrium
+        for (int32 Tier = 1; Tier <= 5; ++Tier)
+        {
+            const double Tz = BaseZ + Tier * 600.0;
+            // Four perimeter gallery walkways around central 8 m x 8 m light-well
+            SpawnBox(World, Cube, {Cx, Cy - 640, Tz - 14}, {1740, 460, 28}, Concrete);
+            SpawnBox(World, Cube, {Cx, Cy + 640, Tz - 14}, {1740, 460, 28}, Concrete);
+            SpawnBox(World, Cube, {Cx - 640, Cy, Tz - 14}, {460, 840, 28}, Concrete);
+            SpawnBox(World, Cube, {Cx + 640, Cy, Tz - 14}, {460, 840, 28}, Concrete);
+            // Atrium inner steel guardrails
+            SpawnBox(World, Cube, {Cx, Cy - 415, Tz + 48}, {860, 16, 96}, Steel);
+            SpawnBox(World, Cube, {Cx, Cy + 415, Tz + 48}, {860, 16, 96}, Steel);
+            SpawnBox(World, Cube, {Cx - 415, Cy, Tz + 48}, {16, 860, 96}, Steel);
+            SpawnBox(World, Cube, {Cx + 415, Cy, Tz + 48}, {16, 860, 96}, Steel);
+            // Walkable switchback ramp climbing from (Tier-1) to Tier along alternating inner walls
+            const double PrevZ = Tz - 600.0;
+            const double MidZ = (PrevZ + Tz) * 0.5;
+            if ((Tier & 1) == 1)
+                SpawnBox(World, Cube, {Cx - 640, Cy, MidZ}, {240, 1280, 26}, Steel, true, FRotator(0, 0, 26.0));
+            else
+                SpawnBox(World, Cube, {Cx + 640, Cy, MidZ}, {240, 1280, 26}, Steel, true, FRotator(0, 0, -26.0));
+        }
+        // Summit cross-bridge across the +30 m atrium
+        SpawnBox(World, Cube, {Cx, Cy, BaseZ + 3000 - 14}, {320, 1740, 28}, Steel);
+        SpawnLamp(World, {Cx, Cy, BaseZ + 1200}, 2200.f, 2.4f);
+        SpawnLamp(World, {Cx, Cy, BaseZ + 3250}, 2200.f, 2.6f);
+        SpawnLabel(World, {Cx, Cy - 820, BaseZ + 3260}, {0, -90, 0}, TEXT("INFINITE ARCHIVE SPIRE  /  +30 M SUMMIT"), 20.f);
+    }
+
     // 8g. CORE-005-I: 10 Discoverable Scientific Survey Terminals (all HISM-batched) & Ambient Graphite Dust Weather
     {
         for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
@@ -1260,6 +1307,7 @@ FVector GetFastTravelLocationCm(int32 SiteIndex)
     case 7: return FVector(11000.0, 0.0, 280.0);              // RIFT CANYON BRIDGE
     case 8: return FVector(-21200.0, -11000.0, 1750.0);       // BADLANDS OBSERVATORY deck
     case 9: return FVector(-2200.0, 30750.0, 580.0);          // NORTH POLAR RELAY plaza
+    case 10: return FVector(-14500.0, 15900.0, 3480.0 + 100.0); // INFINITE ARCHIVE SPIRE summit
     default: return FVector(-335.0, -180.0, 94.0);
     }
 }
@@ -1277,6 +1325,7 @@ constexpr const TCHAR* SurveyLogBodies[] = {
     TEXT("LOG 08 / RIFT CANYON OUTPOST: -13.5 m dry tectonic trench spanned by 94 m suspension truss bridge and 3-flight switchback descent."),
     TEXT("LOG 09 / BADLANDS OBSERVATORY: +16.5 m cantilevered spire overlooking terraced Fractured Badlands mesa strata."),
     TEXT("LOG 10 / NORTH POLAR RELAY: +320 m N 48 m transmission mast linked underground via the 107 m Subterranean Archive Transit Conduit."),
+    TEXT("LOG 11 / INFINITE ARCHIVE SPIRE: Five-tier +30 m vertical concrete atrium housing upper geodetic sky-bridge and archive galleries."),
 };
 } // namespace
 
@@ -1324,5 +1373,30 @@ void UpdateAmbientDust(const FVector& PlayerLocationCm, double DeltaSeconds)
         Xforms[i] = FTransform(FRotator(0.0, GStream.DustClock * 18.0 + i * 23.0, 0.0), Pos, FVector(Sc, Sc, Sc));
     }
     GStream.DustISM->BatchUpdateInstancesTransforms(0, Xforms, true, true, true);
+}
+
+uint32 GetDiscoveredSitesMask()
+{
+    uint32 M = 0;
+    for (int32 Idx : GStream.DiscoveredSites) if (Idx >= 0 && Idx < 31) M |= (1u << Idx);
+    return M;
+}
+
+uint32 GetLoggedTerminalsMask()
+{
+    uint32 M = 0;
+    for (int32 Idx : GStream.LoggedTerminals) if (Idx >= 0 && Idx < 31) M |= (1u << Idx);
+    return M;
+}
+
+void RestoreSurveyMasks(uint32 DiscoveredMask, uint32 LoggedMask)
+{
+    GStream.DiscoveredSites.Empty();
+    GStream.LoggedTerminals.Empty();
+    for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
+    {
+        if (DiscoveredMask & (1u << i)) GStream.DiscoveredSites.Add(i);
+        if (LoggedMask & (1u << i)) GStream.LoggedTerminals.Add(i);
+    }
 }
 } // namespace GenesisOpenWorld

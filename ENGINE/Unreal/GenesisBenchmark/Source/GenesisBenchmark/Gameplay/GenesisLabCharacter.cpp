@@ -98,3 +98,6 @@ void AGenesisLabCharacter::ToggleGraphicsPreset() { if (CanNavigate()) Lab()->To
 void AGenesisLabCharacter::FastTravelToWaypoint() { if (CanNavigate()) Lab()->FastTravelToWaypoint(); }
 
 void AGenesisLabCharacter::ToggleSurveyLog() { if (CanNavigate()) Lab()->ToggleSurveyLog(); }
+
+void AGenesisLabCharacter::SaveExplorationProgress() { if (CanNavigate()) Lab()->SaveExplorationProgress(); }
+void AGenesisLabCharacter::LoadExplorationProgress() { if (CanNavigate()) Lab()->LoadExplorationProgress(); }

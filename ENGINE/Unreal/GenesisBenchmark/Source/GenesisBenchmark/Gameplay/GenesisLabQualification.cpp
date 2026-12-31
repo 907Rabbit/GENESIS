@@ -567,7 +567,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             QualificationTrace += FString::Printf(TEXT("PolarRelay pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d batches=%d instances=%d\n"),
                 Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetInstancedBatchCount(), GetTotalStaticInstances());
             if (!CheckQualification(Pos.Y > 30800.0 && Region == TEXT("NORTH POLAR RELAY") &&
-                GetDiscoveredSiteCount() == GetTotalSiteCount() && GetInstancedBatchCount() <= 8,
+                GetDiscoveredSiteCount() >= 10 && GetInstancedBatchCount() <= 8,
                 TEXT("CORE-005-G North Polar Relay Tower (+320 m N), Transit Conduit & all 10/10 sites surveyed"))) return;
             Capture(TEXT("19-world-polar-relay"));
             Next();
@@ -625,6 +625,38 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         }
         break;
     case 42:
+        // CORE-005-J: Site #11 INFINITE ARCHIVE SPIRE (+30 m interior summit) & F6/F7 Exploration Save/Load
+        SetWaypointIndex(10);
+        Pawn->SetActorLocation(FVector(-14500.0, 15900.0, 3480.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(-14.0, 90.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 43:
+        if (StageTime < 0.7)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Region = GetPlayerRegion(Pos);
+            const uint64 TickBefore = Read().Tick;
+            const bool bSaved = SaveExplorationProgress();
+            Pawn->SetActorLocation(FVector(-335.0, -180.0, 94.0), false, nullptr, ETeleportType::TeleportPhysics);
+            const bool bLoaded = LoadExplorationProgress();
+            const FVector RestoredPos = Pawn->GetActorLocation();
+            const bool bRoundTrip = bSaved && bLoaded && FVector::Dist(Pos, RestoredPos) < 10.0 && Read().Tick == TickBefore;
+            QualificationTrace += FString::Printf(TEXT("ArchiveSpire pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d exp_save_ok=%d\n"),
+                Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), bRoundTrip ? 1 : 0);
+            if (!CheckQualification(Pos.Z > 3200.0 && Region == TEXT("INFINITE ARCHIVE SPIRE") &&
+                GetDiscoveredSiteCount() == GetTotalSiteCount() && bRoundTrip,
+                TEXT("CORE-005-J Infinite Archive Spire (+30 m summit, 11/11 sites) & F6/F7 exploration save/load verified"))) return;
+            Capture(TEXT("23-world-archive-spire"));
+            Next();
+        }
+        break;
+    case 44:
         SetAtmospherePreset(0);
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
@@ -639,7 +671,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 43:
+    case 45:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

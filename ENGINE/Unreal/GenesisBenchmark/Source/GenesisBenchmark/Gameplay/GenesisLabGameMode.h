@@ -90,6 +90,8 @@ public:
     int32 GetLoggedTerminalCount() const;
     int32 GetTotalTerminalCount() const;
     int32 GetAmbientDustCount() const;
+    bool SaveExplorationProgress();
+    bool LoadExplorationProgress();
     static FTransform StartView();
 
 private:
