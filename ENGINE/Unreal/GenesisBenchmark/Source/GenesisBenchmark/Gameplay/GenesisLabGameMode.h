@@ -96,6 +96,13 @@ public:
     int32 GetCollectedSpecimenCount() const;
     int32 GetTotalSpecimenCount() const;
     FString GetCarriedSpecimenName() const;
+    void ToggleSpecimenCatalog();
+    void SetSpecimenCatalogOpen(bool bOpen);
+    bool IsSpecimenCatalogOpen() const { return bSpecimenCatalogOpen; }
+    void ToggleControlsHelp();
+    void SetControlsHelpOpen(bool bOpen);
+    bool IsControlsHelpOpen() const { return bControlsHelpOpen; }
+    int32 GetMeasuredSpecimenCount() const;
     static FTransform StartView();
 
 private:
@@ -109,6 +116,8 @@ private:
     bool bSurveyMapOpen = false;
     bool bQualityGraphics = false;
     bool bSurveyLogOpen = false;
+    bool bSpecimenCatalogOpen = false;
+    bool bControlsHelpOpen = false;
     FString ActiveSurveyLogTitle;
     FString ActiveSurveyLogBody;
     UPROPERTY() TObjectPtr<UMaterialInterface> Concrete;

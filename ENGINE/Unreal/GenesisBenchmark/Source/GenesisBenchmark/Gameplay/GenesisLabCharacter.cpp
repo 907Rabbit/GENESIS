@@ -103,3 +103,6 @@ void AGenesisLabCharacter::SaveExplorationProgress() { if (CanNavigate()) Lab()-
 void AGenesisLabCharacter::LoadExplorationProgress() { if (CanNavigate()) Lab()->LoadExplorationProgress(); }
 
 void AGenesisLabCharacter::CollectOrLoadSpecimen() { if (CanNavigate()) Lab()->CollectOrLoadSpecimen(); }
+
+void AGenesisLabCharacter::ToggleSpecimenCatalog() { if (CanNavigate()) Lab()->ToggleSpecimenCatalog(); }
+void AGenesisLabCharacter::ToggleControlsHelp() { if (CanNavigate()) Lab()->ToggleControlsHelp(); }

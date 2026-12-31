@@ -48,4 +48,6 @@ private:
     void SaveExplorationProgress();
     void LoadExplorationProgress();
     void CollectOrLoadSpecimen();
+    void ToggleSpecimenCatalog();
+    void ToggleControlsHelp();
 };

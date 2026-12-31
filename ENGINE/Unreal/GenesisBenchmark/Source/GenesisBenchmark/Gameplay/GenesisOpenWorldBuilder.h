@@ -77,4 +77,10 @@ namespace GenesisOpenWorld
     uint32 GetCollectedSpecimensMask();
     int32 GetCarriedSpecimenIndex();
     void RestoreSpecimenState(uint32 CollectedMask, int32 CarriedIdx);
+    FString GetSpecimenNameByIndex(int32 Index);
+    double GetSpecimenMassByIndex(int32 Index);
+    bool IsSpecimenCollected(int32 Index);
+    void MarkSpecimenMeasured(int32 Index, double MeasuredMassKg);
+    bool IsSpecimenMeasured(int32 Index);
+    int32 GetMeasuredSpecimenCount();
 }

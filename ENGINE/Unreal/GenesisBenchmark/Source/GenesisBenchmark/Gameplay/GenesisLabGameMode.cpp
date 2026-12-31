@@ -754,7 +754,8 @@ bool AGenesisLabGameMode::CollectOrLoadSpecimen()
         const bool bSpawned = SpawnBody();
         if (bSpawned)
         {
-            Message = FString::Printf(TEXT("Loaded field specimen [%s, %.0f kg] onto authoritative rail"),
+            GenesisOpenWorld::MarkSpecimenMeasured(GenesisOpenWorld::GetCarriedSpecimenIndex(), CarriedMass);
+            Message = FString::Printf(TEXT("Measured field specimen [%s, %.0f kg] on authoritative rail [C: Catalog]"),
                 *GenesisOpenWorld::GetCarriedSpecimenName(), CarriedMass);
         }
         return bSpawned;
@@ -776,3 +777,17 @@ bool AGenesisLabGameMode::CollectOrLoadSpecimen()
 int32 AGenesisLabGameMode::GetCollectedSpecimenCount() const { return GenesisOpenWorld::GetCollectedSpecimenCount(); }
 int32 AGenesisLabGameMode::GetTotalSpecimenCount() const { return GenesisOpenWorld::GetTotalSpecimenCount(); }
 FString AGenesisLabGameMode::GetCarriedSpecimenName() const { return GenesisOpenWorld::GetCarriedSpecimenName(); }
+
+void AGenesisLabGameMode::ToggleSpecimenCatalog() { SetSpecimenCatalogOpen(!bSpecimenCatalogOpen); }
+void AGenesisLabGameMode::SetSpecimenCatalogOpen(bool bOpen)
+{
+    bSpecimenCatalogOpen = bOpen;
+    if (bOpen) { bControlsHelpOpen = false; bSurveyLogOpen = false; bSurveyMapOpen = false; }
+}
+void AGenesisLabGameMode::ToggleControlsHelp() { SetControlsHelpOpen(!bControlsHelpOpen); }
+void AGenesisLabGameMode::SetControlsHelpOpen(bool bOpen)
+{
+    bControlsHelpOpen = bOpen;
+    if (bOpen) { bSpecimenCatalogOpen = false; bSurveyLogOpen = false; bSurveyMapOpen = false; }
+}
+int32 AGenesisLabGameMode::GetMeasuredSpecimenCount() const { return GenesisOpenWorld::GetMeasuredSpecimenCount(); }

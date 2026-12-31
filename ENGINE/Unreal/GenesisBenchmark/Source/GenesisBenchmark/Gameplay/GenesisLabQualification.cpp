@@ -710,13 +710,44 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             const bool bLoaded = LoadExplorationProgress();
             QualificationTrace += FString::Printf(TEXT("SeismicVault pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d persist=%d\n"),
                 Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount(), (bSaved && bLoaded) ? 1 : 0);
-            if (!CheckQualification(Region == TEXT("SUNKEN SEISMIC VAULT") && GetDiscoveredSiteCount() == GetTotalSiteCount() &&
+            if (!CheckQualification(Region == TEXT("SUNKEN SEISMIC VAULT") && GetDiscoveredSiteCount() >= 13 &&
                 bSpec6 && GetCollectedSpecimenCount() >= 2 && bSaved && bLoaded,
                 TEXT("CORE-005-L Sunken Seismic Vault (13/13 sites) & specimen persistence in exploration save/load"))) return;
             Next();
         }
         break;
     case 48:
+        // CORE-005-M: Site #14 APEX PANORAMA OVERLOOK (+42 m whole-map vista) & Specimen Catalog [C] + Controls Help [F1]
+        SetWaypointIndex(13);
+        Pawn->SetActorLocation(FVector(-8000.0, -24100.0, 4200.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(-12.0, 90.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 49:
+        if (StageTime < 0.75)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Region = GetPlayerRegion(Pos);
+            SetSpecimenCatalogOpen(true);
+            const bool bCatOk = IsSpecimenCatalogOpen() && GetMeasuredSpecimenCount() >= 1;
+            SetControlsHelpOpen(true);
+            const bool bHelpOk = IsControlsHelpOpen();
+            SetControlsHelpOpen(false);
+            Capture(TEXT("26-world-apex-overlook"));
+            QualificationTrace += FString::Printf(TEXT("ApexOverlook pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d measured=%d\n"),
+                Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetMeasuredSpecimenCount());
+            if (!CheckQualification(Pos.Z > 4100.0 && Region == TEXT("APEX PANORAMA OVERLOOK") &&
+                GetDiscoveredSiteCount() == GetTotalSiteCount() && bCatOk && bHelpOk,
+                TEXT("CORE-005-M Apex Panorama Overlook (14/14 sites), Specimen Catalog [C] & Controls Help [F1]"))) return;
+            Next();
+        }
+        break;
+    case 50:
         SetAtmospherePreset(0);
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
@@ -731,7 +762,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 49:
+    case 51:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

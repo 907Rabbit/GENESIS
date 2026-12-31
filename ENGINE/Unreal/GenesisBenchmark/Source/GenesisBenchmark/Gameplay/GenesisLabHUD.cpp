@@ -1,5 +1,6 @@
-﻿#include "GenesisLabHUD.h"
+#include "GenesisLabHUD.h"
 #include "GenesisLabGameMode.h"
+#include "GenesisOpenWorldBuilder.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "GameFramework/Pawn.h"
@@ -192,6 +193,7 @@ void AGenesisLabHUD::DrawHUD()
             if (Mode->GetTotalSiteCount() >= 11) DrawRoute(4, 10);
             if (Mode->GetTotalSiteCount() >= 12) DrawRoute(7, 11);
             if (Mode->GetTotalSiteCount() >= 13) DrawRoute(10, 12);
+            if (Mode->GetTotalSiteCount() >= 14) DrawRoute(0, 13);
         }
         const int32 TotalSites = Mode->GetTotalSiteCount();
         const int32 WpIdx = Mode->GetActiveWaypointIndex();
@@ -230,7 +232,51 @@ void AGenesisLabHUD::DrawHUD()
             Lx + 14 * S, Ly + 74 * S, .76f, .58f, Regular);
     }
 
-    if (!Mode->IsMenuOpen()) return;
+    // Graphite Specimen Catalog Overlay [C]
+    if (Mode->IsSpecimenCatalogOpen() && !Mode->IsMenuOpen())
+    {
+        const float Cw = 640.f, Ch = 300.f;
+        const float Cx = (W - Cw * S) * 0.5f, Cy = (H - Ch * S) * 0.5f;
+        Ink(Cx, Cy, Cw, Ch, .02f, .94f);
+        Ink(Cx, Cy, Cw, 2, .90f);
+        Text(FString::Printf(TEXT("SPECIMEN CATALOG   |   %d/%d COLLECTED   |   %d MEASURED (CORE)   |   [C] CLOSE"),
+            Mode->GetCollectedSpecimenCount(), Mode->GetTotalSpecimenCount(), Mode->GetMeasuredSpecimenCount()),
+            Cx + 16 * S, Cy + 14 * S, .86f, .96f, Regular);
+        for (int32 i = 0; i < Mode->GetTotalSpecimenCount(); ++i)
+        {
+            const bool bCol = GenesisOpenWorld::IsSpecimenCollected(i);
+            const bool bMeas = GenesisOpenWorld::IsSpecimenMeasured(i);
+            const FString Status = bMeas ? TEXT("MEASURED ON CORE RAIL") : (bCol ? TEXT("COLLECTED") : TEXT("UNCOLLECTED"));
+            Text(FString::Printf(TEXT("%02d. %-24s  |  %.0f kg  |  %s"),
+                i + 1, *GenesisOpenWorld::GetSpecimenNameByIndex(i), GenesisOpenWorld::GetSpecimenMassByIndex(i), *Status),
+                Cx + 20 * S, Cy + (54.f + i * 34.f) * S, .82f, bMeas ? .96f : (bCol ? .78f : .48f), Regular);
+        }
+        Text(TEXT("Bring collected specimens [K] to Lab 01 or Field Pad 02 to measure on the authoritative rail."),
+            Cx + 16 * S, Cy + (Ch - 28.f) * S, .74f, .64f, Regular);
+    }
+
+    // Graphite Controls Reference Overlay [F1]
+    if (Mode->IsControlsHelpOpen() && !Mode->IsMenuOpen())
+    {
+        const float Hw = 640.f, Hh = 310.f;
+        const float Hx = (W - Hw * S) * 0.5f, Hy = (H - Hh * S) * 0.5f;
+        Ink(Hx, Hy, Hw, Hh, .02f, .94f);
+        Ink(Hx, Hy, Hw, 2, .90f);
+        Text(TEXT("GENESIS CONTROLS REFERENCE   |   [F1] CLOSE"), Hx + 16 * S, Hy + 14 * S, .88f, .96f, Regular);
+        const TCHAR* HelpLines[] = {
+            TEXT("MOVE / LOOK        : WASD + Mouse (or DualShock 3 Left/Right Stick)"),
+            TEXT("LAB PHYSICS (CORE) : [1] Spawn/Remove  [2] Mass 1/2kg  [3] Impulse  [4] Save/Restore"),
+            TEXT("SIM TIME CONTROL   : [Space] Play/Pause  [P] Step Tick  [R] Reset"),
+            TEXT("OPEN WORLD NAV     : [T/Tab] Waypoint  [G] Survey Map  [Enter/H] Fast Travel"),
+            TEXT("FIELD RESEARCH     : [J] Survey Log  [K] Collect/Load Specimen  [C] Specimen Catalog"),
+            TEXT("VISUALS & SAVE     : [V] Atmosphere  [F2] Perf/Quality  [F6/F7] Exploration Save/Load"),
+            TEXT("MENU / HELP        : [Esc] Pause Menu  [F1] Controls Reference"),
+        };
+        for (int32 i = 0; i < UE_ARRAY_COUNT(HelpLines); ++i)
+            Text(HelpLines[i], Hx + 20 * S, Hy + (54.f + i * 34.f) * S, .80f, .86f, Regular);
+    }
+
+        if (!Mode->IsMenuOpen()) return;
 
     Ink(0, 0, W/S, H/S, .01f, .70f);
     const float X = MidX - 265*S, Y = MidY - 250*S;

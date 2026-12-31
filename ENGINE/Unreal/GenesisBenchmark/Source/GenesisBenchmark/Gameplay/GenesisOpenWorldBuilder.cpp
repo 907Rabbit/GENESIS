@@ -42,6 +42,7 @@ constexpr FLandmark Landmarks[] = {
     { TEXT("INFINITE ARCHIVE SPIRE"), -14500.0, 16500.0, 2800.0 },
     { TEXT("BASALT CAVERN GROTTO"),  13000.0, -11000.0, 2800.0 },
     { TEXT("SUNKEN SEISMIC VAULT"), -24500.0,   9000.0, 2800.0 },
+    { TEXT("APEX PANORAMA OVERLOOK"), -8000.0, -24500.0, 3200.0 },
 };
 
 struct FStreamState
@@ -78,6 +79,7 @@ struct FStreamState
     double DustClock = 0.0;
     TSet<int32> CollectedSpecimens;
     int32 CarriedSpecimenIdx = -1;
+    TSet<int32> MeasuredSpecimens;
 };
 
 FStreamState GStream;
@@ -448,6 +450,8 @@ double SampleTerrainHeightCm(double X, double Y)
         Z = FMath::Lerp(-1350.0, Z, SmoothStep(1200.0, 2200.0, CavD));
         const double SeisD = FVector2D::Distance(FVector2D(X, Y), FVector2D(-24500.0, 9000.0));
         Z = FMath::Lerp(-850.0, Z, SmoothStep(1150.0, 2300.0, SeisD));
+        const double ApexD = FVector2D::Distance(FVector2D(X, Y), FVector2D(-8000.0, -24500.0));
+        Z = FMath::Lerp(4200.0, Z, SmoothStep(1300.0, 3100.0, ApexD));
         if (Y > 19600.0 && Y < 31200.0)
         {
             const double CondDx = FMath::Abs(X - (-2200.0));
@@ -550,6 +554,7 @@ void ResetStreamingState()
     GStream.DustClock = 0.0;
     GStream.CollectedSpecimens.Empty();
     GStream.CarriedSpecimenIdx = -1;
+    GStream.MeasuredSpecimens.Empty();
 }
 
 void UpdateTerrainStreaming(UWorld* World, const FVector& PlayerLocationCm)
@@ -1225,6 +1230,29 @@ void BuildOpenWorld(
         SpawnLabel(World, {Vx + 900.0, Vy, FloorZ + 320.0}, {0, 180, 0}, TEXT("SUNKEN SEISMIC VAULT  /  -8.5 M"), 20.f);
     }
 
+    // 8f5. CORE-005-M: Site #14 APEX PANORAMA OVERLOOK (-8000, -24500, Z = +4200 cm) — High-Altitude Whole-Map Vista (HISM-batched)
+    {
+        const double Ax = -8000.0, Ay = -24500.0, Az = 4200.0;
+        // Main concrete observation deck & cantilevered north vista balcony
+        SpawnBox(World, Cube, {Ax, Ay, Az - 24}, {2600, 2200, 48}, Concrete);
+        SpawnBox(World, Cube, {Ax, Ay + 1350.0, Az - 18}, {1800, 900, 36}, Steel);
+        // Sweeping brutalist panoramic framing portal looking north across the entire map
+        for (double Fx : {-760.0, 760.0})
+        {
+            SpawnBox(World, Cube, {Ax + Fx, Ay + 1650.0, Az + 380.0}, {140, 140, 760}, Concrete);
+        }
+        SpawnBox(World, Cube, {Ax, Ay + 1650.0, Az + 740.0}, {1720, 160, 120}, Steel);
+        // Safety parapet rails along vista balcony
+        SpawnBox(World, Cube, {Ax, Ay + 1780.0, Az + 55.0}, {1760, 28, 110}, Steel);
+        // Survey rangefinder plinths
+        for (double Px : {-380.0, 0.0, 380.0})
+        {
+            SpawnBox(World, Cube, {Ax + Px, Ay + 950.0, Az + 60.0}, {50, 50, 120}, Stone);
+        }
+        SpawnLamp(World, {Ax, Ay + 1100.0, Az + 520.0}, 2400.f, 2.6f);
+        SpawnLabel(World, {Ax, Ay + 1520.0, Az + 620.0}, {0, -90, 0}, TEXT("APEX PANORAMA OVERLOOK  /  +42.0 M"), 22.f);
+    }
+
     // 8g. CORE-005-I: 10 Discoverable Scientific Survey Terminals (all HISM-batched) & Ambient Graphite Dust Weather
     {
         for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
@@ -1393,6 +1421,7 @@ FVector GetFastTravelLocationCm(int32 SiteIndex)
     case 10: return FVector(-14500.0, 15900.0, 3480.0 + 100.0); // INFINITE ARCHIVE SPIRE summit
     case 11: return FVector(12750.0, -11000.0, -1350.0 + 100.0); // BASALT CAVERN GROTTO
     case 12: return FVector(-24950.0, 9000.0, -850.0 + 100.0); // SUNKEN SEISMIC VAULT
+    case 13: return FVector(-8000.0, -24200.0, 4200.0 + 100.0); // APEX PANORAMA OVERLOOK
     default: return FVector(-335.0, -180.0, 94.0);
     }
 }
@@ -1413,6 +1442,7 @@ constexpr const TCHAR* SurveyLogBodies[] = {
     TEXT("LOG 11 / INFINITE ARCHIVE SPIRE: Five-tier +30 m vertical concrete atrium housing upper geodetic sky-bridge and archive galleries."),
     TEXT("LOG 12 / BASALT CAVERN GROTTO: Stepped overhang cavern carved at -13.5 m into the east Rift Canyon wall; rich in 2 kg dense basalt cores."),
     TEXT("LOG 13 / SUNKEN SEISMIC VAULT: Recessed -8.5 m concrete baffle basin in the NW Badlands monitoring deep crust inertial stability."),
+    TEXT("LOG 14 / APEX PANORAMA OVERLOOK: +42 m southern high-altitude vista deck framing Lab 01, Rift Canyon, Badlands, and Polar Relay."),
 };
 } // namespace
 
@@ -1551,4 +1581,20 @@ void RestoreSpecimenState(uint32 CollectedMask, int32 CarriedIdx)
     }
     GStream.CarriedSpecimenIdx = (CarriedIdx >= 0 && CarriedIdx < UE_ARRAY_COUNT(FieldSpecimens)) ? CarriedIdx : -1;
 }
+
+FString GetSpecimenNameByIndex(int32 Index)
+{
+    return (Index >= 0 && Index < UE_ARRAY_COUNT(FieldSpecimens)) ? FString(FieldSpecimens[Index].Name) : TEXT("UNKNOWN");
+}
+double GetSpecimenMassByIndex(int32 Index)
+{
+    return (Index >= 0 && Index < UE_ARRAY_COUNT(FieldSpecimens)) ? FieldSpecimens[Index].MassKg : 0.0;
+}
+bool IsSpecimenCollected(int32 Index) { return GStream.CollectedSpecimens.Contains(Index); }
+void MarkSpecimenMeasured(int32 Index, double /*MeasuredMassKg*/)
+{
+    if (Index >= 0 && Index < UE_ARRAY_COUNT(FieldSpecimens)) GStream.MeasuredSpecimens.Add(Index);
+}
+bool IsSpecimenMeasured(int32 Index) { return GStream.MeasuredSpecimens.Contains(Index); }
+int32 GetMeasuredSpecimenCount() { return GStream.MeasuredSpecimens.Num(); }
 } // namespace GenesisOpenWorld
