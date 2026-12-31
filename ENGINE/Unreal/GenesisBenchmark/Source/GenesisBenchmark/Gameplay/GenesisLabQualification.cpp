@@ -532,7 +532,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
                 Pos.X, Pos.Y, Pos.Z, *Biome, *Region, *GetAtmosphereName(), GetDiscoveredSiteCount(), GetTotalSiteCount());
             if (!CheckQualification(Biome == TEXT("FRACTURED BADLANDS") && Region == TEXT("BADLANDS OBSERVATORY") &&
                 GetAtmosphereName() == TEXT("DEEP ARCHIVE MIST") && Pos.Z > 1500.0 &&
-                GetDiscoveredSiteCount() == GetTotalSiteCount(),
+                GetDiscoveredSiteCount() >= 9,
                 TEXT("CORE-005-E Badlands Observatory Spire (+16.5 m), Deep Archive Mist & all 9/9 sites surveyed"))) return;
             Capture(TEXT("17-world-badlands-observatory"));
             SetSurveyMapOpen(true);
@@ -547,6 +547,33 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         Next();
         break;
     case 35:
+        // CORE-005-G: Subterranean Transit Conduit -> North Polar Relay Tower (+320 m N, Site #10/10)
+        SetAtmospherePreset(0);
+        SetWaypointIndex(9);
+        Pawn->SetActorLocation(FVector(-2200.0, 30600.0, 480.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(14.0, 90.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 36:
+        if (StageTime < 0.9)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Region = GetPlayerRegion(Pos);
+            QualificationTrace += FString::Printf(TEXT("PolarRelay pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d batches=%d instances=%d\n"),
+                Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetInstancedBatchCount(), GetTotalStaticInstances());
+            if (!CheckQualification(Pos.Y > 30800.0 && Region == TEXT("NORTH POLAR RELAY") &&
+                GetDiscoveredSiteCount() == GetTotalSiteCount() && GetInstancedBatchCount() <= 8,
+                TEXT("CORE-005-G North Polar Relay Tower (+320 m N), Transit Conduit & all 10/10 sites surveyed"))) return;
+            Capture(TEXT("19-world-polar-relay"));
+            Next();
+        }
+        break;
+    case 37:
         SetAtmospherePreset(0);
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
@@ -561,7 +588,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 36:
+    case 38:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

@@ -38,6 +38,7 @@ constexpr FLandmark Landmarks[] = {
     { TEXT("FAR WEST BEACON"), -44000.0,      0.0,  2600.0 },
     { TEXT("RIFT CANYON OUTPOST"), 13000.0,   0.0,  3200.0 },
     { TEXT("BADLANDS OBSERVATORY"), -21000.0, -11000.0, 2600.0 },
+    { TEXT("NORTH POLAR RELAY"), -2200.0,  32000.0, 2800.0 },
 };
 
 struct FStreamState
@@ -430,6 +431,13 @@ double SampleTerrainHeightCm(double X, double Y)
         Z = FMath::Lerp(180.0, Z, SmoothStep(700.0, 1400.0, EastRimD));
         const double BadObsD = FVector2D::Distance(FVector2D(X, Y), FVector2D(-21000.0, -11000.0));
         Z = FMath::Lerp(640.0, Z, SmoothStep(900.0, 1900.0, BadObsD));
+        const double PolarD = FVector2D::Distance(FVector2D(X, Y), FVector2D(-2200.0, 32000.0));
+        Z = FMath::Lerp(480.0, Z, SmoothStep(1300.0, 2400.0, PolarD));
+        if (Y > 19600.0 && Y < 31200.0)
+        {
+            const double CondDx = FMath::Abs(X - (-2200.0));
+            Z = FMath::Lerp(480.0, Z, SmoothStep(420.0, 1100.0, CondDx));
+        }
     }
     return Z;
 }
@@ -998,6 +1006,48 @@ void BuildOpenWorld(
         SpawnBox(World, Cube, {-21650, -10550, BaseZ + 760}, {1400, 220, 24}, Concrete, true, FRotator(20.0, -90.0, 0));
         SpawnLamp(World, {-21000, -11000, DeckZ + 380}, 1500.f, 2.8f);
         SpawnLabel(World, {-21000, -10460, DeckZ + 240}, {0, -90, 0}, TEXT("BADLANDS OBSERVATORY  /  +16.5 M"), 20.f);
+    }
+
+    // 8e. Subterranean Archive Transit Conduit (Y = 20100 .. 30800 at X = -2200, Z = 480) & Site #10 NORTH POLAR RELAY (-2200, 32000)
+    {
+        const double BaseZ = 480.0;
+        const double Cx = -2200.0;
+        // 107 m vaulted concrete & steel-ribbed transit gallery connecting Archive Vault north exit to North Polar Relay
+        SpawnBox(World, Cube, {Cx, 25450, BaseZ - 16}, {760, 10800, 32}, Concrete);
+        SpawnBox(World, Cube, {Cx - 370, 25450, BaseZ + 280}, {42, 10800, 560}, Stone);
+        SpawnBox(World, Cube, {Cx + 370, 25450, BaseZ + 280}, {42, 10800, 560}, Stone);
+        SpawnBox(World, Cube, {Cx, 25450, BaseZ + 575}, {780, 10800, 34}, Concrete);
+        for (int32 Rib = 0; Rib <= 9; ++Rib)
+        {
+            const double Ry = 20500.0 + Rib * 1100.0;
+            SpawnBox(World, Cube, {Cx - 335, Ry, BaseZ + 275}, {36, 40, 550}, Steel);
+            SpawnBox(World, Cube, {Cx + 335, Ry, BaseZ + 275}, {36, 40, 550}, Steel);
+            SpawnBox(World, Cube, {Cx,       Ry, BaseZ + 545}, {710, 40, 36}, Steel);
+        }
+        SpawnLamp(World, {Cx, 23200, BaseZ + 490}, 2000.f, 2.2f);
+        SpawnLamp(World, {Cx, 27600, BaseZ + 490}, 2000.f, 2.2f);
+        SpawnLabel(World, {Cx, 20350, BaseZ + 420}, {0, -90, 0}, TEXT("NORTH TRANSIT CONDUIT  ->  POLAR RELAY"), 18.f);
+
+        // Site #10: NORTH POLAR RELAY TOWER (-2200, 32000) — 48 m brutalist graphite transmission mast
+        const double Py = 32000.0;
+        SpawnBox(World, Cube, {Cx, Py, BaseZ - 18}, {2400, 2400, 36}, Concrete);
+        SpawnBox(World, Cube, {Cx, Py, BaseZ + 12}, {1500, 1500, 24}, Stone);
+        SpawnBox(World, Cube, {Cx, Py, BaseZ + 2400}, {220, 220, 4800}, Steel);
+        for (int32 F = 0; F < 4; ++F)
+        {
+            const double Ang = F * 90.0 + 45.0;
+            const double Rad = FMath::DegreesToRadians(Ang);
+            const double Fx = Cx + FMath::Cos(Rad) * 620.0;
+            const double Fy = Py + FMath::Sin(Rad) * 620.0;
+            SpawnBox(World, Cube, {Fx, Fy, BaseZ + 1100}, {520, 64, 2200}, Concrete, true, FRotator(0, Ang, 0));
+            SpawnBox(World, Cube, {Fx, Fy, BaseZ + 2240}, {660, 40, 120}, Steel, true, FRotator(0, Ang, 0));
+        }
+        for (double Rz : {BaseZ + 1400.0, BaseZ + 2600.0, BaseZ + 3800.0})
+        {
+            SpawnBox(World, Cube, {Cx, Py, Rz}, {980, 980, 48}, Stone, true, FRotator(0, 45.0, 0));
+        }
+        SpawnLamp(World, {Cx, Py - 650, BaseZ + 440}, 1800.f, 2.6f);
+        SpawnLabel(World, {Cx, Py - 980, BaseZ + 320}, {0, -90, 0}, TEXT("NORTH POLAR RELAY  /  +320 M N"), 22.f);
     }
 
     // 9. Horizon Megastructure Spires around R = 148 m

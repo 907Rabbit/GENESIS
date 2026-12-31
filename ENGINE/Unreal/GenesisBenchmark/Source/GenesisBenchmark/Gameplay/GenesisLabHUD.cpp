@@ -172,10 +172,24 @@ void AGenesisLabHUD::DrawHUD()
         auto ProjectMap = [&](double Wx, double Wy) -> FVector2D
         {
             const float Nx = FMath::Clamp(float((Wx - (-48000.0)) / (20000.0 - (-48000.0))), 0.03f, 0.97f);
-            const float Ny = FMath::Clamp(float(1.0 - (Wy - (-18000.0)) / (24000.0 - (-18000.0))), 0.06f, 0.94f);
+            const float Ny = FMath::Clamp(float(1.0 - (Wy - (-18000.0)) / (36000.0 - (-18000.0))), 0.05f, 0.95f);
             return FVector2D(Px + Nx * Pw, Py + Ny * Ph);
         };
 
+        // Draw connected transit route segments on architectural map
+        auto DrawRoute = [&](int32 A, int32 B)
+        {
+            const FVector La = Mode->GetSiteLocation(A), Lb = Mode->GetSiteLocation(B);
+            const FVector2D Pa = ProjectMap(La.X, La.Y), Pb = ProjectMap(Lb.X, Lb.Y);
+            DrawLine(Pa.X, Pa.Y, Pb.X, Pb.Y, FLinearColor(.42f, .42f, .42f, .75f), 1.5f);
+        };
+        if (Mode->GetTotalSiteCount() >= 10)
+        {
+            DrawRoute(0, 1); DrawRoute(1, 5);
+            DrawRoute(0, 7);
+            DrawRoute(0, 2); DrawRoute(2, 4); DrawRoute(4, 9);
+            DrawRoute(0, 3);
+        }
         const int32 TotalSites = Mode->GetTotalSiteCount();
         const int32 WpIdx = Mode->GetActiveWaypointIndex();
         for (int32 i = 0; i < TotalSites; ++i)
