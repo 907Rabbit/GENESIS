@@ -8,6 +8,7 @@
 class AGenesisLabCharacter;
 class UMaterialInterface;
 class UStaticMesh;
+class UStaticMeshComponent;
 
 UCLASS()
 class AGenesisLabGameMode final : public AGameModeBase
@@ -47,12 +48,20 @@ public:
     FString GetNearestLandmark(const FVector& Location) const;
     bool IsLocationOutdoors(const FVector& Location) const;
     double SampleWorldGroundZ(double X, double Y) const;
+    int32 GetActiveChunkCount() const;
+    int32 GetTotalChunksLoaded() const;
+    int32 GetTotalChunksUnloaded() const;
+    FIntPoint GetCurrentChunkCoord() const;
+    bool IsNearFieldPad(const FVector& Location) const;
+    FVector GetFieldProxyLocation() const;
+    bool IsFieldProxyChaosDisabled() const;
     static FTransform StartView();
 
 private:
     UPROPERTY() TObjectPtr<AGenesisSimulationHost> Host;
     UPROPERTY() TObjectPtr<AActor> Start;
     UPROPERTY() TObjectPtr<UStaticMesh> Cube;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> FieldProxy;
     UPROPERTY() TObjectPtr<UMaterialInterface> Concrete;
     UPROPERTY() TObjectPtr<UMaterialInterface> Steel;
     UPROPERTY() TObjectPtr<UMaterialInterface> Wood;
@@ -73,6 +82,8 @@ private:
     uint64 TravelTarget() const;
     bool PauseAtTravelLimit();
     void BuildLaboratory();
+    void BuildFieldProxy();
+    void SyncFieldProxy();
     void Box(const FVector& Centre, const FVector& Size, UMaterialInterface* Material, bool bSolid = true);
     void Label(const FVector& Centre, const FRotator& Rotation, const TCHAR* Text, float Size);
     void TickQualification(float DeltaSeconds);

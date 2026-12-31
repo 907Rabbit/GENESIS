@@ -48,6 +48,7 @@ void AGenesisLabHUD::DrawHUD()
     const float PlayerYaw = PlayerOwner ? PlayerOwner->GetControlRotation().Yaw : 0.f;
     const FString Region = Mode->GetPlayerRegion(PlayerPos);
     const FString Nearest = Mode->GetNearestLandmark(PlayerPos);
+    const bool bFieldBench = Mode->IsNearFieldPad(PlayerPos);
 
     const auto& Reading = Mode->Read();
     const bool bSelected = Reading.Entity && Reading.Entity == Mode->GetSelection();
@@ -60,30 +61,36 @@ void AGenesisLabHUD::DrawHUD()
         !Mode->IsReady() ? TEXT("OFFLINE") : Mode->IsPaused() ? TEXT("PAUSED") : TEXT("RUNNING"),
         Reading.Tick, Reading.Seconds), L + 15 * S, T + 63 * S, 0.96f, .72f, Regular);
 
-    // Top-center Open World Exploration Telemetry strip
-    const float CompW = 420.f;
+    // Top-center Open World Exploration & Chunk Streaming Telemetry strip
+    const float CompW = 440.f;
     const float CompX = (W - CompW * S) * 0.5f;
     float NormYaw = FMath::Fmod(PlayerYaw, 360.f);
     if (NormYaw < 0.f) NormYaw += 360.f;
-    Ink(CompX, T, CompW, 56, .015f, .92f);
+    const FIntPoint Chunk = Mode->GetCurrentChunkCoord();
+    Ink(CompX, T, CompW, 74, .015f, .92f);
     Ink(CompX, T, CompW, 2, .68f);
     Text(FString::Printf(TEXT("HDG %s (%03.0f)   |   X %+.1f m   Y %+.1f m   ELV %+.1f m"),
         HeadingCardinal(NormYaw), NormYaw, PlayerPos.X * 0.01, PlayerPos.Y * 0.01, PlayerPos.Z * 0.01),
-        CompX + 12 * S, T + 10 * S, .93f, .94f, Regular);
+        CompX + 12 * S, T + 9 * S, .92f, .94f, Regular);
     Text(FString::Printf(TEXT("NEAREST   %s"), *Nearest),
-        CompX + 12 * S, T + 32 * S, .90f, .74f, Regular);
+        CompX + 12 * S, T + 30 * S, .89f, .76f, Regular);
+    Text(FString::Printf(TEXT("STREAM   CHUNK (%d,%d)   ACTIVE %d/25   LOAD %d   UNLOAD %d"),
+        Chunk.X, Chunk.Y, Mode->GetActiveChunkCount(), Mode->GetTotalChunksLoaded(), Mode->GetTotalChunksUnloaded()),
+        CompX + 12 * S, T + 50 * S, .84f, .64f, Regular);
 
     const float Bottom = H - 86 * S;
-    Ink(L, Bottom, 1020, 59, .015f, .94f);
+    Ink(L, Bottom, 1040, 59, .015f, .94f);
     Text(Mode->GetMessage(), L + 13 * S, Bottom + 8 * S, 1.f, .96f, Regular);
-    Text(TEXT("Q Spawn   M Mass   E/R2 Select   F/R1 Impulse   P/Start Pause   West Portal -> Open World   Esc/Select Controls"),
-        L + 13 * S, Bottom + 34 * S, .88f, .72f, Regular);
+    Text(TEXT("Q Spawn   M Mass   E/R2 Select   F/R1 Impulse   P/Start Pause   Lab 01 & Field Pad 02 Active   Esc/Select Controls"),
+        L + 13 * S, Bottom + 34 * S, .87f, .72f, Regular);
 
     const float Right = W - 333 * S;
     Ink(Right, T, 305, bSelected ? 174 : 110, .015f, .94f);
     Ink(Right, T, 305, 2, .72f);
-    Text(bSelected ? TEXT("BODY MEASUREMENTS") : TEXT("EQUAL IMPULSE TRIAL"),
-        Right + 13 * S, T + 12 * S, 1.02f, .9f, Regular);
+    Text(bSelected
+            ? (bFieldBench ? TEXT("FIELD PAD 02 MEASUREMENTS") : TEXT("BODY MEASUREMENTS"))
+            : (bFieldBench ? TEXT("FIELD PAD 02 / OUTDOOR RAIL") : TEXT("EQUAL IMPULSE TRIAL")),
+        Right + 13 * S, T + 12 * S, 1.00f, .9f, Regular);
     if (bSelected)
     {
         Text(FString::Printf(TEXT("Entity   %llu"), Reading.Entity), Right + 13 * S, T + 38 * S, 1.f, .8f, Regular);
@@ -96,8 +103,9 @@ void AGenesisLabHUD::DrawHUD()
         Text(VectorText(TEXT("Vel"), Reading.VelocityMetresPerSecond, TEXT("m/s")), Right + 13 * S, T + 114 * S, 1.f, .96f, Regular);
         Text(FString::Printf(TEXT("Rail displacement  %.3f m"), Reading.PositionMetres.X - 1.8),
             Right + 13 * S, T + 142 * S, .95f, .68f, Regular);
+        const FVector TargetWorld = bFieldBench ? Mode->GetFieldProxyLocation() : (Reading.PositionMetres * 100.0);
         FVector2D Spot;
-        if (PlayerOwner && PlayerOwner->ProjectWorldLocationToScreen(Reading.PositionMetres * 100.0, Spot) &&
+        if (PlayerOwner && PlayerOwner->ProjectWorldLocationToScreen(TargetWorld, Spot) &&
             Spot.X > 24*S && Spot.X < W - 24*S && Spot.Y > 24*S && Spot.Y < H - 24*S)
         {
             Ink(Spot.X - 20*S, Spot.Y - 20*S, 10, 2, .96f);
@@ -109,7 +117,8 @@ void AGenesisLabHUD::DrawHUD()
     else
     {
         Text(FString::Printf(TEXT("Next sample   %.0f kg"), Mode->GetSpawnMass()), Right + 13 * S, T + 38 * S, 1.15f, .97f, Regular);
-        Text(TEXT("Run 1 kg, then 2 kg. Compare +X velocity."), Right + 13 * S, T + 70 * S, .98f, .74f, Regular);
+        Text(bFieldBench ? TEXT("Outdoor pad synced to GENESIS CORE.") : TEXT("Run 1 kg, then 2 kg. Compare +X velocity."),
+            Right + 13 * S, T + 70 * S, .95f, .74f, Regular);
     }
 
     const float MidX = W * .5f, MidY = H * .5f;
@@ -120,25 +129,25 @@ void AGenesisLabHUD::DrawHUD()
     if (!Mode->IsMenuOpen()) return;
 
     Ink(0, 0, W/S, H/S, .01f, .70f);
-    const float X = MidX - 260*S, Y = MidY - 245*S;
-    Ink(X, Y, 520, 490, .025f);
-    Ink(X, Y, 520, 3, .86f);
+    const float X = MidX - 265*S, Y = MidY - 250*S;
+    Ink(X, Y, 530, 500, .025f);
+    Ink(X, Y, 530, 3, .86f);
     Text(TEXT("GENESIS Paused"), X + 24*S, Y + 20*S, 1.45f, .97f, Title);
     const TCHAR* Lines[] = {
         TEXT("Esc / Select   Return to world"),
         TEXT("WASD or left stick   Walk     Mouse or right stick   Look"),
         TEXT("Shift / L1   Sprint     Space / Cross   Jump"),
-        TEXT("West Portal   Exit Lab 01 into the Graphite Open World"),
+        TEXT("West Portal   Open World (chunk-streamed terrain >400 m)"),
+        TEXT("Landmarks   Monoliths, Ridge, Archive Vault, Field Pad 02"),
         TEXT("Q / Square   Spawn     M / Triangle   Change sample mass"),
         TEXT("F / R1   Apply 1 N s     E / R2   Select     Circle   Clear"),
         TEXT("Delete / L2   Remove     P / Start   Pause or run"),
-        TEXT("N / D-pad right   Advance one tick"),
-        TEXT("F5 / L3   Save     F9 / R3   Restore"),
+        TEXT("N / D-pad right   Advance one tick     F5/F9   Save/Restore"),
         TEXT("R / D-pad left   Reset and return to Lab 01 entry"),
         TEXT("Cross, while this menu is open, exits GENESIS")
     };
     for (int32 Index = 0; Index < UE_ARRAY_COUNT(Lines); ++Index)
-        Text(Lines[Index], X + 24*S, Y + (72 + Index*28)*S, 1.01f, .82f, Regular);
+        Text(Lines[Index], X + 24*S, Y + (72 + Index*28)*S, 1.00f, .82f, Regular);
     Text(FString::Printf(TEXT("[ / ] or D-pad up/down   Look sensitivity   %.2fx"), Mode->GetSensitivity()),
-        X + 24*S, Y + 426*S, .92f, .97f, Regular);
+        X + 24*S, Y + 432*S, .92f, .97f, Regular);
 }

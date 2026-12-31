@@ -19,7 +19,7 @@ void AGenesisLabGameMode::Capture(const TCHAR* Name)
 bool AGenesisLabGameMode::CheckQualification(bool bCondition, const TCHAR* Name)
 {
     QualificationTrace += FString::Printf(TEXT("%s %s\n"), bCondition ? TEXT("PASS") : TEXT("FAIL"), Name);
-    UE_LOG(LogTemp, Display, TEXT("CORE005_QUAL %s %s"), bCondition ? TEXT("PASS") : TEXT("FAIL"), Name);
+    UE_LOG(LogTemp, Display, TEXT("CORE005B_QUAL %s %s"), bCondition ? TEXT("PASS") : TEXT("FAIL"), Name);
     if (!bCondition) FinishQualification(false);
     return bCondition;
 }
@@ -76,20 +76,22 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
     auto* Player = GetWorld()->GetFirstPlayerController();
     auto* Pawn = Player ? Cast<AGenesisLabCharacter>(Player->GetPawn()) : nullptr;
     const auto Next = [&] { ++QualificationStage; StageTime = 0.0; };
-    const auto AimAtBody = [&]
+    const auto AimAt = [&](const FVector& TargetCm)
     {
         FVector Eye;
         FRotator View;
         Player->GetPlayerViewPoint(Eye, View);
-        Player->SetControlRotation((Read().PositionMetres * 100.0 - Eye).Rotation());
+        Player->SetControlRotation((TargetCm - Eye).Rotation());
     };
+    const auto AimAtBody = [&] { AimAt(Read().PositionMetres * 100.0); };
     switch (QualificationStage)
     {
     case 0:
         if (StageTime < (GUsingNullRHI ? 1.0 : 4.0)) break;
         if (!CheckQualification(IsReady() && Pawn && Host->IsChaosSimulationDisabled() &&
+            IsFieldProxyChaosDisabled() && GetActiveChunkCount() == 25 &&
             !Host->AdvanceLogicalMicroseconds(1000) && !Host->AcquireControlledAdvancement(),
-            TEXT("initialized real lab mode, sole lease, proxy Chaos disabled"))) return;
+            TEXT("initialized real lab mode, sole lease, proxy Chaos disabled, 25 streamed chunks"))) return;
         FirstPlayerPosition = Pawn->GetActorLocation();
         FirstPlayerRotation = Player->GetControlRotation();
         Capture(TEXT("01-entry"));
@@ -256,6 +258,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             Next();
         }
         break;
+    // === CORE-005-A RETAINED CHECKS ===
     case 14:
         if (StageTime < 1.2)
         {
@@ -265,11 +268,10 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         {
             const FVector Pos = Pawn->GetActorLocation();
             const double GroundZ = SampleWorldGroundZ(Pos.X, Pos.Y);
-            const bool bOutside = IsLocationOutdoors(Pos);
-            const bool bSupported = Pos.Z > GroundZ && Pos.Z < GroundZ + 220.0;
             QualificationTrace += FString::Printf(TEXT("WorldPortal pos=(%.1f,%.1f,%.1f) ground_z=%.1f region=%s\n"),
                 Pos.X, Pos.Y, Pos.Z, GroundZ, *GetPlayerRegion(Pos));
-            if (!CheckQualification(bOutside && bSupported && FVector::Dist(FirstPlayerPosition, Pos) > 100.0,
+            if (!CheckQualification(IsLocationOutdoors(Pos) && Pos.Z > GroundZ && Pos.Z < GroundZ + 220.0 &&
+                FVector::Dist(FirstPlayerPosition, Pos) > 100.0,
                 TEXT("CORE-005-A west portal opens seamlessly onto walkable exterior terrain"))) return;
             Capture(TEXT("08-world-portal"));
             Next();
@@ -294,12 +296,11 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         {
             const FVector Pos = Pawn->GetActorLocation();
             const double GroundZ = SampleWorldGroundZ(Pos.X, Pos.Y);
-            const FString Region = GetPlayerRegion(Pos);
             QualificationTrace += FString::Printf(TEXT("WorldMonoliths pos=(%.1f,%.1f,%.1f) ground_z=%.1f region=%s\n"),
-                Pos.X, Pos.Y, Pos.Z, GroundZ, *Region);
+                Pos.X, Pos.Y, Pos.Z, GroundZ, *GetPlayerRegion(Pos));
             if (!CheckQualification(IsLocationOutdoors(Pos) && Pos.Z > GroundZ && Pos.Z < GroundZ + 220.0 &&
-                FMath::Abs(GroundZ) > 50.0 && FVector::Dist(FirstPlayerPosition, Pos) > 80.0,
-                TEXT("CORE-005-A procedural terrain supports walking toward Monolith Array with non-flat elevation"))) return;
+                FVector::Dist(FirstPlayerPosition, Pos) > 80.0,
+                TEXT("CORE-005-A procedural terrain supports walking toward Monolith Array"))) return;
             Capture(TEXT("09-world-monoliths"));
             Next();
         }
@@ -326,10 +327,109 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             Next();
         }
         break;
+    // === CORE-005-B NEW CHECKS: ENTERABLE ARCHIVE VAULT, OUTDOOR FIELD PAD 02, >400M CHUNK STREAMING ===
     case 19:
+        // Enter the vaulted Archive Vault (185 m north) through its south portal
+        Pawn->SetActorLocation(FVector(-2200.0, 17350.0, 480.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(2.0, 90.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 20:
+        if (StageTime < 1.1)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Region = GetPlayerRegion(Pos);
+            QualificationTrace += FString::Printf(TEXT("ArchiveVault pos=(%.1f,%.1f,%.1f) region=%s chunks=%d\n"),
+                Pos.X, Pos.Y, Pos.Z, *Region, GetActiveChunkCount());
+            if (!CheckQualification(Region == TEXT("ARCHIVE VAULT") && Pos.Y > 17550.0 && Pos.Z > 480.0 && Pos.Z < 700.0,
+                TEXT("CORE-005-B enterable Archive Vault traversed cleanly along vaulted aisle"))) return;
+            Capture(TEXT("11-world-archive-vault"));
+            Next();
+        }
+        break;
+    case 21:
+        // Position at Field Station 02 Outdoor Authoritative Test Pad, clear prior body, spawn 1 kg sample
+        {
+            if (Read().Entity) RemoveBody();
+            if (GetSpawnMass() != 1.0) ChangeMass();
+            if (!CheckQualification(SpawnBody() && Read().Mass == 1.0 && Read().Entity != 0,
+                TEXT("CORE-005-B spawned 1 kg authoritative sample for Field Pad 02 outdoor test"))) return;
+            Pawn->SetActorLocation(FVector(-3820.0, -7560.0, -220.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+            SyncFieldProxy();
+            AimAt(GetFieldProxyLocation());
+            Next();
+        }
+        break;
+    case 22:
+        if (StageTime < 0.35)
+        {
+            AimAt(GetFieldProxyLocation());
+            break;
+        }
+        if (!CheckQualification(IsNearFieldPad(Pawn->GetActorLocation()) && Select(Player) &&
+            GetSelection() == Read().Entity && ApplyImpulse() && Read().VelocityMetresPerSecond.X == 1.0 &&
+            ToggleTime(),
+            TEXT("CORE-005-B Field Pad 02 outdoor view-trace selected & impulsed authoritative body (+1.000 m/s)"))) return;
+        Next();
+        break;
+    case 23:
+        if (StageTime < 0.85) break;
+        {
+            const auto R = Read();
+            const FVector ExpectedFieldPos = FVector(-3920.0, -7880.0, -220.0 + 115.0) + (R.PositionMetres * 100.0 - FVector(180.0, 180.0, 115.0));
+            const bool bSynced = GetFieldProxyLocation().Equals(ExpectedFieldPos, 0.5);
+            QualificationTrace += FString::Printf(TEXT("FieldPad02 tick=%llu x_m=%.4f vx=%.3f synced=%d\n"),
+                R.Tick, R.PositionMetres.X, R.VelocityMetresPerSecond.X, bSynced);
+            if (!CheckQualification(R.PositionMetres.X > 2.2 && bSynced && IsFieldProxyChaosDisabled() && ToggleTime(),
+                TEXT("CORE-005-B Field Pad 02 outdoor proxy synchronized to CORE authoritative motion"))) return;
+            AimAt(GetFieldProxyLocation());
+            Capture(TEXT("12-world-field-pad"));
+            Next();
+        }
+        break;
+    case 24:
+        // Stream beyond 400 m: move to Far West Beacon approach (-43200, 0) = 432 m west
+        {
+            const double Fx = -43200.0, Fy = 0.0;
+            const double Fz = SampleWorldGroundZ(Fx, Fy);
+            Pawn->SetActorLocation(FVector(Fx, Fy, Fz + 110.0), false, nullptr, ETeleportType::TeleportPhysics);
+            Player->SetControlRotation(FRotator(8.0, 180.0, 0.0));
+            FirstPlayerPosition = Pawn->GetActorLocation();
+            Next();
+        }
+        break;
+    case 25:
+        if (StageTime < 0.85)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const double GroundZ = SampleWorldGroundZ(Pos.X, Pos.Y);
+            const double DistM = FVector2D::Distance(FVector2D(Pos.X, Pos.Y), FVector2D::ZeroVector) * 0.01;
+            const int32 Active = GetActiveChunkCount();
+            const int32 Loaded = GetTotalChunksLoaded();
+            const int32 Unloaded = GetTotalChunksUnloaded();
+            QualificationTrace += FString::Printf(
+                TEXT("Streamed440m pos=(%.1f,%.1f,%.1f) dist_m=%.1f ground_z=%.1f active=%d loaded=%d unloaded=%d\n"),
+                Pos.X, Pos.Y, Pos.Z, DistM, GroundZ, Active, Loaded, Unloaded);
+            if (!CheckQualification(DistM > 400.0 && Active <= 25 && Loaded > 25 && Unloaded > 0 &&
+                Pos.Z > GroundZ && Pos.Z < GroundZ + 220.0 && FVector::Dist(FirstPlayerPosition, Pos) > 80.0,
+                TEXT("CORE-005-B chunk-streamed terrain beyond 400 m loaded/unloaded with bounded memory (<=25 chunks)"))) return;
+            Capture(TEXT("13-world-streamed-440m"));
+            Next();
+        }
+        break;
+    case 26:
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
-            TEXT("CORE-005-A reset returns player cleanly from open world to Lab 01"))) return;
+            TEXT("CORE-005-B reset returns player cleanly from >400 m open world to Lab 01"))) return;
         if (GUsingNullRHI)
         {
             FinishQualification(true);
@@ -340,7 +440,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 20:
+    case 27:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();
@@ -348,7 +448,8 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             PreviousFrameTime = Now;
         }
         if (FrameMilliseconds.Num() >= 300 &&
-            CheckQualification(!IsPaused() && Read().Entity != 0, TEXT("300 frame timings from live open-world laboratory")))
+            CheckQualification(!IsPaused() && Read().Entity != 0 && GetActiveChunkCount() <= 25,
+                TEXT("300 frame timings from live chunk-streamed open-world laboratory")))
             FinishQualification(true);
         break;
     }

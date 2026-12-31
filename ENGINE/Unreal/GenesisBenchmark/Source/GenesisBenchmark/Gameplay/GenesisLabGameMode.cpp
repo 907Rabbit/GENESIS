@@ -14,6 +14,7 @@
 #include "Engine/SkyLight.h"
 #include "Engine/StaticMeshActor.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
 #include "HAL/FileManager.h"
@@ -119,6 +120,7 @@ void AGenesisLabGameMode::BeginPlay()
 
 void AGenesisLabGameMode::EndPlay(EEndPlayReason::Type Reason)
 {
+    GenesisOpenWorld::ResetStreamingState();
     if (IsValid(Host) && Lease)
     {
         const bool bReleased = Host->ReleaseControlledAdvancement(Lease);
@@ -157,7 +159,15 @@ void AGenesisLabGameMode::Tick(float DeltaSeconds)
             else PauseAtTravelLimit();
         }
     }
-    if (!EvidencePath.IsEmpty()) TickQualification(DeltaSeconds);
+    if (auto* Player = GetWorld()->GetFirstPlayerController())
+    {
+        if (APawn* Pawn = Player->GetPawn())
+        {
+            GenesisOpenWorld::UpdateTerrainStreaming(GetWorld(), Pawn->GetActorLocation());
+        }
+    }
+    SyncFieldProxy();
+        if (!EvidencePath.IsEmpty()) TickQualification(DeltaSeconds);
     GenesisLabPollDualShock3();
 }
 
@@ -183,7 +193,7 @@ bool AGenesisLabGameMode::Select(APlayerController* Player)
         FCollisionQueryParams Params(SCENE_QUERY_STAT(LabSelection), false, Player->GetPawn());
         FHitResult Hit;
         if (GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Look.Vector() * 1600.0, ECC_Visibility, Params) &&
-            Hit.GetComponent() == Host->SimulationProxy)
+            (Hit.GetComponent() == Host->SimulationProxy || (FieldProxy && Hit.GetComponent() == FieldProxy)))
             Selection = Read().Entity;
     }
     return Reply(Selection != 0, TEXT("Body selected. F applies the calibrated impulse."), TEXT("Aim at the sphere and try again."));
@@ -441,6 +451,7 @@ void AGenesisLabGameMode::BuildLaboratory()
     SunLight->SetLightColor(FLinearColor(1.f, 1.f, 1.f));
     SunLight->SetCastShadows(false);
     GenesisOpenWorld::BuildOpenWorld(GetWorld(), Cube, Concrete, Steel, Wood, Stone);
+    BuildFieldProxy();
     for (double X : {-220.0, 125.0, 475.0, 825.0, 1100.0})
     {
         auto* Fixture = GetWorld()->SpawnActor<APointLight>(FVector(X, -45, 324), FRotator::ZeroRotator);
@@ -475,3 +486,45 @@ double AGenesisLabGameMode::SampleWorldGroundZ(double X, double Y) const
 {
     return GenesisOpenWorld::SampleTerrainHeightCm(X, Y);
 }
+
+
+void AGenesisLabGameMode::BuildFieldProxy()
+{
+    auto* Sphere = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    if (!Sphere) return;
+    auto* Actor = GetWorld()->SpawnActor<AStaticMeshActor>(GenesisOpenWorld::GetFieldPadZeroLocationCm(), FRotator::ZeroRotator);
+    FieldProxy = Actor->GetStaticMeshComponent();
+    FieldProxy->SetMobility(EComponentMobility::Movable);
+    FieldProxy->SetStaticMesh(Sphere);
+    FieldProxy->SetWorldScale3D(FVector(0.32));
+    if (Steel) FieldProxy->SetMaterial(0, Steel);
+    FieldProxy->SetSimulatePhysics(false);
+    FieldProxy->SetEnableGravity(false);
+    FieldProxy->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+    FieldProxy->SetCollisionResponseToAllChannels(ECR_Ignore);
+    FieldProxy->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+    FieldProxy->SetVisibility(false);
+}
+
+void AGenesisLabGameMode::SyncFieldProxy()
+{
+    if (!FieldProxy) return;
+    const auto Reading = Read();
+    const bool bVisible = IsReady() && Reading.Entity != 0;
+    FieldProxy->SetVisibility(bVisible);
+    FieldProxy->SetCollisionEnabled(bVisible ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
+    if (bVisible)
+    {
+        const FVector LabOriginCm(180.0, 180.0, 115.0);
+        const FVector OffsetCm = Reading.PositionMetres * 100.0 - LabOriginCm;
+        FieldProxy->SetWorldLocation(GenesisOpenWorld::GetFieldPadZeroLocationCm() + OffsetCm);
+    }
+}
+
+int32 AGenesisLabGameMode::GetActiveChunkCount() const { return GenesisOpenWorld::GetActiveChunkCount(); }
+int32 AGenesisLabGameMode::GetTotalChunksLoaded() const { return GenesisOpenWorld::GetTotalChunksLoaded(); }
+int32 AGenesisLabGameMode::GetTotalChunksUnloaded() const { return GenesisOpenWorld::GetTotalChunksUnloaded(); }
+FIntPoint AGenesisLabGameMode::GetCurrentChunkCoord() const { return GenesisOpenWorld::GetCurrentChunkCoord(); }
+bool AGenesisLabGameMode::IsNearFieldPad(const FVector& Location) const { return GenesisOpenWorld::IsNearFieldPad(Location); }
+FVector AGenesisLabGameMode::GetFieldProxyLocation() const { return FieldProxy ? FieldProxy->GetComponentLocation() : FVector::ZeroVector; }
+bool AGenesisLabGameMode::IsFieldProxyChaosDisabled() const { return FieldProxy && !FieldProxy->IsSimulatingPhysics(); }

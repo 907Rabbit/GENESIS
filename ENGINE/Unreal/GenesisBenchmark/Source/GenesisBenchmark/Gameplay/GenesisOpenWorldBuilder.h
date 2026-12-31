@@ -8,19 +8,25 @@ class UMaterialInterface;
 
 namespace GenesisOpenWorld
 {
-    /** Deterministic graphite basin heightfield in Unreal centimetres (100 cm = 1 m). */
+    /** Deterministic graphite heightfield in Unreal centimetres (100 cm = 1 m), continuous beyond 400 m. */
     double SampleTerrainHeightCm(double X, double Y);
 
     /** Returns true when LocationCm lies outside the Laboratory 01 interior footprint. */
     bool IsOutdoors(const FVector& LocationCm);
 
-    /** Returns the named open-world region or laboratory containing LocationCm. */
+    /** Returns the named open-world region, enterable structure, or laboratory containing LocationCm. */
     FString GetRegionName(const FVector& LocationCm);
 
     /** Returns a compact nearest-landmark distance and cardinal bearing string. */
     FString GetNearestLandmarkText(const FVector& LocationCm);
 
-    /** Spawns chunked procedural terrain, vaulted portal exterior, fog, and connected landmarks. */
+    /** World-space origin of the Field Station 02 outdoor authoritative inertia rail zero line (cm). */
+    FVector GetFieldPadZeroLocationCm();
+
+    /** Returns true when LocationCm is within the Field Station 02 outdoor test pad zone. */
+    bool IsNearFieldPad(const FVector& LocationCm);
+
+    /** Spawns static landmarks, enterable structures, fog, and initializes bounded chunk streaming. */
     void BuildOpenWorld(
         UWorld* World,
         UStaticMesh* Cube,
@@ -28,4 +34,15 @@ namespace GenesisOpenWorld
         UMaterialInterface* Steel,
         UMaterialInterface* Wood,
         UMaterialInterface* Stone);
+
+    /** Updates bounded 5x5 (<=25 chunks) procedural terrain streaming around PlayerLocationCm. */
+    void UpdateTerrainStreaming(UWorld* World, const FVector& PlayerLocationCm);
+
+    /** Releases streaming state when a world ends. */
+    void ResetStreamingState();
+
+    int32 GetActiveChunkCount();
+    int32 GetTotalChunksLoaded();
+    int32 GetTotalChunksUnloaded();
+    FIntPoint GetCurrentChunkCoord();
 }
