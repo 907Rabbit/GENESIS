@@ -32,6 +32,7 @@ constexpr FLandmark Landmarks[] = {
     { TEXT("OBSERVATION RIDGE"),-2200.0,   7800.0,  1800.0 },
     { TEXT("FIELD STATION 02"), -3600.0,  -7200.0,  2200.0 },
     { TEXT("ARCHIVE VAULT"),    -2200.0,  18500.0,  2600.0 },
+    { TEXT("CONTAINMENT ROTUNDA 03"), -10400.0, 1200.0, 2200.0 },
     { TEXT("FAR WEST BEACON"), -44000.0,      0.0,  2600.0 },
 };
 
@@ -41,11 +42,17 @@ struct FStreamState
     TWeakObjectPtr<AActor> TerrainHost;
     TWeakObjectPtr<USceneComponent> TerrainRoot;
     TWeakObjectPtr<UMaterialInterface> Concrete;
+    TWeakObjectPtr<UStaticMesh> Cube;
+    TWeakObjectPtr<UMaterialInterface> Steel;
     TWeakObjectPtr<UMaterialInterface> Stone;
     TMap<FIntPoint, TWeakObjectPtr<UProceduralMeshComponent>> ActiveChunks;
+    TMap<FIntPoint, TArray<TWeakObjectPtr<AActor>>> ChunkProps;
+    TSet<int32> DiscoveredSites;
     FIntPoint LastCenterChunk = FIntPoint(INT32_MAX, INT32_MAX);
     int32 TotalLoaded = 0;
     int32 TotalUnloaded = 0;
+    int32 ActivePropsCount = 0;
+    int32 TotalPropsUnloaded = 0;
 };
 
 FStreamState GStream;
@@ -99,6 +106,21 @@ void SpawnBox(UWorld* World, UStaticMesh* Cube, const FVector& Centre, const FVe
     Mesh->SetSimulatePhysics(false);
     Mesh->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
     if (bSolid) Mesh->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+}
+
+AActor* SpawnBoxActor(UWorld* World, UStaticMesh* Cube, const FVector& Centre, const FVector& Size,
+    UMaterialInterface* Material, const FRotator& Rotation = FRotator::ZeroRotator)
+{
+    auto* Actor = World->SpawnActor<AStaticMeshActor>(Centre, Rotation);
+    auto* Mesh = Actor->GetStaticMeshComponent();
+    Mesh->SetMobility(EComponentMobility::Static);
+    Mesh->SetStaticMesh(Cube);
+    Mesh->SetWorldScale3D(Size / 100.0);
+    if (Material) Mesh->SetMaterial(0, Material);
+    Mesh->SetSimulatePhysics(false);
+    Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    Mesh->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+    return Actor;
 }
 
 void SpawnLabel(UWorld* World, const FVector& Centre, const FRotator& Rotation, const TCHAR* Text, float Size)
@@ -211,6 +233,37 @@ void BuildChunk(const FIntPoint& Coord)
 
     GStream.ActiveChunks.Add(Coord, Mesh);
     ++GStream.TotalLoaded;
+
+    // Deterministic procedural graphite architectural ruins/pylons for outer streamed chunks
+    if (bOuterChunk && GStream.World.IsValid() && GStream.Cube.IsValid())
+    {
+        const uint32 Hash = HashCombine(GetTypeHash(Coord.X * 73856093), GetTypeHash(Coord.Y * 19349663));
+        const double Px = OriginX + 1800.0 + double(Hash % 4400);
+        const double Py = OriginY + 1800.0 + double((Hash >> 12) % 4400);
+        bool bClear = true;
+        for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
+        {
+            if (FVector2D::Distance(FVector2D(Px, Py), FVector2D(Landmarks[i].X, Landmarks[i].Y)) < Landmarks[i].RadiusCm + 1200.0)
+            {
+                bClear = false;
+                break;
+            }
+        }
+        if (bClear)
+        {
+            const double Gz = SampleTerrainHeightCm(Px, Py);
+            const double H = 480.0 + double((Hash >> 4) % 920);
+            const double Yaw = double((Hash >> 8) % 180);
+            TArray<TWeakObjectPtr<AActor>> Props;
+            Props.Add(SpawnBoxActor(GStream.World.Get(), GStream.Cube.Get(), {Px, Py, Gz + H * 0.42}, {90, 180, H}, GStream.Stone.Get(), FRotator(0, Yaw, 0)));
+            if ((Hash & 1u) == 0u)
+            {
+                Props.Add(SpawnBoxActor(GStream.World.Get(), GStream.Cube.Get(), {Px + 140.0, Py, Gz + H * 0.72}, {380, 70, 56}, GStream.Steel.Get(), FRotator(0, Yaw, 0)));
+            }
+            GStream.ActivePropsCount += Props.Num();
+            GStream.ChunkProps.Add(Coord, MoveTemp(Props));
+        }
+    }
 }
 } // namespace
 
@@ -238,6 +291,12 @@ double SampleTerrainHeightCm(double X, double Y)
         const double Dy = FMath::Max(0.0, FMath::Abs(Y - 18500.0) - 1800.0);
         const double Blend = SmoothStep(150.0, 1300.0, FMath::Sqrt(Dx * Dx + Dy * Dy));
         Z = FMath::Lerp(480.0, Z, Blend);
+    }
+    // 3b. Level plateau for Containment Rotunda 03 (-10400, 1200)
+    {
+        const double Dist = FVector2D::Distance(FVector2D(X, Y), FVector2D(-10400.0, 1200.0));
+        const double Blend = SmoothStep(1200.0, 2600.0, Dist);
+        Z = FMath::Lerp(120.0, Z, Blend);
     }
     // 4. Level plinth around Far West Horizon Beacon (-44000, 0)
     {
@@ -315,6 +374,12 @@ FString GetNearestLandmarkText(const FVector& LocationCm)
 void ResetStreamingState()
 {
     GStream.ActiveChunks.Empty();
+    GStream.ChunkProps.Empty();
+    GStream.DiscoveredSites.Empty();
+    GStream.ActivePropsCount = 0;
+    GStream.TotalPropsUnloaded = 0;
+    GStream.Cube.Reset();
+    GStream.Steel.Reset();
     GStream.World.Reset();
     GStream.TerrainHost.Reset();
     GStream.TerrainRoot.Reset();
@@ -357,6 +422,16 @@ void UpdateTerrainStreaming(UWorld* World, const FVector& PlayerLocationCm)
             GStream.ActiveChunks.Remove(Coord);
             ++GStream.TotalUnloaded;
         }
+        if (auto* Props = GStream.ChunkProps.Find(Coord))
+        {
+            for (auto& WeakProp : *Props)
+            {
+                if (WeakProp.IsValid()) WeakProp->Destroy();
+                ++GStream.TotalPropsUnloaded;
+                GStream.ActivePropsCount = FMath::Max(0, GStream.ActivePropsCount - 1);
+            }
+            GStream.ChunkProps.Remove(Coord);
+        }
     }
 
     // 2. Load missing chunks inside bounded 5x5 window
@@ -373,6 +448,30 @@ int32 GetActiveChunkCount() { return GStream.ActiveChunks.Num(); }
 int32 GetTotalChunksLoaded() { return GStream.TotalLoaded; }
 int32 GetTotalChunksUnloaded() { return GStream.TotalUnloaded; }
 FIntPoint GetCurrentChunkCoord() { return GStream.LastCenterChunk; }
+
+void UpdateDiscovery(const FVector& LocationCm, FString& OutNewlyDiscovered)
+{
+    OutNewlyDiscovered.Reset();
+    for (int32 Index = 0; Index < UE_ARRAY_COUNT(Landmarks); ++Index)
+    {
+        if (GStream.DiscoveredSites.Contains(Index)) continue;
+        const double Dist = FVector2D::Distance(
+            FVector2D(LocationCm.X, LocationCm.Y),
+            FVector2D(Landmarks[Index].X, Landmarks[Index].Y));
+        if (Dist <= Landmarks[Index].RadiusCm)
+        {
+            GStream.DiscoveredSites.Add(Index);
+            OutNewlyDiscovered = FString::Printf(TEXT("Site surveyed: %s (%d/%d)"),
+                Landmarks[Index].Name, GStream.DiscoveredSites.Num(), UE_ARRAY_COUNT(Landmarks));
+            return;
+        }
+    }
+}
+
+int32 GetDiscoveredSiteCount() { return GStream.DiscoveredSites.Num(); }
+int32 GetTotalSiteCount() { return UE_ARRAY_COUNT(Landmarks); }
+int32 GetActiveProceduralProps() { return GStream.ActivePropsCount; }
+int32 GetTotalProceduralPropsUnloaded() { return GStream.TotalPropsUnloaded; }
 
 void BuildOpenWorld(
     UWorld* World,
@@ -394,7 +493,9 @@ void BuildOpenWorld(
     GStream.World = World;
     GStream.TerrainHost = TerrainHost;
     GStream.TerrainRoot = Root;
+    GStream.Cube = Cube;
     GStream.Concrete = Concrete;
+    GStream.Steel = Steel;
     GStream.Stone = Stone;
     UpdateTerrainStreaming(World, FVector(-335.0, -180.0, 94.0));
 
@@ -602,6 +703,73 @@ void BuildOpenWorld(
         for (double Ly : {Cy - 900.0, Cy, Cy + 900.0})
             SpawnLamp(World, {Cx, Ly, BaseZ + 680.0}, 1100.f, 2.4f);
         SpawnLabel(World, {Cx, Cy - 1540.0, BaseZ + 760.0}, {0, -90, 0}, TEXT("ARCHIVE VAULT  /  SECTOR NORTH"), 28.f);
+    }
+
+    // 7b. Landmark 4b: MEGASTRUCTURE CATWALK & CONTAINMENT ROTUNDA 03 (-10400, 1200) — Reference Images 1 & 2
+    {
+        // Elevated graphite megastructure catwalk bridge from West Monolith Array (-5300, 1200) to Rotunda entry (-9400, 1200)
+        const double CatY = 1200.0;
+        const double CatZ = 155.0;
+        SpawnBox(World, Cube, {-7350, CatY, CatZ}, {4200, 320, 26}, Concrete);
+        // Side railings & dramatic overhead megastructure conduit ribs every 5 m
+        SpawnBox(World, Cube, {-7350, CatY - 155, CatZ + 62}, {4200, 18, 96}, Steel);
+        SpawnBox(World, Cube, {-7350, CatY + 155, CatZ + 62}, {4200, 18, 96}, Steel);
+        for (int32 Rib = 0; Rib <= 8; ++Rib)
+        {
+            const double Rx = -5400.0 - Rib * 480.0;
+            const double Gz = SampleTerrainHeightCm(Rx, CatY);
+            SpawnBox(World, Cube, {Rx, CatY - 150, (CatZ + Gz) * 0.5}, {36, 36, FMath::Max(200.0, CatZ - Gz + 180.0)}, Steel);
+            SpawnBox(World, Cube, {Rx, CatY + 150, (CatZ + Gz) * 0.5}, {36, 36, FMath::Max(200.0, CatZ - Gz + 180.0)}, Steel);
+            SpawnBox(World, Cube, {Rx, CatY - 165, CatZ + 220}, {32, 32, 420}, Steel);
+            SpawnBox(World, Cube, {Rx, CatY + 165, CatZ + 220}, {32, 32, 420}, Steel);
+            SpawnBox(World, Cube, {Rx, CatY,       CatZ + 425}, {32, 360, 32}, Steel);
+        }
+        // Approach ramp from Monolith Array onto the east end of the catwalk
+        SpawnBox(World, Cube, {-5150, CatY, CatZ - 60}, {460, 300, 26}, Concrete, true, FRotator(-14.0, 0, 0));
+
+        // Enterable Containment Rotunda 03 (-10400, 1200, BaseZ = 120)
+        const double Cx = -10400.0, Cy = 1200.0, BaseZ = 120.0;
+        SpawnBox(World, Cube, {Cx, Cy, BaseZ - 16}, {2000, 2000, 32}, Concrete);
+        // Octagonal perimeter rotunda walls (leave east portal at angle 0 open for catwalk entry)
+        for (int32 Seg = 0; Seg < 8; ++Seg)
+        {
+            const double Ang = (Seg * 2.0 * PI) / 8.0;
+            const double Wx = Cx + 940.0 * FMath::Cos(Ang);
+            const double Wy = Cy + 940.0 * FMath::Sin(Ang);
+            const double Yaw = FMath::RadiansToDegrees(Ang) + 90.0;
+            if (Seg == 0)
+            {
+                // Portal header over east entrance
+                SpawnBox(World, Cube, {Wx, Wy, BaseZ + 660}, {760, 48, 360}, Concrete, true, FRotator(0, Yaw, 0));
+                continue;
+            }
+            SpawnBox(World, Cube, {Wx, Wy, BaseZ + 420}, {780, 48, 840}, Concrete, true, FRotator(0, Yaw, 0));
+            SpawnBox(World, Cube, {Wx, Wy, BaseZ + 420}, {60, 76, 840}, Steel, true, FRotator(0, Yaw, 0));
+        }
+        // Rotunda roof ring with central skylight opening
+        SpawnBox(World, Cube, {Cx, Cy, BaseZ + 860}, {2020, 2020, 36}, Concrete);
+        // Towering central multi-ring cylindrical containment core (Reference Image 2)
+        SpawnBox(World, Cube, {Cx, Cy, BaseZ + 420}, {220, 220, 840}, Steel);
+        for (int32 Ring = 0; Ring < 5; ++Ring)
+        {
+            const double Rz = BaseZ + 110.0 + Ring * 155.0;
+            const double Sz = (Ring == 0 || Ring == 4) ? 540.0 : 440.0;
+            SpawnBox(World, Cube, {Cx, Cy, Rz}, {Sz, Sz, 42}, Stone, true, FRotator(0, Ring * 22.5, 0));
+        }
+        // 4 Radial drafting/console workstations around the containment core
+        for (int32 D = 1; D <= 3; ++D)
+        {
+            const double Ang = (D * 2.0 * PI) / 4.0;
+            const double Dx = Cx + 560.0 * FMath::Cos(Ang);
+            const double Dy = Cy + 560.0 * FMath::Sin(Ang);
+            SpawnBox(World, Cube, {Dx, Dy, BaseZ + 78}, {220, 95, 16}, Wood, true, FRotator(0, FMath::RadiansToDegrees(Ang) + 90.0, 0));
+        }
+        for (int32 L = 0; L < 4; ++L)
+        {
+            const double Ang = (L * 2.0 * PI) / 4.0 + 0.4;
+            SpawnLamp(World, {Cx + 520.0 * FMath::Cos(Ang), Cy + 520.0 * FMath::Sin(Ang), BaseZ + 650.0}, 1100.f, 2.3f);
+        }
+        SpawnLabel(World, {Cx + 900.0, Cy, BaseZ + 460.0}, {0, 0, 0}, TEXT("CONTAINMENT ROTUNDA 03"), 24.f);
     }
 
     // 8. Landmark 5: FAR WEST HORIZON BEACON (-44000, 0) — 440 m west on chunk-streamed terrain

@@ -1,0 +1,173 @@
+{
+  "pass": true,
+  "images": [
+    {
+      "file": "01-entry.png",
+      "sha256": "D5CB017D8DFA52ACBB26065D92FF0690C9B0209A679B6F4A74904057B4E2D087",
+      "width": 1280,
+      "height": 720,
+      "grayscale_violations": 0,
+      "distinct_gray_levels": 253,
+      "minimum": 0,
+      "maximum": 252,
+      "mean": 142.35423828125,
+      "pass": true
+    },
+    {
+      "file": "02-exploration.png",
+      "sha256": "86B4F88CDC7F841C023CDB8E9AB19CE643B296E28A2D71F2FBFB1662FFC44915",
+      "width": 1280,
+      "height": 720,
+      "grayscale_violations": 0,
+      "distinct_gray_levels": 253,
+      "minimum": 0,
+      "maximum": 252,
+      "mean": 139.1588943142361,
+      "pass": true
+    },
+    {
+      "file": "03-selection.png",
+      "sha256": "1C4F2252A5BD499E582A0F92073A96992B289689E3AA318365B8FEB1B14FFF1D",
+      "width": 1280,
+      "height": 720,
+      "grayscale_violations": 0,
+      "distinct_gray_levels": 253,
+      "minimum": 0,
+      "maximum": 252,
+      "mean": 135.07475043402778,
+      "pass": true
+    },
+    {
+      "file": "04-motion.png",
+      "sha256": "3AE54155A57720D3EBA75066CD1D7AC51F6B9C8EE71BC4974072811D2A1C3B01",
+      "width": 1280,
+      "height": 720,
+      "grayscale_violations": 0,
+      "distinct_gray_levels": 253,
+      "minimum": 0,
+      "maximum": 252,
+      "mean": 142.72991536458332,
+      "pass": true
+    },
+    {
+      "file": "05-paused.png",
+      "sha256": "BDF1DCBA7D2DC0F91F23549B88D542B0B99B5756F2904D9D4C108039A5F47F47",
+      "width": 1280,
+      "height": 720,
+      "grayscale_violations": 0,
+      "distinct_gray_levels": 253,
+      "minimum": 0,
+      "maximum": 252,
+      "mean": 142.75285481770834,
+      "pass": true
+    },
+    {
+      "file": "06-measurements.png",
+      "sha256": "F82603806117F516D7A654E1E4B32D7DB938F800559EBDF4C0CB7252E446B278",
+      "width": 1280,
+      "height": 720,
+      "grayscale_violations": 0,
+      "distinct_gray_levels": 253,
+      "minimum": 0,
+      "maximum": 252,
+      "mean": 143.20672634548612,
+      "pass": true
+    },
+    {
+      "file": "07-menu.png",
+      "sha256": "DDB7183336BEFACB26A0243879B1E9BE581CC11E3EF8D933CA03F7966F7081E9",
+      "width": 1280,
+      "height": 720,
+      "grayscale_violations": 0,
+      "distinct_gray_levels": 229,
+      "minimum": 18,
+      "maximum": 249,
+      "mean": 57.78336480034722,
+      "pass": true
+    },
+    {
+      "file": "08-world-portal.png",
+      "sha256": "FFC6B74D7CE006DF8B5822AC92180FF2CF2129F396F3793871677A8DB524D59F",
+      "width": 1280,
+      "height": 720,
+      "grayscale_violations": 0,
+      "distinct_gray_levels": 252,
+      "minimum": 0,
+      "maximum": 251,
+      "mean": 132.37338650173612,
+      "pass": true
+    },
+    {
+      "file": "09-world-monoliths.png",
+      "sha256": "4F8817819C9606DFD56534637E57A7EB014CCEA21E9C63B5855CD860282BC4D6",
+      "width": 1280,
+      "height": 720,
+      "grayscale_violations": 0,
+      "distinct_gray_levels": 251,
+      "minimum": 1,
+      "maximum": 251,
+      "mean": 98.68370008680556,
+      "pass": true
+    },
+    {
+      "file": "10-world-ridge.png",
+      "sha256": "0EFE42EF5AC0AF4F6B56A990AD5E3075DD3610A752E9C9D82E48FBA997E5F98F",
+      "width": 1280,
+      "height": 720,
+      "grayscale_violations": 0,
+      "distinct_gray_levels": 252,
+      "minimum": 0,
+      "maximum": 251,
+      "mean": 145.70543294270834,
+      "pass": true
+    },
+    {
+      "file": "11-world-archive-vault.png",
+      "sha256": "EE3C12576276D83EAD30489DAC2CD9E15B40109F13E9860B0CF57414B275340F",
+      "width": 1280,
+      "height": 720,
+      "grayscale_violations": 0,
+      "distinct_gray_levels": 252,
+      "minimum": 0,
+      "maximum": 251,
+      "mean": 115.67344075520833,
+      "pass": true
+    },
+    {
+      "file": "12-world-field-pad.png",
+      "sha256": "75D56BE4DC0772CE69575408C1345F6C262D5E6D17613A14FD9BE26BC1892A0A",
+      "width": 1280,
+      "height": 720,
+      "grayscale_violations": 0,
+      "distinct_gray_levels": 252,
+      "minimum": 0,
+      "maximum": 251,
+      "mean": 121.71675347222222,
+      "pass": true
+    },
+    {
+      "file": "13-world-streamed-440m.png",
+      "sha256": "461ABCA48D0AC4A0F17F2726D4552633DD17FB71CBAEE460F61AD8F67E832067",
+      "width": 1280,
+      "height": 720,
+      "grayscale_violations": 0,
+      "distinct_gray_levels": 232,
+      "minimum": 21,
+      "maximum": 252,
+      "mean": 100.10030815972222,
+      "pass": true
+    },
+    {
+      "file": "14-world-rotunda-03.png",
+      "sha256": "F359ADD26C1D2CB46C9BA4B96C736FDBC75F25E43D8AA1B99F41F941D7462260",
+      "width": 1280,
+      "height": 720,
+      "grayscale_violations": 0,
+      "distinct_gray_levels": 252,
+      "minimum": 0,
+      "maximum": 251,
+      "mean": 146.05364908854168,
+      "pass": true
+    }
+  ]
+}

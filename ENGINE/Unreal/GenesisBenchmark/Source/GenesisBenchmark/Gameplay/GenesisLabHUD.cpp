@@ -74,8 +74,9 @@ void AGenesisLabHUD::DrawHUD()
         CompX + 12 * S, T + 9 * S, .92f, .94f, Regular);
     Text(FString::Printf(TEXT("NEAREST   %s"), *Nearest),
         CompX + 12 * S, T + 30 * S, .89f, .76f, Regular);
-    Text(FString::Printf(TEXT("STREAM   CHUNK (%d,%d)   ACTIVE %d/25   LOAD %d   UNLOAD %d"),
-        Chunk.X, Chunk.Y, Mode->GetActiveChunkCount(), Mode->GetTotalChunksLoaded(), Mode->GetTotalChunksUnloaded()),
+    Text(FString::Printf(TEXT("SITES %d/%d  |  CHUNK (%d,%d) %d/25  |  PROPS %d"),
+        Mode->GetDiscoveredSiteCount(), Mode->GetTotalSiteCount(), Chunk.X, Chunk.Y,
+        Mode->GetActiveChunkCount(), Mode->GetActiveProceduralProps()),
         CompX + 12 * S, T + 50 * S, .84f, .64f, Regular);
 
     const float Bottom = H - 86 * S;

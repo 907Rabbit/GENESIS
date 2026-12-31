@@ -422,11 +422,40 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             if (!CheckQualification(DistM > 400.0 && Active <= 25 && Loaded > 25 && Unloaded > 0 &&
                 Pos.Z > GroundZ && Pos.Z < GroundZ + 220.0 && FVector::Dist(FirstPlayerPosition, Pos) > 80.0,
                 TEXT("CORE-005-B chunk-streamed terrain beyond 400 m loaded/unloaded with bounded memory (<=25 chunks)"))) return;
+            QualificationTrace += FString::Printf(TEXT("ProceduralProps active=%d unloaded=%d sites=%d/%d\n"),
+                GetActiveProceduralProps(), GetTotalProceduralPropsUnloaded(), GetDiscoveredSiteCount(), GetTotalSiteCount());
+            if (!CheckQualification(GetActiveProceduralProps() > 0 && GetTotalProceduralPropsUnloaded() > 0,
+                TEXT("CORE-005-C procedural chunk props spawned & unloaded deterministically"))) return;
             Capture(TEXT("13-world-streamed-440m"));
             Next();
         }
         break;
     case 26:
+        // Enter Containment Rotunda 03 (-10400, 1200) via the Megastructure Catwalk east entrance
+        Pawn->SetActorLocation(FVector(-9450.0, 1200.0, 155.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(3.0, 180.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 27:
+        if (StageTime < 1.1)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Region = GetPlayerRegion(Pos);
+            QualificationTrace += FString::Printf(TEXT("Rotunda03 pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d\n"),
+                Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount());
+            if (!CheckQualification(Region == TEXT("CONTAINMENT ROTUNDA 03") && Pos.X < -9600.0 &&
+                GetDiscoveredSiteCount() >= 5,
+                TEXT("CORE-005-C enterable Containment Rotunda 03 & site discovery verified"))) return;
+            Capture(TEXT("14-world-rotunda-03"));
+            Next();
+        }
+        break;
+    case 28:
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
             TEXT("CORE-005-B reset returns player cleanly from >400 m open world to Lab 01"))) return;
@@ -440,7 +469,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 27:
+    case 29:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

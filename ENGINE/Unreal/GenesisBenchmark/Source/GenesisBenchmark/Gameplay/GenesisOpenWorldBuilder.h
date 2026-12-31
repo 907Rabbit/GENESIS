@@ -45,4 +45,9 @@ namespace GenesisOpenWorld
     int32 GetTotalChunksLoaded();
     int32 GetTotalChunksUnloaded();
     FIntPoint GetCurrentChunkCoord();
+    void UpdateDiscovery(const FVector& LocationCm, FString& OutNewlyDiscovered);
+    int32 GetDiscoveredSiteCount();
+    int32 GetTotalSiteCount();
+    int32 GetActiveProceduralProps();
+    int32 GetTotalProceduralPropsUnloaded();
 }

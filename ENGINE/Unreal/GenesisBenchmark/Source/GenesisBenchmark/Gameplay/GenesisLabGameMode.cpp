@@ -164,6 +164,9 @@ void AGenesisLabGameMode::Tick(float DeltaSeconds)
         if (APawn* Pawn = Player->GetPawn())
         {
             GenesisOpenWorld::UpdateTerrainStreaming(GetWorld(), Pawn->GetActorLocation());
+            FString SurveyNote;
+            GenesisOpenWorld::UpdateDiscovery(Pawn->GetActorLocation(), SurveyNote);
+            if (!SurveyNote.IsEmpty()) Message = SurveyNote;
         }
     }
     SyncFieldProxy();
@@ -528,3 +531,8 @@ FIntPoint AGenesisLabGameMode::GetCurrentChunkCoord() const { return GenesisOpen
 bool AGenesisLabGameMode::IsNearFieldPad(const FVector& Location) const { return GenesisOpenWorld::IsNearFieldPad(Location); }
 FVector AGenesisLabGameMode::GetFieldProxyLocation() const { return FieldProxy ? FieldProxy->GetComponentLocation() : FVector::ZeroVector; }
 bool AGenesisLabGameMode::IsFieldProxyChaosDisabled() const { return FieldProxy && !FieldProxy->IsSimulatingPhysics(); }
+
+int32 AGenesisLabGameMode::GetDiscoveredSiteCount() const { return GenesisOpenWorld::GetDiscoveredSiteCount(); }
+int32 AGenesisLabGameMode::GetTotalSiteCount() const { return GenesisOpenWorld::GetTotalSiteCount(); }
+int32 AGenesisLabGameMode::GetActiveProceduralProps() const { return GenesisOpenWorld::GetActiveProceduralProps(); }
+int32 AGenesisLabGameMode::GetTotalProceduralPropsUnloaded() const { return GenesisOpenWorld::GetTotalProceduralPropsUnloaded(); }

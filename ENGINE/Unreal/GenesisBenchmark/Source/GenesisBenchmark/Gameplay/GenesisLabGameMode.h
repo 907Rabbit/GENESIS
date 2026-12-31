@@ -55,6 +55,10 @@ public:
     bool IsNearFieldPad(const FVector& Location) const;
     FVector GetFieldProxyLocation() const;
     bool IsFieldProxyChaosDisabled() const;
+    int32 GetDiscoveredSiteCount() const;
+    int32 GetTotalSiteCount() const;
+    int32 GetActiveProceduralProps() const;
+    int32 GetTotalProceduralPropsUnloaded() const;
     static FTransform StartView();
 
 private:
