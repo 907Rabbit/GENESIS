@@ -624,6 +624,11 @@ void AGenesisLabGameMode::SetGraphicsPreset(bool bQuality)
         SetCVarInt(TEXT("r.AntiAliasingMethod"), 4);
         SetCVarInt(TEXT("r.MotionBlurQuality"), 0);
         SetCVarInt(TEXT("r.BloomQuality"), 0);
+        SetCVarInt(TEXT("r.AmbientOcclusionLevels"), 2);
+        SetCVarInt(TEXT("r.Shadow.MaxCSMResolution"), 2048);
+        SetCVarInt(TEXT("r.Shadow.CSM.MaxCascades"), 4);
+        SetCVarInt(TEXT("r.Shadow.MaxResolution"), 2048);
+        SetCVarInt(TEXT("r.PostProcessAAQuality"), 4);
         Message = TEXT("Graphics Preset: QUALITY (Lumen GI + VSM + TSR)");
     }
     else
@@ -634,6 +639,25 @@ void AGenesisLabGameMode::SetGraphicsPreset(bool bQuality)
         SetCVarInt(TEXT("r.AntiAliasingMethod"), 1);
         SetCVarInt(TEXT("r.MotionBlurQuality"), 0);
         SetCVarInt(TEXT("r.BloomQuality"), 0);
+        SetCVarInt(TEXT("r.AmbientOcclusionLevels"), 0);
+        SetCVarInt(TEXT("r.DefaultFeature.AmbientOcclusion"), 0);
+        SetCVarInt(TEXT("r.DistanceFieldAO"), 0);
+        SetCVarInt(TEXT("r.SSR.Quality"), 0);
+        SetCVarInt(TEXT("r.Shadow.MaxCSMResolution"), 512);
+        SetCVarInt(TEXT("r.Shadow.CSM.MaxCascades"), 1);
+        SetCVarInt(TEXT("r.Shadow.MaxResolution"), 512);
+        SetCVarInt(TEXT("r.ContactShadows"), 0);
+        SetCVarInt(TEXT("r.VolumetricFog"), 0);
+        SetCVarInt(TEXT("r.VolumetricCloud"), 0);
+        SetCVarInt(TEXT("r.SkyAtmosphere.FastSkyLUT"), 1);
+        SetCVarInt(TEXT("r.SkyAtmosphere.SampleCountMax"), 8);
+        SetCVarInt(TEXT("r.DepthOfFieldQuality"), 0);
+        SetCVarInt(TEXT("r.LensFlareQuality"), 0);
+        SetCVarInt(TEXT("r.LightShaftQuality"), 0);
+        SetCVarInt(TEXT("r.SceneColorFringeQuality"), 0);
+        SetCVarInt(TEXT("r.EyeAdaptationQuality"), 0);
+        SetCVarInt(TEXT("r.TranslucencyLightingVolumeDim"), 16);
+        SetCVarInt(TEXT("r.PostProcessAAQuality"), 2);
         Message = TEXT("Graphics Preset: PERFORMANCE (FXAA, High FPS)");
     }
 }

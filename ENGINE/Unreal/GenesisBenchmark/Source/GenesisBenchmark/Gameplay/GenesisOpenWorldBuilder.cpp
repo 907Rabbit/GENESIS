@@ -164,7 +164,7 @@ UHierarchicalInstancedStaticMeshComponent* GetOrCreateStaticBatch(UWorld* World,
     ISM->SetStaticMesh(Cube);
     if (Material) ISM->SetMaterial(0, Material);
     ISM->SetCastShadow(false);
-    ISM->SetCullDistances(0, 48000);
+    ISM->SetCullDistances(0, 32000);
     ISM->bAffectDistanceFieldLighting = false;
     ISM->bAffectDynamicIndirectLighting = false;
     ISM->SetSimulatePhysics(false);
@@ -192,7 +192,7 @@ void RebuildChunkPropBatches()
         ISM->SetStaticMesh(GStream.Cube.Get());
         if (Mat) ISM->SetMaterial(0, Mat);
         ISM->SetCastShadow(false);
-    ISM->SetCullDistances(0, 48000);
+    ISM->SetCullDistances(0, 32000);
     ISM->bAffectDistanceFieldLighting = false;
     ISM->bAffectDynamicIndirectLighting = false;
         ISM->SetSimulatePhysics(false);
@@ -237,6 +237,8 @@ void SpawnBox(UWorld* World, UStaticMesh* Cube, const FVector& Centre, const FVe
     Mesh->SetWorldScale3D(Size / 100.0);
     if (Material) Mesh->SetMaterial(0, Material);
     Mesh->SetCastShadow(false);
+    Mesh->bCastContactShadow = false;
+    Mesh->SetCachedMaxDrawDistance(32000.f);
     Mesh->bAffectDistanceFieldLighting = false;
     Mesh->bAffectDynamicIndirectLighting = false;
     Mesh->SetSimulatePhysics(false);
@@ -255,7 +257,7 @@ void SpawnLabel(UWorld* World, const FVector& Centre, const FRotator& Rotation, 
     Label->SetTextRenderColor(FColor(232, 232, 232));
     Label->SetHorizontalAlignment(EHTA_Center);
     Label->SetVerticalAlignment(EVRTA_TextCenter);
-    Label->SetCachedMaxDrawDistance(12000.f);
+    Label->SetCachedMaxDrawDistance(7500.f);
 }
 
 void SpawnLamp(UWorld* World, const FVector& Position, float Radius, float Intensity)
@@ -270,7 +272,7 @@ void SpawnLamp(UWorld* World, const FVector& Position, float Radius, float Inten
     Lamp->SetLightFalloffExponent(2.0f);
     Lamp->SetIntensity(Intensity);
     Lamp->SetCastShadows(false);
-    Lamp->MaxDrawDistance = 14000.f;
+    Lamp->MaxDrawDistance = 9000.f;
     Lamp->MaxDistanceFadeRange = 2000.f;
 }
 
@@ -302,6 +304,8 @@ void BuildChunk(const FIntPoint& Coord)
     Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
     Mesh->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
     Mesh->SetCastShadow(false);
+    Mesh->bCastContactShadow = false;
+    Mesh->SetCachedMaxDrawDistance(32000.f);
     Mesh->bAffectDistanceFieldLighting = false;
     Mesh->bAffectDynamicIndirectLighting = false;
     Mesh->RegisterComponent();
@@ -1273,6 +1277,7 @@ void BuildOpenWorld(
             Dust->SetStaticMesh(Cube);
             if (Concrete) Dust->SetMaterial(0, Concrete);
             Dust->SetCastShadow(false);
+        Dust->SetCullDistances(0, 6000);
             Dust->bAffectDistanceFieldLighting = false;
             Dust->bAffectDynamicIndirectLighting = false;
             Dust->SetSimulatePhysics(false);

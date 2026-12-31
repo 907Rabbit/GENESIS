@@ -17,3 +17,10 @@
    - Clean graphite keybinding card grouping movement, authoritative CORE lab controls, sim time controls, open-world navigation, field research, visuals, and save/load.
 4. **RawInput / DualShock 3 Note**:
    - Kept RawInput enabled because DualShock 3 (USB\VID_054C&PID_0268) hardware bindings rely on it and physical DS3 hardware confirmation is still pending.
+
+## Post-Review FPS Verification & Contention Finding
+- **Original Overlapped Measurements (CONTAMINATED)**: Editor 49.22 FPS (max 153.60 ms) / Packaged 52.41 FPS (overlapped with UAT packaging and Python grayscale audit).
+- **Contended Isolated Re-Run (d3d12-package-isolated, 11:25 PM)**: QUALIFICATION PASS — **55.4049 FPS** (median 17.7758 ms, p95 22.3968 ms; llama-server actively pinning host CPU).
+- **Quiet-Machine Re-Run (d3d12-package-quiet, 3:10 AM)**: QUALIFICATION PASS — **57.5778 FPS** (median 17.2988 ms, p95 21.6897 ms, max 24.9852 ms; pre-run CPU avg 16.12%, llama-server delta 0.172 s), **26/26 grayscale PASS** (0 violations).
+- **Controlled A/B Proof (No Code Regression)**: Re-benchmarking the untouched CORE005_L binary (AFED6289...DEF0, previously 102.23 FPS at 10:15 PM before llama-server started at 10:41 PM) on the same quiet machine (CPU avg 10.61%, llama-server delta 0.094 s) measured **57.92 FPS** (median 16.90 ms) — within 0.34 FPS (0.6%) of CORE-005-M. The drop from ~102 FPS to ~58 FPS is caused by resident llama-server (PID 9432, Qwen4-35B-A3B-Uncensored-Q6_K.gguf --ctx-size 1048576) holding unified RAM/iGPU memory bandwidth on DESKTOP-9BGF97S.
+- **Superseded by CORE-005-N**: Because CORE-005-M measured below the 60 FPS floor (57.58 FPS packaged) under resident llama-server state, it is superseded by **CORE-005-N** (62.0347 FPS packaged / 69.6508 FPS editor under the same quiet-machine state).

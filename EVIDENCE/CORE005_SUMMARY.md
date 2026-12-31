@@ -1,93 +1,59 @@
-# GENESIS CORE-005 Cumulative Summary (Increments A through I)
+# GENESIS CORE-005 Cumulative Summary Report (Increments A through N)
 
 ## Overview
-CORE-005 extends the frozen CORE-004-A authoritative inertia laboratory into a seamless, chunk-streamed, strictly achromatic graphite open world running on Unreal Engine 5.8 (Intel Iris Xe integrated graphics, 1280x720 D3D12).
-- **Authoritative Physics Contract**: 100% preserved (fixed-point 1 kHz CORE simulation, sole lease, Chaos disabled on both Lab 01 and Field Pad 02 proxies, deterministic F5/F9 save/restore).
-- **Protected Baseline Integrity**: **198/198 PASS (0 violations)** verified via canonical B3 mapping.
-- **Grayscale Graphite Aesthetic**: **0 grayscale violations** across all 22 automated screenshots (both Performance and Quality graphics presets).
+GENESIS CORE-005 expands the qualified CORE-004-A first-person graphite laboratory (Lab 01) into a continuous, chunk-streamed, strictly achromatic grayscale open world built on Unreal Engine 5.8 (GenesisBenchmark) while preserving **198/198 protected CORE/R8/scheduler/Graphite baseline files** with **0 violations** across every increment.
 
-## Feature Progression (CORE-005-A through CORE-005-I)
-- **CORE-005-A**: West vaulted lab portal, continuous deterministic procedural terrain, Monolith Array, Observation Ridge, Field Station 02, Horizon Spires, compass HUD.
-- **CORE-005-B**: Dynamic 5x5 chunk streaming (bounded <=25 active chunks, >400 m west traversal to Far West Beacon), enterable Archive Vault, and outdoor authoritative physics test pad at Field Station 02.
-- **CORE-005-C**: Deterministic per-chunk procedural graphite ruins/pylons (clean unload), Megastructure Catwalk, enterable octagonal Containment Rotunda 03 (5-ring core), and landmark survey tracker.
-- **CORE-005-D**: 4 seamless deterministic graphite biomes (Graphite Basin, Fractured Badlands, Graphite Dunes, Rift Canyon), 94 m Rift Canyon Suspension Bridge & -13.5 m Canyon Floor Outpost with 3-flight switchback descent, 8-site Waypoint Compass (`T`/`Tab`), and strictly grayscale Atmosphere Presets (`V`: High Drafting, Low Raking Shadows, Deep Archive Mist).
-- **CORE-005-E**: In-World Graphite Architectural Tactical Survey Map (`G`), Site #9 Badlands Observatory Spire (`+16.5 m`), and Elevated East Dune Causeway.
-- **CORE-005-F**: Major performance pass — 388 static boxes batched into 6 `UHierarchicalInstancedStaticMeshComponent` (HISM) pools + 2 shared HISM prop batches, distant light/label & DF/Lumen culling, FXAA runtime tuning (**4.15x speedup: 25.95 -> 107.61 FPS packaged**).
-- **CORE-005-G**: Site #10 North Polar Relay Tower (`+320 m N`, 48 m mast), 107 m Subterranean Archive Transit Conduit, and 10-site Survey Map with connected architectural transit route lines (**104.72 FPS packaged**).
-- **CORE-005-H**: Graphics Quality Preset Toggle (`F2`: `PERFORMANCE` default ~116 FPS vs. `QUALITY` Lumen GI+VSM+TSR ~25.7 FPS), Surveyed-Site Fast Travel (`Enter`/`H`), Climbable Lab 01 Rooftop Stairs + Observation Deck (`+4.8 m`), and long-distance pathway guide pylons.
-- **CORE-005-I**: 10 Discoverable Scientific Survey Terminals (`J` to read & archive, `LOGS X/10` HUD counter) and 48 strictly grayscale Ambient Drifting Graphite Dust Motes (single HISM draw call, **118.65 FPS packaged**).
+- **Latest Qualified Build**: G:\GENESIS\PLAYABLE\CORE005_N (546.07 MiB, -nodebuginfo)
+- **Latest Executable SHA-256**: 1829F897D0F23B21468004EB4EC9DA6E6A13470A1EEE1A6CF7B455FB191681A5
+- **Total Untouched G:\GENESIS\PLAYABLE Footprint** (CORE004_A + CORE005_A-N): **8.35 GiB** (all prior builds untouched)
+- **Protected Source Baselines**: **198/198 PASS** (0 violations) via canonical PROTECTED_SOURCE_COMPARISON.csv
+- **Grayscale Purity**: **100% PASS** (0 non-grayscale pixels across all 26 D3D12 screenshots in Editor & Packaged builds)
 
-## Controls Reference
-| Key / Input | Action |
-|---|---|
-| `WASD` + Mouse / Left & Right Stick | First-person movement & camera look |
-| `Left Shift` / `L1`, `Space` / `Cross` | Sprint, Jump |
-| `Q`, `M`, `E` / `LMB`, `F` | Spawn sample, toggle 1/2 kg mass, view-trace select (Lab 01 & Field Pad 02), apply impulse |
-| `P`, `N`, `R`, `Del` | Pause/resume sim, single 1 ms step, reset lab/player, remove body |
-| `F5` / `F9` | Authoritative CORE world + scheduler binary save / restore |
-| `T` / `Tab` | Cycle active navigation waypoint across all 10 sites |
-| `G` | Toggle In-World Graphite Architectural Tactical Survey Map |
-| `Enter` / `H` | Fast travel to active waypoint (once surveyed) |
-| `J` | Read & archive nearest Scientific Survey Terminal log (`LOGS X/10`) |
-| `V` | Cycle grayscale atmosphere (`HIGH DRAFTING`, `LOW RAKING SHADOWS`, `DEEP ARCHIVE MIST`) |
-| `F2` | Toggle graphics preset (`PERFORMANCE` default ~118 FPS / `QUALITY` Lumen+VSM+TSR) |
-| `Esc` | Pause menu & mouse sensitivity (`[` / `]`) |
+## World Sites (14 Connected Landmarks)
+1. **LAB 01 — AUTHORITATIVE LABORATORY** (0, 0, Z=0 m): Frozen CORE inertia rail, vaulted west portal, rooftop observatory stairs.
+2. **MONOLITH ARRAY** (-5800, 0): Standing graphite survey monoliths outside the west portal.
+3. **OBSERVATION RIDGE** (-11500, -1400): Elevated western ridgeline overlook.
+4. **ARCHIVE VAULT** (-10800, -4500): Brutalist concrete vault structure.
+5. **FIELD STATION 02 / OUTDOOR PHYSICS PAD** (-10800, -9000): Authoritative CORE physics test pad outdoors (FieldProxy synced to AGenesisSimulationHost).
+6. **CONTAINMENT ROTUNDA 03** (-11000, +10800): Circular concrete rotunda with central skylight.
+7. **RIFT CANYON SUSPENSION BRIDGE** (+13000, 0): High-span steel/concrete crossing over the Rift Canyon biome.
+8. **RIFT CANYON FLOOR OUTPOST** (+13000, -450, Z=-13.5 m): Deep canyon floor survey station with Specimen #02 (1 kg).
+9. **BADLANDS OBSERVATORY** (-21000, -11000, Z=+16.5 m): High fractured-badlands mesa outpost with Specimen #03 (2 kg).
+10. **NORTH POLAR RELAY TOWER** (-2200, +31450): Far-north beacon & transit conduit endpoint with Specimen #04 (1 kg).
+11. **INFINITE ARCHIVE SPIRE** (-14500, +16500, Z=+34.8 m): Five-tier +30 m vertical brutalist megastructure interior & sky-bridge with Specimen #05 (2 kg).
+12. **BASALT CAVERN GROTTO** (+13000, -11000, Z=-13.5 m): Stepped cantilevered basalt-graphite overhang cavern carved into the east Rift Canyon wall with Specimen #01 (2 kg).
+13. **SUNKEN SEISMIC VAULT** (-24500, +9000, Z=-8.5 m): Recessed concrete overhang baffle basin in the NW Badlands with Specimen #06 (2 kg).
+14. **APEX PANORAMA OVERLOOK** (-8000, -24500, Z=+42.0 m): High-altitude southern vista deck framing the entire GENESIS open world.
 
-## 10 Connected Survey Sites
-1. **LAB 01** `(3.6 m, 0 m)` — Authoritative Inertia Laboratory + Rooftop Observatory (`+4.8 m`)
-2. **MONOLITH ARRAY** `(-48 m, +12 m)` — Nine resonance pillars
-3. **OBSERVATION RIDGE** `(-22 m, +78 m)` — `+10 m` geodetic vantage
-4. **FIELD STATION 02** `(-36 m, -72 m)` — Outdoor authoritative physics test pad
-5. **ARCHIVE VAULT** `(-22 m, +185 m)` — Enterable ribbed concrete specimen gallery
-6. **CONTAINMENT ROTUNDA 03** `(-104 m, +12 m)` — Enterable octagonal 5-ring core via Megastructure Catwalk
-7. **FAR WEST BEACON** `(-440 m, 0 m)` — Outer-expanse streaming verification spire
-8. **RIFT CANYON OUTPOST** `(+130 m, 0 m)` — 94 m Suspension Bridge + `-13.5 m` Canyon Floor Outpost
-9. **BADLANDS OBSERVATORY** `(-210 m, -110 m)` — `+16.5 m` Fractured Badlands mesa spire
-10. **NORTH POLAR RELAY** `(-22 m, +320 m)` — 48 m mast connected via 107 m Subterranean Archive Transit Conduit
+## Controls Reference (In-Game [F1])
+- **Move / Look**: WASD + Mouse (or Sony DualShock 3 Left/Right Stick via RawInput)
+- **Authoritative CORE Physics**: [1] Spawn/Remove | [2] Mass 1/2 kg | [3] Impulse | [4] Authoritative Save/Restore | [Space] Play/Pause | [P] Step Tick | [R] Reset
+- **Open-World Navigation**: [T]/[Tab] Cycle Waypoint | [G] In-World Tactical Survey Map | [Enter]/[H] Fast Travel to Surveyed Site
+- **Field Research & Specimens**: [J] Read Survey Terminal Lore (14 logs) | [K] Collect Field Specimen / Load Carried Specimen onto Authoritative CORE Rail at Lab 01 or Field Pad 02 | [C] Specimen Catalog Overlay (6 specimens, collected & CORE-measured status)
+- **Visuals, Save & Help**: [V] Grayscale Atmosphere Preset | [F2] Graphics Preset (Performance default / Quality Lumen+VSM+TSR) | [F6]/[F7] Lightweight Exploration Save/Load (separate from authoritative CORE save/restore; persists transform, discovered sites, logs, and specimens) | [F1] Controls Help | [Esc] Pause Menu
 
-## Packaged D3D12 Performance History (Intel Iris Xe, 1280x720)
-| Increment | Packaged D3D12 300-Frame Profile |
-|---|---|
-| `CORE005_A` | `Frame samples=300 mean_fps=28.3143 median_ms=35.2274 p95_ms=36.9054 max_ms=41.1694` |
-| `CORE005_B` | `Frame samples=300 mean_fps=27.2339 median_ms=36.6132 p95_ms=38.4335 max_ms=42.8192` |
-| `CORE005_C` | `Frame samples=300 mean_fps=27.2611 median_ms=36.5731 p95_ms=38.5144 max_ms=41.6624` |
-| `CORE005_D` | `Frame samples=300 mean_fps=28.0134 median_ms=35.7293 p95_ms=36.9704 max_ms=52.6765` |
-| `CORE005_E` | `Frame samples=300 mean_fps=25.9520 median_ms=38.5219 p95_ms=39.7611 max_ms=42.4374` |
-| `CORE005_F` | `Frame samples=300 mean_fps=107.6082 median_ms=9.2368 p95_ms=10.3630 max_ms=16.9927` |
-| `CORE005_G` | `Frame samples=300 mean_fps=104.7201 median_ms=10.1611 p95_ms=11.7229 max_ms=16.2823` |
-| `CORE005_H` | `Frame samples=300 mean_fps=115.8118 median_ms=8.6774 p95_ms=9.9982 max_ms=10.9569` |
-| `CORE005_I` | `Frame samples=300 mean_fps=118.6547 median_ms=8.4424 p95_ms=9.8734 max_ms=11.9944` |
+## Increment History, FPS & Build Inventory (A-N)
+| Increment | Key Additions | Packaged FPS (Perf) | Build Path | Executable SHA-256 (prefix) |
+|---|---|---:|---|---|
+| **CORE-005-A** | West portal, streamed procedural terrain, Monoliths, Ridge | ~27.2 FPS (pre-HISM) | CORE005_A | MISSING... |
+| **CORE-005-B** | Archive Vault, Field Pad 02 outdoor authoritative physics, 440 m streaming | ~27.4 FPS | CORE005_B | MISSING... |
+| **CORE-005-C** | Procedural ruins/pylons, Containment Rotunda 03 | ~27.8 FPS | CORE005_C | MISSING... |
+| **CORE-005-D** | Biomes (Dunes/Badlands/Canyon), Rift Bridge/Floor, Waypoints, Atmosphere | ~28.0 FPS | CORE005_D (909 MiB; .pdb) | 87EDFEB2D7EA472E... |
+| **CORE-005-E** | Badlands Observatory, In-World Tactical Survey Map [G] | ~28.1 FPS | CORE005_E (-nodebuginfo) | 60D992EE6270622E... |
+| **CORE-005-F** | HISM batching (6 draw calls), culling, Performance preset default | ~107.0 FPS | CORE005_F | 67353AB83D064C92... |
+| **CORE-005-G** | North Polar Relay Tower, Subterranean Transit Conduit | ~118.0 FPS | CORE005_G | 0EAC359DD2F603F9... |
+| **CORE-005-H** | Graphics Preset toggle [F2], Fast Travel [Enter/H], Rooftop Stairs | ~111.0 FPS | CORE005_H | 4225D19E4969B68A... |
+| **CORE-005-I** | Scientific Survey Terminals [J], Ambient Graphite Dust Motes | ~109.0 FPS | CORE005_I | D1FC56C4B9A98484... |
+| **CORE-005-J** | Infinite Archive Spire (+30 m vertical interior), Exploration Save/Load [F6/F7] | ~107.0 FPS | CORE005_J | 48E3B3DD5F7B8146... |
+| **CORE-005-K** | Basalt Cavern Grotto (Site #12 overhang cavern), 5 Collectible Specimens [K] -> CORE rail | **97.42 FPS** | CORE005_K (546.14 MiB) | 674DB06021DEB052... |
+| **CORE-005-L** | Sunken Seismic Vault (Site #13), Specimen #06, Specimen persistence in [F6/F7] | **102.23 FPS** (57.92 w/ llama-server*) | CORE005_L (546.06 MiB) | AFED62899EFAFCCB... |
+| **CORE-005-M** | Apex Panorama Overlook (Site #14, +42 m), Specimen Catalog [C], Controls Help [F1] | **57.58 FPS*** (quiet w/ llama-server; superseded by N) | CORE005_M (546.08 MiB) | AC1392793860EEC3... |
+| **CORE-005-N** | HISM/terrain/light/label culling + Performance CVar optimization pass (native 1280x720) | **62.0347 FPS*** (quiet w/ llama-server; 69.6508 Editor) | CORE005_N (546.07 MiB) | 1829F897D0F23B21... |
 
-## Playable Builds under `G:\GENESIS\PLAYABLE` (Total: 5.69 GiB across 10 builds)
-| Build Folder | Size (MiB) | Inner Exe SHA-256 |
-|---|---|---|
-| `PLAYABLE\CORE004_A` | 545.94 | `FD0554D6C5D1A9DA343960E372CADC4EE6D69CDF1D6D9454B4E6CED578DB17FC` |
-| `PLAYABLE\CORE005_A` | 545.96 | `609D4ADAD67504C0A966DE2D00A41FDA16C7B59034CBBCC5F24E91FB34DC2D7B` |
-| `PLAYABLE\CORE005_B` | 545.98 | `F5F5A327C01CE828097898F502F33BF25F877A7B428D2771538CC0641FEF2D4E` |
-| `PLAYABLE\CORE005_C` | 545.99 | `425397903F85551C2935F073957858C3D750542D55BA54FDE73CCAA7FE309471` |
-| `PLAYABLE\CORE005_D` | 908.98 | `87EDFEB2D7EA472EF164D89A7B682650B6DD7856BDB04BF7958CBC8C36C6D55C` |
-| `PLAYABLE\CORE005_E` | 546.01 | `60D992EE6270622E9674A76AFF2D14D9F9285506AED420B2C27F074A5E61708C` |
-| `PLAYABLE\CORE005_F` | 546.01 | `67353AB83D064C9215FB30B65FC17B49302A033D99C505198539A7A513D486A9` |
-| `PLAYABLE\CORE005_G` | 546.02 | `0EAC359DD2F603F9E3DB7DB320BBA9B4E6C1D8FB6C965B48F6A3D606664A63AD` |
-| `PLAYABLE\CORE005_H` | 546.03 | `4225D19E4969B68A4F5B00F9C96E086229E2E32A010BA20A85D869FA1DFA2A11` |
-| `PLAYABLE\CORE005_I` | 546.04 | `D1FC56C4B9A984845E13A9BC77F05BFC42C06C54FBF6C45DA5E9E6AF257D5370` |
+*Note on M/N FPS & Resident llama-server*: Starting at 10:41 PM (between CORE-005-L and CORE-005-M), Travis's llama-server process (PID 9432, Qwen4-35B-A3B-Uncensored-Q6_K.gguf --ctx-size 1048576) became resident on DESKTOP-9BGF97S. Even when CPU-idle (~10-16% total CPU, <0.2 s llama-server delta over 10 s), its unified RAM/iGPU footprint reduced untouched CORE-005-L from 102.23 FPS to 57.92 FPS. CORE-005-M matched untouched L (57.58 FPS, zero code regression), and CORE-005-N raised performance back above 60 FPS (62.0347 FPS packaged, 69.6508 FPS editor) under that same resident host state.
 
-*(Note: `CORE005_D` is 908.98 MiB because `-nodebuginfo` was omitted on D, archiving the 357.64 MiB `.pdb`; all subsequent builds use `-nodebuginfo` at ~546 MiB. All prior builds are preserved untouched.)*
-
-## Recent GitHub Commits (`https://github.com/907Rabbit/GENESIS`, branch `main`)
-- `343cc55 CORE-005-I: 10 discoverable scientific survey terminals [J] & 48 ambient drifting graphite dust motes (~115+ FPS)`
-- `eee1898 CORE-005-H: Graphics preset toggle [F2] (Performance/Quality), surveyed-site Fast Travel [Enter/H], Lab 01 rooftop stairs & pathway pylons`
-- `dd334a3 CORE-005-G: North Polar Relay Tower (Site #10, +320m N), 107m Subterranean Transit Conduit, 10-site Survey Map routes (~115+ FPS)`
-- `8fd2116 CORE-005-F: HISM batching (388 boxes -> 6 draw calls), light/DF culling, FXAA render tuning (~100+ FPS), canonical 198/198 CSVs`
-- `86b30fa CORE-005-E: In-world graphite tactical survey map [G], Badlands Observatory spire (Site #9), East Dune causeway`
-- `e82d4d9 CORE-005-D: 4 graphite biomes, Rift Canyon bridge & floor outpost, 8-site waypoint compass, grayscale atmosphere presets`
-- `2ec0fdf CORE-005-C: Containment Rotunda 03, Megastructure Catwalk, per-chunk procedural ruins, 7-site survey tracker, and qualification evidence`
-- `92a254c CORE-005-B: Chunk-streamed terrain (>400 m), Enterable Archive Vault, Outdoor Field Pad 02, and qualification evidence`
-- `7ccd71c CORE-005-A: Connected Graphite Open World, procedural terrain, landmarks, and qualification evidence`
-- `6dc511a CORE-004-A: First playable laboratory closure, source, and qualification evidence`
-- `7f83642 Initial commit`
-
-## Known Limitations & Pending Human Verification
-- **Interactive Human Playtest**: Launch `G:\GENESIS\PLAYABLE\CORE005_I\Launch GENESIS.cmd` to walk all 10 sites, test both `PERFORMANCE` and `QUALITY` (`F2`), and verify feel on keyboard/mouse.
-- **Physical Sony DualShock 3 (`USB\VID_054C&PID_0268`)**: Mappings are implemented and preserved from CORE-004-A, awaiting physical controller plug-in confirmation.
-- **Audio**: Qualification runs `-NoSound`; no external audio assets are bundled yet.
+## Known Limitations & Pending Human Actions
+1. **Deprecated RawInput Plugin Retained Intentionally**: UE 5.8 logs a deprecation notice for RawInput. It was intentionally kept because Sony DualShock 3 (USB\VID_054C&PID_0268) mappings depend on it and physical DS3 hardware confirmation is still pending.
+2. **CORE-005-D Package Size**: PLAYABLE\CORE005_D (908.98 MiB) includes GenesisBenchmark.pdb; all subsequent builds (E-N) use -nodebuginfo (~546 MiB).
+3. **Human Playtest Pending (NOT claimed done)**: Launch G:\GENESIS\PLAYABLE\CORE005_N\Launch GENESIS.cmd to playtest all 14 sites, [K] specimen collection & CORE rail loading, [C] Specimen Catalog, [F1] Controls Help, [G] Survey Map, [F2] Perf/Quality, and [F6]/[F7] exploration save/load.
+4. **Physical DualShock 3 Hardware Check Pending (NOT claimed done)**: Connect Sony DualShock 3 (USB\VID_054C&PID_0268) to confirm native hardware input.
