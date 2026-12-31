@@ -92,6 +92,8 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             IsFieldProxyChaosDisabled() && GetActiveChunkCount() == 25 &&
             !Host->AdvanceLogicalMicroseconds(1000) && !Host->AcquireControlledAdvancement(),
             TEXT("initialized real lab mode, sole lease, proxy Chaos disabled, 25 streamed chunks"))) return;
+        QualificationTrace += FString::Printf(TEXT("InstancedBatches static_batches=%d static_instances=%d prop_batches=2\n"), GetInstancedBatchCount(), GetTotalStaticInstances());
+        if (!CheckQualification(GetInstancedBatchCount() > 0 && GetInstancedBatchCount() <= 8 && GetTotalStaticInstances() >= 250, TEXT("CORE-005-F open-world static architecture batched into <=8 ISM draw calls"))) return;
         FirstPlayerPosition = Pawn->GetActorLocation();
         FirstPlayerRotation = Player->GetControlRotation();
         Capture(TEXT("01-entry"));

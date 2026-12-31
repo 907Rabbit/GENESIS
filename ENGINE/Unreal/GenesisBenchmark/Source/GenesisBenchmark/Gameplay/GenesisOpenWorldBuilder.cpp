@@ -1,6 +1,7 @@
-#include "GenesisOpenWorldBuilder.h"
+﻿#include "GenesisOpenWorldBuilder.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -49,14 +50,24 @@ struct FStreamState
     TWeakObjectPtr<UMaterialInterface> Steel;
     TWeakObjectPtr<UMaterialInterface> Stone;
     TWeakObjectPtr<UExponentialHeightFogComponent> FogComp;
+    struct FChunkPropSpec
+    {
+        FTransform Transform;
+        bool bSteel = false;
+    };
     TMap<FIntPoint, TWeakObjectPtr<UProceduralMeshComponent>> ActiveChunks;
-    TMap<FIntPoint, TArray<TWeakObjectPtr<AActor>>> ChunkProps;
+    TMap<FIntPoint, TArray<FChunkPropSpec>> ChunkPropSpecs;
+    TMap<TPair<UMaterialInterface*, bool>, TWeakObjectPtr<UHierarchicalInstancedStaticMeshComponent>> StaticBatches;
+    TWeakObjectPtr<UHierarchicalInstancedStaticMeshComponent> ChunkPropStoneISM;
+    TWeakObjectPtr<UHierarchicalInstancedStaticMeshComponent> ChunkPropSteelISM;
     TSet<int32> DiscoveredSites;
     FIntPoint LastCenterChunk = FIntPoint(INT32_MAX, INT32_MAX);
     int32 TotalLoaded = 0;
     int32 TotalUnloaded = 0;
     int32 ActivePropsCount = 0;
     int32 TotalPropsUnloaded = 0;
+    int32 TotalStaticInstances = 0;
+    bool bChunkPropsDirty = false;
 };
 
 FStreamState GStream;
@@ -96,7 +107,7 @@ double RawTerrainCm(double X, double Y)
     // Subtle geological strata terracing
     H += 24.0 * FMath::Sin(H * 0.025);
 
-    // Biome 2: Fractured Badlands (X < -11000) — stepped graphite mesa strata
+    // Biome 2: Fractured Badlands (X < -11000) â€” stepped graphite mesa strata
     const double BadlandsW = SmoothStep(-11000.0, -16500.0, X);
     if (BadlandsW > 0.001)
     {
@@ -105,7 +116,7 @@ double RawTerrainCm(double X, double Y)
         H = FMath::Lerp(H, Stepped, BadlandsW * 0.85);
     }
 
-    // Biome 3: Graphite Dunes (X > +4500) — long wind-sculpted ridge waves
+    // Biome 3: Graphite Dunes (X > +4500) â€” long wind-sculpted ridge waves
     const double DunesW = SmoothStep(4500.0, 8200.0, X);
     if (DunesW > 0.001)
     {
@@ -126,33 +137,99 @@ double RawTerrainCm(double X, double Y)
     return H;
 }
 
+UHierarchicalInstancedStaticMeshComponent* GetOrCreateStaticBatch(UWorld* World, UStaticMesh* Cube, UMaterialInterface* Material, bool bSolid)
+{
+    const TPair<UMaterialInterface*, bool> Key(Material, bSolid);
+    if (auto* Found = GStream.StaticBatches.Find(Key))
+    {
+        if (Found->IsValid()) return Found->Get();
+    }
+    AActor* Host = GStream.TerrainHost.Get();
+    USceneComponent* Root = GStream.TerrainRoot.Get();
+    if (!Host || !Root) return nullptr;
+    auto* ISM = NewObject<UHierarchicalInstancedStaticMeshComponent>(Host);
+    ISM->SetMobility(EComponentMobility::Static);
+    ISM->SetStaticMesh(Cube);
+    if (Material) ISM->SetMaterial(0, Material);
+    ISM->SetCastShadow(false);
+    ISM->SetCullDistances(0, 48000);
+    ISM->bAffectDistanceFieldLighting = false;
+    ISM->bAffectDynamicIndirectLighting = false;
+    ISM->SetSimulatePhysics(false);
+    ISM->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+    if (bSolid) ISM->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+    ISM->SetupAttachment(Root);
+    ISM->RegisterComponent();
+    GStream.StaticBatches.Add(Key, ISM);
+    return ISM;
+}
+
+void RebuildChunkPropBatches()
+{
+    if (!GStream.bChunkPropsDirty) return;
+    GStream.bChunkPropsDirty = false;
+    AActor* Host = GStream.TerrainHost.Get();
+    USceneComponent* Root = GStream.TerrainRoot.Get();
+    if (!Host || !Root || !GStream.Cube.IsValid()) return;
+
+    auto EnsurePropISM = [&](TWeakObjectPtr<UHierarchicalInstancedStaticMeshComponent>& Slot, UMaterialInterface* Mat) -> UHierarchicalInstancedStaticMeshComponent*
+    {
+        if (Slot.IsValid()) return Slot.Get();
+        auto* ISM = NewObject<UHierarchicalInstancedStaticMeshComponent>(Host);
+        ISM->SetMobility(EComponentMobility::Movable);
+        ISM->SetStaticMesh(GStream.Cube.Get());
+        if (Mat) ISM->SetMaterial(0, Mat);
+        ISM->SetCastShadow(false);
+    ISM->SetCullDistances(0, 48000);
+    ISM->bAffectDistanceFieldLighting = false;
+    ISM->bAffectDynamicIndirectLighting = false;
+        ISM->SetSimulatePhysics(false);
+        ISM->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+        ISM->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+        ISM->SetupAttachment(Root);
+        ISM->RegisterComponent();
+        Slot = ISM;
+        return ISM;
+    };
+
+    UHierarchicalInstancedStaticMeshComponent* StoneISM = EnsurePropISM(GStream.ChunkPropStoneISM, GStream.Stone.Get());
+    UHierarchicalInstancedStaticMeshComponent* SteelISM = EnsurePropISM(GStream.ChunkPropSteelISM, GStream.Steel.Get());
+    TArray<FTransform> StoneXforms, SteelXforms;
+    for (const auto& Pair : GStream.ChunkPropSpecs)
+    {
+        for (const auto& Spec : Pair.Value)
+        {
+            if (Spec.bSteel) SteelXforms.Add(Spec.Transform);
+            else StoneXforms.Add(Spec.Transform);
+        }
+    }
+    StoneISM->ClearInstances();
+    SteelISM->ClearInstances();
+    if (StoneXforms.Num() > 0) StoneISM->AddInstances(StoneXforms, false, true);
+    if (SteelXforms.Num() > 0) SteelISM->AddInstances(SteelXforms, false, true);
+}
+
 void SpawnBox(UWorld* World, UStaticMesh* Cube, const FVector& Centre, const FVector& Size,
     UMaterialInterface* Material, bool bSolid = true, const FRotator& Rotation = FRotator::ZeroRotator)
 {
+    if (auto* ISM = GetOrCreateStaticBatch(World, Cube, Material, bSolid))
+    {
+        ISM->AddInstance(FTransform(Rotation, Centre, Size / 100.0), true);
+        ++GStream.TotalStaticInstances;
+        return;
+    }
     auto* Actor = World->SpawnActor<AStaticMeshActor>(Centre, Rotation);
     auto* Mesh = Actor->GetStaticMeshComponent();
     Mesh->SetMobility(EComponentMobility::Static);
     Mesh->SetStaticMesh(Cube);
     Mesh->SetWorldScale3D(Size / 100.0);
     if (Material) Mesh->SetMaterial(0, Material);
+    Mesh->SetCastShadow(false);
+    Mesh->bAffectDistanceFieldLighting = false;
+    Mesh->bAffectDynamicIndirectLighting = false;
     Mesh->SetSimulatePhysics(false);
     Mesh->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
     if (bSolid) Mesh->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
-}
-
-AActor* SpawnBoxActor(UWorld* World, UStaticMesh* Cube, const FVector& Centre, const FVector& Size,
-    UMaterialInterface* Material, const FRotator& Rotation = FRotator::ZeroRotator)
-{
-    auto* Actor = World->SpawnActor<AStaticMeshActor>(Centre, Rotation);
-    auto* Mesh = Actor->GetStaticMeshComponent();
-    Mesh->SetMobility(EComponentMobility::Static);
-    Mesh->SetStaticMesh(Cube);
-    Mesh->SetWorldScale3D(Size / 100.0);
-    if (Material) Mesh->SetMaterial(0, Material);
-    Mesh->SetSimulatePhysics(false);
-    Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-    Mesh->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
-    return Actor;
 }
 
 void SpawnLabel(UWorld* World, const FVector& Centre, const FRotator& Rotation, const TCHAR* Text, float Size)
@@ -166,6 +243,7 @@ void SpawnLabel(UWorld* World, const FVector& Centre, const FRotator& Rotation, 
     Label->SetTextRenderColor(FColor(232, 232, 232));
     Label->SetHorizontalAlignment(EHTA_Center);
     Label->SetVerticalAlignment(EVRTA_TextCenter);
+    Label->SetCachedMaxDrawDistance(12000.f);
 }
 
 void SpawnLamp(UWorld* World, const FVector& Position, float Radius, float Intensity)
@@ -180,6 +258,8 @@ void SpawnLamp(UWorld* World, const FVector& Position, float Radius, float Inten
     Lamp->SetLightFalloffExponent(2.0f);
     Lamp->SetIntensity(Intensity);
     Lamp->SetCastShadows(false);
+    Lamp->MaxDrawDistance = 14000.f;
+    Lamp->MaxDistanceFadeRange = 2000.f;
 }
 
 const TCHAR* CardinalFromYaw(double YawDeg)
@@ -209,6 +289,9 @@ void BuildChunk(const FIntPoint& Coord)
     Mesh->bUseComplexAsSimpleCollision = true;
     Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
     Mesh->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+    Mesh->SetCastShadow(false);
+    Mesh->bAffectDistanceFieldLighting = false;
+    Mesh->bAffectDynamicIndirectLighting = false;
     Mesh->RegisterComponent();
 
     constexpr int32 VertsPerSide = QuadsPerChunk + 1;
@@ -286,14 +369,15 @@ void BuildChunk(const FIntPoint& Coord)
             const double Gz = SampleTerrainHeightCm(Px, Py);
             const double H = 480.0 + double((Hash >> 4) % 920);
             const double Yaw = double((Hash >> 8) % 180);
-            TArray<TWeakObjectPtr<AActor>> Props;
-            Props.Add(SpawnBoxActor(GStream.World.Get(), GStream.Cube.Get(), {Px, Py, Gz + H * 0.42}, {90, 180, H}, GStream.Stone.Get(), FRotator(0, Yaw, 0)));
+            TArray<FStreamState::FChunkPropSpec> Props;
+            Props.Add({ FTransform(FRotator(0, Yaw, 0), FVector(Px, Py, Gz + H * 0.42), FVector(90, 180, H) / 100.0), false });
             if ((Hash & 1u) == 0u)
             {
-                Props.Add(SpawnBoxActor(GStream.World.Get(), GStream.Cube.Get(), {Px + 140.0, Py, Gz + H * 0.72}, {380, 70, 56}, GStream.Steel.Get(), FRotator(0, Yaw, 0)));
+                Props.Add({ FTransform(FRotator(0, Yaw, 0), FVector(Px + 140.0, Py, Gz + H * 0.72), FVector(380, 70, 56) / 100.0), true });
             }
             GStream.ActivePropsCount += Props.Num();
-            GStream.ChunkProps.Add(Coord, MoveTemp(Props));
+            GStream.ChunkPropSpecs.Add(Coord, MoveTemp(Props));
+            GStream.bChunkPropsDirty = true;
         }
     }
 }
@@ -416,9 +500,14 @@ FString GetNearestLandmarkText(const FVector& LocationCm)
 
 void ResetStreamingState()
 {
-    GStream.ActiveChunks.Empty();
-    GStream.ChunkProps.Empty();
-    GStream.DiscoveredSites.Empty();
+    GStream.ActiveChunks.Reset();
+    GStream.ChunkPropSpecs.Reset();
+    GStream.StaticBatches.Reset();
+    GStream.ChunkPropStoneISM.Reset();
+    GStream.ChunkPropSteelISM.Reset();
+    GStream.DiscoveredSites.Reset();
+    GStream.TotalStaticInstances = 0;
+    GStream.bChunkPropsDirty = false;
     GStream.ActivePropsCount = 0;
     GStream.TotalPropsUnloaded = 0;
     GStream.Cube.Reset();
@@ -466,15 +555,13 @@ void UpdateTerrainStreaming(UWorld* World, const FVector& PlayerLocationCm)
             GStream.ActiveChunks.Remove(Coord);
             ++GStream.TotalUnloaded;
         }
-        if (auto* Props = GStream.ChunkProps.Find(Coord))
+        if (auto* Props = GStream.ChunkPropSpecs.Find(Coord))
         {
-            for (auto& WeakProp : *Props)
-            {
-                if (WeakProp.IsValid()) WeakProp->Destroy();
-                ++GStream.TotalPropsUnloaded;
-                GStream.ActivePropsCount = FMath::Max(0, GStream.ActivePropsCount - 1);
-            }
-            GStream.ChunkProps.Remove(Coord);
+            const int32 N = Props->Num();
+            GStream.TotalPropsUnloaded += N;
+            GStream.ActivePropsCount = FMath::Max(0, GStream.ActivePropsCount - N);
+            GStream.ChunkPropSpecs.Remove(Coord);
+            GStream.bChunkPropsDirty = true;
         }
     }
 
@@ -486,6 +573,7 @@ void UpdateTerrainStreaming(UWorld* World, const FVector& PlayerLocationCm)
             BuildChunk(FIntPoint(Center.X + Dx, Center.Y + Dy));
         }
     }
+    RebuildChunkPropBatches();
 }
 
 int32 GetActiveChunkCount() { return GStream.ActiveChunks.Num(); }
@@ -698,7 +786,7 @@ void BuildOpenWorld(
             TEXT("FIELD PAD 02  /  OUTDOOR AUTHORITATIVE RAIL"), 14.f);
     }
 
-    // 7. Landmark 4: ENTERABLE ARCHIVE VAULT (-2200, 18500) — Inspired by Reference Image 5
+    // 7. Landmark 4: ENTERABLE ARCHIVE VAULT (-2200, 18500) â€” Inspired by Reference Image 5
     {
         const double Cx = -2200.0, Cy = 18500.0;
         const double BaseZ = 480.0;
@@ -753,7 +841,7 @@ void BuildOpenWorld(
         SpawnLabel(World, {Cx, Cy - 1540.0, BaseZ + 760.0}, {0, -90, 0}, TEXT("ARCHIVE VAULT  /  SECTOR NORTH"), 28.f);
     }
 
-    // 7b. Landmark 4b: MEGASTRUCTURE CATWALK & CONTAINMENT ROTUNDA 03 (-10400, 1200) — Reference Images 1 & 2
+    // 7b. Landmark 4b: MEGASTRUCTURE CATWALK & CONTAINMENT ROTUNDA 03 (-10400, 1200) â€” Reference Images 1 & 2
     {
         // Elevated graphite megastructure catwalk bridge from West Monolith Array (-5300, 1200) to Rotunda entry (-9400, 1200)
         const double CatY = 1200.0;
@@ -820,7 +908,7 @@ void BuildOpenWorld(
         SpawnLabel(World, {Cx + 900.0, Cy, BaseZ + 460.0}, {0, 0, 0}, TEXT("CONTAINMENT ROTUNDA 03"), 24.f);
     }
 
-    // 8. Landmark 5: FAR WEST HORIZON BEACON (-44000, 0) — 440 m west on chunk-streamed terrain
+    // 8. Landmark 5: FAR WEST HORIZON BEACON (-44000, 0) â€” 440 m west on chunk-streamed terrain
     {
         const double Cx = -44000.0, Cy = 0.0;
         const double BaseZ = 320.0;
@@ -1013,4 +1101,7 @@ bool IsSiteDiscovered(int32 Index)
 {
     return GStream.DiscoveredSites.Contains(Index);
 }
+
+int32 GetInstancedBatchCount() { return GStream.StaticBatches.Num(); }
+int32 GetTotalStaticInstances() { return GStream.TotalStaticInstances; }
 } // namespace GenesisOpenWorld

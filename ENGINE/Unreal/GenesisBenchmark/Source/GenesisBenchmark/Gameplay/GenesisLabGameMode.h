@@ -75,6 +75,8 @@ public:
     bool IsSiteDiscovered(int32 Index) const;
     FString GetSiteName(int32 Index) const;
     FVector GetSiteLocation(int32 Index) const;
+    int32 GetInstancedBatchCount() const;
+    int32 GetTotalStaticInstances() const;
     static FTransform StartView();
 
 private:

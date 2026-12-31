@@ -1,4 +1,4 @@
-#include "GenesisLabGameMode.h"
+﻿#include "GenesisLabGameMode.h"
 #include "GenesisLabCharacter.h"
 #include "GenesisLabDualShock3.h"
 #include "GenesisLabHUD.h"
@@ -76,6 +76,20 @@ void AGenesisLabGameMode::InitGame(const FString& MapName, const FString& Option
 {
     Super::InitGame(MapName, Options, ErrorMessage);
     Start = GetWorld()->SpawnActor<APlayerStart>(StartView().GetLocation(), StartView().Rotator());
+        // CORE-005-F: Disable heavy Lumen GI/Reflections/VSM unused by matte achromatic graphite shading
+    auto SetCVarInt = [](const TCHAR* Name, int32 Val)
+    {
+        if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(Name))
+        {
+            Var->Set(Val, ECVF_SetByCode);
+        }
+    };
+    SetCVarInt(TEXT("r.DynamicGlobalIlluminationMethod"), 0);
+    SetCVarInt(TEXT("r.ReflectionMethod"), 0);
+    SetCVarInt(TEXT("r.Shadow.Virtual.Enable"), 0);
+    SetCVarInt(TEXT("r.AntiAliasingMethod"), 1);
+    SetCVarInt(TEXT("r.MotionBlurQuality"), 0);
+    SetCVarInt(TEXT("r.BloomQuality"), 0);
     BuildLaboratory();
 }
 
@@ -596,3 +610,6 @@ void AGenesisLabGameMode::SetSurveyMapOpen(bool bOpen)
 bool AGenesisLabGameMode::IsSiteDiscovered(int32 Index) const { return GenesisOpenWorld::IsSiteDiscovered(Index); }
 FString AGenesisLabGameMode::GetSiteName(int32 Index) const { return GenesisOpenWorld::GetWaypointName(Index); }
 FVector AGenesisLabGameMode::GetSiteLocation(int32 Index) const { return GenesisOpenWorld::GetWaypointLocationCm(Index); }
+
+int32 AGenesisLabGameMode::GetInstancedBatchCount() const { return GenesisOpenWorld::GetInstancedBatchCount(); }
+int32 AGenesisLabGameMode::GetTotalStaticInstances() const { return GenesisOpenWorld::GetTotalStaticInstances(); }

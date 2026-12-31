@@ -58,4 +58,6 @@ namespace GenesisOpenWorld
     void ApplyAtmospherePreset(int32 PresetIndex, class UDirectionalLightComponent* Sun);
     const TCHAR* GetAtmosphereName(int32 PresetIndex);
     bool IsSiteDiscovered(int32 Index);
+    int32 GetInstancedBatchCount();
+    int32 GetTotalStaticInstances();
 }
