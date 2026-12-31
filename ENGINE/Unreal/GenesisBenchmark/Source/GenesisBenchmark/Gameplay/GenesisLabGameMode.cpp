@@ -581,3 +581,18 @@ FString AGenesisLabGameMode::GetAtmosphereName() const
 {
     return GenesisOpenWorld::GetAtmosphereName(AtmospherePreset);
 }
+
+void AGenesisLabGameMode::ToggleSurveyMap()
+{
+    SetSurveyMapOpen(!bSurveyMapOpen);
+}
+
+void AGenesisLabGameMode::SetSurveyMapOpen(bool bOpen)
+{
+    bSurveyMapOpen = bOpen;
+    Message = bSurveyMapOpen ? TEXT("Tactical Survey Map opened [G]") : TEXT("Tactical Survey Map closed");
+}
+
+bool AGenesisLabGameMode::IsSiteDiscovered(int32 Index) const { return GenesisOpenWorld::IsSiteDiscovered(Index); }
+FString AGenesisLabGameMode::GetSiteName(int32 Index) const { return GenesisOpenWorld::GetWaypointName(Index); }
+FVector AGenesisLabGameMode::GetSiteLocation(int32 Index) const { return GenesisOpenWorld::GetWaypointLocationCm(Index); }

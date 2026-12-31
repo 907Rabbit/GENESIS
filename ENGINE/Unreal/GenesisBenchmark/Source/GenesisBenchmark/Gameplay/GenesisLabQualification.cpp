@@ -1,4 +1,4 @@
-#include "GenesisLabGameMode.h"
+﻿#include "GenesisLabGameMode.h"
 #include "GenesisLabCharacter.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -501,13 +501,50 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             QualificationTrace += FString::Printf(TEXT("CanyonFloor pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d\n"),
                 Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount());
             if (!CheckQualification(Pos.Z < -1000.0 && Region == TEXT("RIFT CANYON OUTPOST") &&
-                GetDiscoveredSiteCount() == GetTotalSiteCount(),
+                GetDiscoveredSiteCount() >= 8,
                 TEXT("CORE-005-D Rift Canyon Floor Outpost (-13.5 m) & all 8/8 sites surveyed"))) return;
             Capture(TEXT("16-world-canyon-floor"));
             Next();
         }
         break;
     case 32:
+        // CORE-005-E: Badlands Observatory Spire (+16.5 m) + Deep Archive Mist atmosphere
+        SetWaypointIndex(8);
+        SetAtmospherePreset(2);
+        Pawn->SetActorLocation(FVector(-21250.0, -11000.0, 1650.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(-8.0, 18.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 33:
+        if (StageTime < 0.85)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Biome = GetBiomeAt(Pos);
+            const FString Region = GetPlayerRegion(Pos);
+            QualificationTrace += FString::Printf(TEXT("BadlandsObs pos=(%.1f,%.1f,%.1f) biome=%s region=%s atmo=%s sites=%d/%d\n"),
+                Pos.X, Pos.Y, Pos.Z, *Biome, *Region, *GetAtmosphereName(), GetDiscoveredSiteCount(), GetTotalSiteCount());
+            if (!CheckQualification(Biome == TEXT("FRACTURED BADLANDS") && Region == TEXT("BADLANDS OBSERVATORY") &&
+                GetAtmosphereName() == TEXT("DEEP ARCHIVE MIST") && Pos.Z > 1500.0 &&
+                GetDiscoveredSiteCount() == GetTotalSiteCount(),
+                TEXT("CORE-005-E Badlands Observatory Spire (+16.5 m), Deep Archive Mist & all 9/9 sites surveyed"))) return;
+            Capture(TEXT("17-world-badlands-observatory"));
+            SetSurveyMapOpen(true);
+            Next();
+        }
+        break;
+    case 34:
+        if (StageTime < 0.35) break;
+        if (!CheckQualification(IsSurveyMapOpen(), TEXT("CORE-005-E In-World Graphite Tactical Survey Map overlay verified"))) return;
+        Capture(TEXT("18-world-survey-map"));
+        SetSurveyMapOpen(false);
+        Next();
+        break;
+    case 35:
         SetAtmospherePreset(0);
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
@@ -522,7 +559,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 33:
+    case 36:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

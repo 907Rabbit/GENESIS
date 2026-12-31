@@ -36,6 +36,7 @@ constexpr FLandmark Landmarks[] = {
     { TEXT("CONTAINMENT ROTUNDA 03"), -10400.0, 1200.0, 2200.0 },
     { TEXT("FAR WEST BEACON"), -44000.0,      0.0,  2600.0 },
     { TEXT("RIFT CANYON OUTPOST"), 13000.0,   0.0,  3200.0 },
+    { TEXT("BADLANDS OBSERVATORY"), -21000.0, -11000.0, 2600.0 },
 };
 
 struct FStreamState
@@ -343,6 +344,8 @@ double SampleTerrainHeightCm(double X, double Y)
         Z = FMath::Lerp(180.0, Z, SmoothStep(700.0, 1400.0, WestRimD));
         const double EastRimD = FVector2D::Distance(FVector2D(X, Y), FVector2D(17800.0, 0.0));
         Z = FMath::Lerp(180.0, Z, SmoothStep(700.0, 1400.0, EastRimD));
+        const double BadObsD = FVector2D::Distance(FVector2D(X, Y), FVector2D(-21000.0, -11000.0));
+        Z = FMath::Lerp(640.0, Z, SmoothStep(900.0, 1900.0, BadObsD));
     }
     return Z;
 }
@@ -870,6 +873,45 @@ void BuildOpenWorld(
         SpawnLabel(World, {13000, 340, FloorZ + 260}, {0, -90, 0}, TEXT("RIFT CANYON OUTPOST  /  -13.5 M"), 20.f);
     }
 
+    // 8c. Elevated East Dune Causeway connecting Lab 01 East (2400, 0) to Rift Canyon Bridge West Rim (8300, 0)
+    {
+        SpawnBox(World, Cube, {5350, 0, 166}, {5900, 280, 28}, Concrete);
+        for (int32 P = 0; P < 6; ++P)
+        {
+            const double Px = 2800.0 + P * 1000.0;
+            SpawnBox(World, Cube, {Px, -135, 90}, {24, 24, 340}, Steel);
+            SpawnBox(World, Cube, {Px,  135, 90}, {24, 24, 340}, Steel);
+        }
+    }
+
+    // 8d. Landmark 7 (Site #9): BADLANDS OBSERVATORY SPIRE (-21000, -11000) in Fractured Badlands
+    {
+        const double BaseZ = 640.0;
+        const double DeckZ = 1650.0;
+        // Terraced mesa foundation & central cantilevered concrete shaft
+        SpawnBox(World, Cube, {-21000, -11000, BaseZ - 16}, {1600, 1600, 32}, Concrete);
+        SpawnBox(World, Cube, {-21000, -11000, BaseZ + 620}, {460, 460, 1240}, Stone);
+        // Upper Observatory Deck at Z = 1650 (+16.5 m)
+        SpawnBox(World, Cube, {-21000, -11000, DeckZ - 16}, {1200, 1200, 32}, Concrete);
+        // Deck parapets & cantilevered architectural drafting canopy
+        SpawnBox(World, Cube, {-21000, -11590, DeckZ + 55}, {1200, 22, 110}, Steel);
+        SpawnBox(World, Cube, {-21000, -10410, DeckZ + 55}, {1200, 22, 110}, Steel);
+        SpawnBox(World, Cube, {-21590, -11000, DeckZ + 55}, {22, 1200, 110}, Steel);
+        SpawnBox(World, Cube, {-20410, -11000, DeckZ + 55}, {22, 1200, 110}, Steel);
+        // Towering 32 m spire ribs rising above deck
+        for (double Ox : {-540.0, 540.0})
+            for (double Oy : {-540.0, 540.0})
+                SpawnBox(World, Cube, {-21000 + Ox, -11000 + Oy, DeckZ + 440}, {44, 44, 880}, Steel);
+        SpawnBox(World, Cube, {-21000, -11000, DeckZ + 880}, {1180, 1180, 40}, Concrete);
+        SpawnBox(World, Cube, {-21000, -11000, DeckZ + 1480}, {110, 110, 1200}, Steel);
+        // Walkable exterior switchback ramp from mesa base (640) up to observatory deck (1650)
+        SpawnBox(World, Cube, {-20400, -10350, BaseZ + 250}, {1400, 220, 24}, Concrete, true, FRotator(20.0, 0, 0));
+        SpawnBox(World, Cube, {-21050, -10100, BaseZ + 505}, {500, 420, 26}, Concrete);
+        SpawnBox(World, Cube, {-21650, -10550, BaseZ + 760}, {1400, 220, 24}, Concrete, true, FRotator(20.0, -90.0, 0));
+        SpawnLamp(World, {-21000, -11000, DeckZ + 380}, 1500.f, 2.8f);
+        SpawnLabel(World, {-21000, -10460, DeckZ + 240}, {0, -90, 0}, TEXT("BADLANDS OBSERVATORY  /  +16.5 M"), 20.f);
+    }
+
     // 9. Horizon Megastructure Spires around R = 148 m
     for (int32 Index = 0; Index < 8; ++Index)
     {
@@ -965,5 +1007,10 @@ void ApplyAtmospherePreset(int32 PresetIndex, UDirectionalLightComponent* Sun)
         GStream.FogComp->SetDirectionalInscatteringColor(FLinearColor::Black);
         GStream.FogComp->SetFogDensity(FogDens);
     }
+}
+
+bool IsSiteDiscovered(int32 Index)
+{
+    return GStream.DiscoveredSites.Contains(Index);
 }
 } // namespace GenesisOpenWorld

@@ -41,4 +41,5 @@ private:
     void Exit();
     void CycleWaypoint();
     void CycleAtmosphere();
+    void ToggleSurveyMap();
 };

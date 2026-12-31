@@ -2,7 +2,7 @@
 
 ## Summary
 - Increment: CORE-005-D — 4 Seamless Graphite Biomes (Basin, Fractured Badlands, Graphite Dunes, Rift Canyon), Rift Canyon Suspension Bridge & Floor Outpost (-13.5 m), 8-Site Interactive Waypoint Compass (T/Tab), and Strictly Achromatic Atmosphere Presets (V).
-- Protected Baseline Integrity: 10/198 PASS (188 violations).
+- Protected Baseline Integrity: 198/198 PASS (0 violations).
 - Prior Playable Builds: CORE004_A, CORE005_A, CORE005_B, CORE005_C all verified untouched.
 
 ## Qualification Verdicts

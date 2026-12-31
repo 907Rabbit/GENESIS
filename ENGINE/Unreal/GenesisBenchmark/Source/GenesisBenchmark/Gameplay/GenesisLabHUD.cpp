@@ -1,4 +1,4 @@
-#include "GenesisLabHUD.h"
+﻿#include "GenesisLabHUD.h"
 #include "GenesisLabGameMode.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
@@ -142,6 +142,61 @@ void AGenesisLabHUD::DrawHUD()
     Ink(MidX - S, MidY - 7*S, 2, 14, .02f);
     Ink(MidX - 4*S, MidY, 8, 1, .92f);
     Ink(MidX, MidY - 4*S, 1, 8, .92f);
+    // In-World Graphite Tactical Survey Map Overlay [G]
+    if (Mode->IsSurveyMapOpen() && !Mode->IsMenuOpen())
+    {
+        const float Mw = 620.f, Mh = 410.f;
+        const float Mx = (W - Mw * S) * 0.5f;
+        const float My = (H - Mh * S) * 0.5f + 16.f * S;
+        Ink(Mx, My, Mw, Mh, .02f, .93f);
+        Ink(Mx, My, Mw, 2, .85f);
+        Ink(Mx, My + (Mh - 2) * S, Mw, 2, .50f);
+        Text(FString::Printf(TEXT("GENESIS ARCHITECTURAL SURVEY MAP   |   SITES %d/%d   |   [G] CLOSE   [T] WAYPOINT"),
+            Mode->GetDiscoveredSiteCount(), Mode->GetTotalSiteCount()),
+            Mx + 14 * S, My + 10 * S, .92f, .95f, Regular);
+
+        // Map plot bounds: X in [-48000, +20000], Y in [-18000, +24000]
+        const float Px = Mx + 20 * S, Py = My + 38 * S, Pw = (Mw - 40) * S, Ph = (Mh - 74) * S;
+        Ink(Px, Py, Mw - 40, Mh - 74, .06f, .95f);
+        // Subtle architectural grid lines
+        for (int32 G = 1; G < 6; ++G)
+        {
+            Ink(Px + Pw * (G / 6.f), Py, 1, Mh - 74, .22f);
+            Ink(Px, Py + Ph * (G / 6.f), Mw - 40, 1, .22f);
+        }
+        // Biome labels
+        Text(TEXT("FRACTURED BADLANDS"), Px + 12 * S, Py + 10 * S, .74f, .45f, Regular);
+        Text(TEXT("GRAPHITE BASIN"), Px + Pw * 0.56f, Py + 10 * S, .74f, .45f, Regular);
+        Text(TEXT("RIFT CANYON"), Px + Pw * 0.80f, Py + 10 * S, .74f, .45f, Regular);
+
+        auto ProjectMap = [&](double Wx, double Wy) -> FVector2D
+        {
+            const float Nx = FMath::Clamp(float((Wx - (-48000.0)) / (20000.0 - (-48000.0))), 0.03f, 0.97f);
+            const float Ny = FMath::Clamp(float(1.0 - (Wy - (-18000.0)) / (24000.0 - (-18000.0))), 0.06f, 0.94f);
+            return FVector2D(Px + Nx * Pw, Py + Ny * Ph);
+        };
+
+        const int32 TotalSites = Mode->GetTotalSiteCount();
+        const int32 WpIdx = Mode->GetActiveWaypointIndex();
+        for (int32 i = 0; i < TotalSites; ++i)
+        {
+            const FVector Loc = Mode->GetSiteLocation(i);
+            const FVector2D Pt = ProjectMap(Loc.X, Loc.Y);
+            const bool bFound = Mode->IsSiteDiscovered(i);
+            if (i == WpIdx) Ink(Pt.X - 8 * S, Pt.Y - 8 * S, 16, 16, .88f, .35f);
+            Ink(Pt.X - 4 * S, Pt.Y - 4 * S, 8, 8, bFound ? .96f : .42f);
+            Text(Mode->GetSiteName(i), Pt.X + 7 * S, Pt.Y - 6 * S, .70f, bFound ? .92f : .58f, Regular);
+        }
+
+        // Player live marker
+        const FVector2D PlPt = ProjectMap(PlayerPos.X, PlayerPos.Y);
+        Ink(PlPt.X - 5 * S, PlPt.Y - 5 * S, 10, 10, 1.f);
+        Ink(PlPt.X - 2 * S, PlPt.Y - 2 * S, 4, 4, .05f);
+        Text(FString::Printf(TEXT("YOU (%+.0f m, %+.0f m)  BIOME: %s"),
+            PlayerPos.X * 0.01, PlayerPos.Y * 0.01, *Mode->GetBiomeAt(PlayerPos)),
+            Mx + 14 * S, My + (Mh - 24) * S, .82f, .86f, Regular);
+    }
+
     if (!Mode->IsMenuOpen()) return;
 
     Ink(0, 0, W/S, H/S, .01f, .70f);

@@ -68,6 +68,13 @@ public:
     void CycleAtmosphere();
     void SetAtmospherePreset(int32 Index);
     FString GetAtmosphereName() const;
+    void ToggleSurveyMap();
+    void SetSurveyMapOpen(bool bOpen);
+    bool IsSurveyMapOpen() const { return bSurveyMapOpen; }
+    int32 GetActiveWaypointIndex() const { return ActiveWaypointIndex; }
+    bool IsSiteDiscovered(int32 Index) const;
+    FString GetSiteName(int32 Index) const;
+    FVector GetSiteLocation(int32 Index) const;
     static FTransform StartView();
 
 private:
@@ -78,6 +85,7 @@ private:
     UPROPERTY() TObjectPtr<UDirectionalLightComponent> WorldSun;
     int32 ActiveWaypointIndex = 7;
     int32 AtmospherePreset = 0;
+    bool bSurveyMapOpen = false;
     UPROPERTY() TObjectPtr<UMaterialInterface> Concrete;
     UPROPERTY() TObjectPtr<UMaterialInterface> Steel;
     UPROPERTY() TObjectPtr<UMaterialInterface> Wood;
