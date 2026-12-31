@@ -655,3 +655,30 @@ bool AGenesisLabGameMode::FastTravelToWaypoint()
     Message = FString::Printf(TEXT("Fast traveled to %s"), *GenesisOpenWorld::GetWaypointName(ActiveWaypointIndex));
     return true;
 }
+
+void AGenesisLabGameMode::ToggleSurveyLog()
+{
+    SetSurveyLogOpen(!bSurveyLogOpen);
+}
+
+void AGenesisLabGameMode::SetSurveyLogOpen(bool bOpen)
+{
+    if (bOpen)
+    {
+        auto* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+        APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+        const FVector Loc = Pawn ? Pawn->GetActorLocation() : FVector::ZeroVector;
+        GenesisOpenWorld::ReadNearestSurveyLog(Loc, ActiveSurveyLogTitle, ActiveSurveyLogBody);
+        bSurveyLogOpen = true;
+        Message = FString::Printf(TEXT("Archived %s (%d/%d)"), *ActiveSurveyLogTitle,
+            GetLoggedTerminalCount(), GetTotalTerminalCount());
+    }
+    else
+    {
+        bSurveyLogOpen = false;
+    }
+}
+
+int32 AGenesisLabGameMode::GetLoggedTerminalCount() const { return GenesisOpenWorld::GetLoggedTerminalCount(); }
+int32 AGenesisLabGameMode::GetTotalTerminalCount() const { return GenesisOpenWorld::GetTotalTerminalCount(); }
+int32 AGenesisLabGameMode::GetAmbientDustCount() const { return GenesisOpenWorld::GetAmbientDustCount(); }

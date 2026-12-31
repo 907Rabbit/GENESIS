@@ -69,6 +69,10 @@ struct FStreamState
     int32 TotalPropsUnloaded = 0;
     int32 TotalStaticInstances = 0;
     bool bChunkPropsDirty = false;
+    TSet<int32> LoggedTerminals;
+    TWeakObjectPtr<UHierarchicalInstancedStaticMeshComponent> DustISM;
+    TArray<FVector> DustOffsets;
+    double DustClock = 0.0;
 };
 
 FStreamState GStream;
@@ -529,6 +533,10 @@ void ResetStreamingState()
     GStream.LastCenterChunk = FIntPoint(INT32_MAX, INT32_MAX);
     GStream.TotalLoaded = 0;
     GStream.TotalUnloaded = 0;
+    GStream.LoggedTerminals.Empty();
+    GStream.DustISM.Reset();
+    GStream.DustOffsets.Empty();
+    GStream.DustClock = 0.0;
 }
 
 void UpdateTerrainStreaming(UWorld* World, const FVector& PlayerLocationCm)
@@ -1087,6 +1095,51 @@ void BuildOpenWorld(
         SpawnPylonRoute({-10400, 1200}, {-44000, 0}, 8);
     }
 
+    // 8g. CORE-005-I: 10 Discoverable Scientific Survey Terminals (all HISM-batched) & Ambient Graphite Dust Weather
+    {
+        for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
+        {
+            const FVector Ft = GetFastTravelLocationCm(i);
+            const FVector Ped(Ft.X + 220.0, Ft.Y + 140.0, Ft.Z - 95.0);
+            SpawnBox(World, Cube, {Ped.X, Ped.Y, Ped.Z + 55.0}, {46, 38, 110}, Steel);
+            SpawnBox(World, Cube, {Ped.X, Ped.Y, Ped.Z + 114.0}, {60, 44, 12}, Concrete, true, FRotator(-24.0, 0.0, 0.0));
+            const FString Tag = FString::Printf(TEXT("SURVEY LOG %02d [J]"), i + 1);
+            SpawnLabel(World, {Ped.X, Ped.Y, Ped.Z + 160.0}, {0, 180, 0}, *Tag, 11.f);
+        }
+
+        // Single HISM for 48 strictly achromatic drifting graphite dust motes
+        if (GStream.TerrainHost.IsValid() && GStream.TerrainRoot.IsValid())
+        {
+            auto* Dust = NewObject<UHierarchicalInstancedStaticMeshComponent>(GStream.TerrainHost.Get());
+            Dust->SetMobility(EComponentMobility::Movable);
+            Dust->SetStaticMesh(Cube);
+            if (Concrete) Dust->SetMaterial(0, Concrete);
+            Dust->SetCastShadow(false);
+            Dust->bAffectDistanceFieldLighting = false;
+            Dust->bAffectDynamicIndirectLighting = false;
+            Dust->SetSimulatePhysics(false);
+            Dust->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Dust->SetupAttachment(GStream.TerrainRoot.Get());
+            GStream.TerrainHost->AddInstanceComponent(Dust);
+            Dust->RegisterComponent();
+            GStream.DustISM = Dust;
+            GStream.DustOffsets.Reserve(48);
+            TArray<FTransform> InitXforms;
+            InitXforms.Reserve(48);
+            for (int32 D = 0; D < 48; ++D)
+            {
+                const uint32 H = HashCombine(GetTypeHash(D * 2654435761u), GetTypeHash(D * 2246822519u));
+                const double Ox = double(int32(H % 2400) - 1200);
+                const double Oy = double(int32((H >> 10) % 2400) - 1200);
+                const double Oz = double(int32((H >> 20) % 600) - 100);
+                GStream.DustOffsets.Add(FVector(Ox, Oy, Oz));
+                const double Sc = 0.032 + 0.025 * double(D % 3);
+                InitXforms.Add(FTransform(FRotator::ZeroRotator, FVector(Ox, Oy, Oz + 200.0), FVector(Sc, Sc, Sc)));
+            }
+            for (const FTransform& Xf : InitXforms) { Dust->AddInstance(Xf, true); }
+        }
+    }
+
     // 9. Horizon Megastructure Spires around R = 148 m
     for (int32 Index = 0; Index < 8; ++Index)
     {
@@ -1209,5 +1262,67 @@ FVector GetFastTravelLocationCm(int32 SiteIndex)
     case 9: return FVector(-2200.0, 30750.0, 580.0);          // NORTH POLAR RELAY plaza
     default: return FVector(-335.0, -180.0, 94.0);
     }
+}
+
+namespace
+{
+constexpr const TCHAR* SurveyLogBodies[] = {
+    TEXT("LOG 01 / LAB 01: Primary fixed-point 1 kHz authoritative inertia rail calibrated. Zero Chaos drift confirmed across 10,000 ticks."),
+    TEXT("LOG 02 / MONOLITH ARRAY: Nine drafted basalt-graphite resonance pillars aligned to the basin datum. Acoustic echoes decay in 1.4 s."),
+    TEXT("LOG 03 / OBSERVATION RIDGE: +10 m elevated geodetic benchmark. Clear sightline across Basin, West Portal, and North Vault."),
+    TEXT("LOG 04 / FIELD STATION 02: Outdoor authoritative test rail synchronized directly with CORE simulation host under open sky."),
+    TEXT("LOG 05 / ARCHIVE VAULT: Ribbed concrete specimen gallery storing 48 baseline graphite reference artifacts and survey plates."),
+    TEXT("LOG 06 / CONTAINMENT ROTUNDA 03: Octagonal five-ring core housing drafting consoles and elevated catwalk link to Monolith Array."),
+    TEXT("LOG 07 / FAR WEST BEACON: 440 m outer-expanse streaming verification spire. Terrain chunks recycle smoothly within 25-chunk bound."),
+    TEXT("LOG 08 / RIFT CANYON OUTPOST: -13.5 m dry tectonic trench spanned by 94 m suspension truss bridge and 3-flight switchback descent."),
+    TEXT("LOG 09 / BADLANDS OBSERVATORY: +16.5 m cantilevered spire overlooking terraced Fractured Badlands mesa strata."),
+    TEXT("LOG 10 / NORTH POLAR RELAY: +320 m N 48 m transmission mast linked underground via the 107 m Subterranean Archive Transit Conduit."),
+};
+} // namespace
+
+bool ReadNearestSurveyLog(const FVector& PlayerLocationCm, FString& OutTitle, FString& OutBody)
+{
+    int32 BestIdx = 0;
+    double BestDist = TNumericLimits<double>::Max();
+    for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
+    {
+        const double D = FVector2D::Distance(FVector2D(PlayerLocationCm.X, PlayerLocationCm.Y),
+            FVector2D(Landmarks[i].X, Landmarks[i].Y));
+        if (D < BestDist) { BestDist = D; BestIdx = i; }
+    }
+    GStream.LoggedTerminals.Add(BestIdx);
+    OutTitle = FString::Printf(TEXT("SCIENTIFIC SURVEY LOG %02d / %s"), BestIdx + 1, Landmarks[BestIdx].Name);
+    OutBody = SurveyLogBodies[BestIdx];
+    return true;
+}
+
+int32 GetLoggedTerminalCount() { return GStream.LoggedTerminals.Num(); }
+int32 GetTotalTerminalCount() { return UE_ARRAY_COUNT(Landmarks); }
+int32 GetAmbientDustCount() { return GStream.DustISM.IsValid() ? GStream.DustISM->GetInstanceCount() : 0; }
+
+void UpdateAmbientDust(const FVector& PlayerLocationCm, double DeltaSeconds)
+{
+    if (!GStream.DustISM.IsValid() || GStream.DustOffsets.Num() == 0) return;
+    GStream.DustClock += DeltaSeconds;
+    const bool bOut = IsOutdoors(PlayerLocationCm);
+    GStream.DustISM->SetVisibility(bOut);
+    if (!bOut) return;
+
+    TArray<FTransform> Xforms;
+    Xforms.SetNumUninitialized(GStream.DustOffsets.Num());
+    for (int32 i = 0; i < GStream.DustOffsets.Num(); ++i)
+    {
+        FVector& Off = GStream.DustOffsets[i];
+        Off.X += DeltaSeconds * (45.0 + 18.0 * (i % 3));
+        Off.Y += DeltaSeconds * (16.0 * FMath::Sin(GStream.DustClock * 0.4 + i));
+        if (Off.X > 1200.0) Off.X -= 2400.0;
+        if (Off.Y > 1200.0) Off.Y -= 2400.0;
+        if (Off.Y < -1200.0) Off.Y += 2400.0;
+        const double FloatZ = 35.0 * FMath::Sin(GStream.DustClock * 0.9 + i * 0.7);
+        const FVector Pos(PlayerLocationCm.X + Off.X, PlayerLocationCm.Y + Off.Y, PlayerLocationCm.Z + Off.Z + FloatZ);
+        const double Sc = 0.032 + 0.025 * double(i % 3);
+        Xforms[i] = FTransform(FRotator(0.0, GStream.DustClock * 18.0 + i * 23.0, 0.0), Pos, FVector(Sc, Sc, Sc));
+    }
+    GStream.DustISM->BatchUpdateInstancesTransforms(0, Xforms, true, true, true);
 }
 } // namespace GenesisOpenWorld

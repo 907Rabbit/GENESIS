@@ -608,6 +608,23 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         }
         break;
     case 40:
+        // CORE-005-I: Verify Scientific Survey Terminal reading [J] & 48 Ambient Graphite Dust motes
+        SetSurveyLogOpen(true);
+        Next();
+        break;
+    case 41:
+        if (StageTime < 0.35) break;
+        {
+            QualificationTrace += FString::Printf(TEXT("SurveyTerminal logged=%d/%d dust_motes=%d\n"),
+                GetLoggedTerminalCount(), GetTotalTerminalCount(), GetAmbientDustCount());
+            if (!CheckQualification(IsSurveyLogOpen() && GetLoggedTerminalCount() >= 1 && GetAmbientDustCount() == 48,
+                TEXT("CORE-005-I Scientific Survey Terminal lore [J] & 48 ambient graphite dust motes verified"))) return;
+            Capture(TEXT("22-world-survey-terminal"));
+            SetSurveyLogOpen(false);
+            Next();
+        }
+        break;
+    case 42:
         SetAtmospherePreset(0);
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
@@ -622,7 +639,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 41:
+    case 43:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

@@ -61,4 +61,9 @@ namespace GenesisOpenWorld
     int32 GetInstancedBatchCount();
     int32 GetTotalStaticInstances();
     FVector GetFastTravelLocationCm(int32 SiteIndex);
+    bool ReadNearestSurveyLog(const FVector& PlayerLocationCm, FString& OutTitle, FString& OutBody);
+    int32 GetLoggedTerminalCount();
+    int32 GetTotalTerminalCount();
+    void UpdateAmbientDust(const FVector& PlayerLocationCm, double DeltaSeconds);
+    int32 GetAmbientDustCount();
 }

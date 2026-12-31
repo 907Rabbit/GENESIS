@@ -82,6 +82,14 @@ public:
     bool IsQualityGraphicsPreset() const { return bQualityGraphics; }
     FString GetGraphicsPresetName() const { return bQualityGraphics ? TEXT("QUALITY") : TEXT("PERFORMANCE"); }
     bool FastTravelToWaypoint();
+    void ToggleSurveyLog();
+    void SetSurveyLogOpen(bool bOpen);
+    bool IsSurveyLogOpen() const { return bSurveyLogOpen; }
+    FString GetActiveSurveyLogTitle() const { return ActiveSurveyLogTitle; }
+    FString GetActiveSurveyLogBody() const { return ActiveSurveyLogBody; }
+    int32 GetLoggedTerminalCount() const;
+    int32 GetTotalTerminalCount() const;
+    int32 GetAmbientDustCount() const;
     static FTransform StartView();
 
 private:
@@ -94,6 +102,9 @@ private:
     int32 AtmospherePreset = 0;
     bool bSurveyMapOpen = false;
     bool bQualityGraphics = false;
+    bool bSurveyLogOpen = false;
+    FString ActiveSurveyLogTitle;
+    FString ActiveSurveyLogBody;
     UPROPERTY() TObjectPtr<UMaterialInterface> Concrete;
     UPROPERTY() TObjectPtr<UMaterialInterface> Steel;
     UPROPERTY() TObjectPtr<UMaterialInterface> Wood;

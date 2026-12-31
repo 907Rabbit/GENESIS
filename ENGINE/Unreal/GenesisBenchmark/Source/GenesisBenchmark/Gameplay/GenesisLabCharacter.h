@@ -44,4 +44,5 @@ private:
     void ToggleSurveyMap();
     void ToggleGraphicsPreset();
     void FastTravelToWaypoint();
+    void ToggleSurveyLog();
 };

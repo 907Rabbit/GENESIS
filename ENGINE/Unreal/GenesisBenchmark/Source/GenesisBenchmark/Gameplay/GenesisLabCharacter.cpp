@@ -96,3 +96,5 @@ void AGenesisLabCharacter::ToggleSurveyMap() { if (CanNavigate()) Lab()->ToggleS
 
 void AGenesisLabCharacter::ToggleGraphicsPreset() { if (CanNavigate()) Lab()->ToggleGraphicsPreset(); }
 void AGenesisLabCharacter::FastTravelToWaypoint() { if (CanNavigate()) Lab()->FastTravelToWaypoint(); }
+
+void AGenesisLabCharacter::ToggleSurveyLog() { if (CanNavigate()) Lab()->ToggleSurveyLog(); }

@@ -77,8 +77,8 @@ void AGenesisLabHUD::DrawHUD()
     Text(FString::Printf(TEXT("ATMO [V] %s  |  GFX [F2] %s  |  SITES %d/%d"),
         *Mode->GetAtmosphereName(), *Mode->GetGraphicsPresetName(), Mode->GetDiscoveredSiteCount(), Mode->GetTotalSiteCount()),
         CompX + 12 * S, T + 48 * S, .85f, .74f, Regular);
-    Text(FString::Printf(TEXT("CHUNK (%d,%d) %d/25  |  PROPS %d  |  NEAREST %s"),
-        Chunk.X, Chunk.Y, Mode->GetActiveChunkCount(), Mode->GetActiveProceduralProps(), *Nearest),
+    Text(FString::Printf(TEXT("CHUNK (%d,%d) %d/25  |  LOGS %d/%d [J]  |  NEAREST %s"),
+        Chunk.X, Chunk.Y, Mode->GetActiveChunkCount(), Mode->GetLoggedTerminalCount(), Mode->GetTotalTerminalCount(), *Nearest),
         CompX + 12 * S, T + 68 * S, .80f, .62f, Regular);
 
     // Subtle achromatic 3D waypoint beacon when outdoors
@@ -209,6 +209,22 @@ void AGenesisLabHUD::DrawHUD()
         Text(FString::Printf(TEXT("YOU (%+.0f m, %+.0f m)  BIOME: %s"),
             PlayerPos.X * 0.01, PlayerPos.Y * 0.01, *Mode->GetBiomeAt(PlayerPos)),
             Mx + 14 * S, My + (Mh - 24) * S, .82f, .86f, Regular);
+    }
+
+    // Graphite Scientific Survey Terminal Lore Card [J]
+    if (Mode->IsSurveyLogOpen() && !Mode->IsMenuOpen())
+    {
+        const float Lw = 620.f, Lh = 104.f;
+        const float Lx = (W - Lw * S) * 0.5f;
+        const float Ly = H - 196.f * S;
+        Ink(Lx, Ly, Lw, Lh, .02f, .94f);
+        Ink(Lx, Ly, Lw, 2, .90f);
+        Text(FString::Printf(TEXT("%s   |   LOGS %d/%d   |   [J] CLOSE"),
+            *Mode->GetActiveSurveyLogTitle(), Mode->GetLoggedTerminalCount(), Mode->GetTotalTerminalCount()),
+            Lx + 14 * S, Ly + 12 * S, .90f, .96f, Regular);
+        Text(Mode->GetActiveSurveyLogBody(), Lx + 14 * S, Ly + 40 * S, .84f, .82f, Regular);
+        Text(TEXT("AUTHORITATIVE ARCHIVE RECORD  /  GENESIS CORE-005"),
+            Lx + 14 * S, Ly + 74 * S, .76f, .58f, Regular);
     }
 
     if (!Mode->IsMenuOpen()) return;
