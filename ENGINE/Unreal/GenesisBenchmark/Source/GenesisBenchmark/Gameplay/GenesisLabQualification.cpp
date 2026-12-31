@@ -650,13 +650,44 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             QualificationTrace += FString::Printf(TEXT("ArchiveSpire pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d exp_save_ok=%d\n"),
                 Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), bRoundTrip ? 1 : 0);
             if (!CheckQualification(Pos.Z > 3200.0 && Region == TEXT("INFINITE ARCHIVE SPIRE") &&
-                GetDiscoveredSiteCount() == GetTotalSiteCount() && bRoundTrip,
+                GetDiscoveredSiteCount() >= 11 && bRoundTrip,
                 TEXT("CORE-005-J Infinite Archive Spire (+30 m summit, 11/11 sites) & F6/F7 exploration save/load verified"))) return;
             Capture(TEXT("23-world-archive-spire"));
             Next();
         }
         break;
     case 44:
+        // CORE-005-K: Site #12 BASALT CAVERN GROTTO (stepped overhang cavern) & Collectible Specimen -> Authoritative Lab Measure
+        SetWaypointIndex(11);
+        Pawn->SetActorLocation(FVector(12850.0, -11000.0, -1350.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(4.0, 0.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 45:
+        if (StageTime < 0.75)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Region = GetPlayerRegion(Pos);
+            const bool bCollected = CollectOrLoadSpecimen();
+            Capture(TEXT("24-world-basalt-cavern"));
+            // Bring collected 2 kg Basalt Cavern Core back to Lab 01 and load onto authoritative CORE rail
+            Pawn->SetActorLocation(FVector(-335.0, -180.0, 94.0), false, nullptr, ETeleportType::TeleportPhysics);
+            const bool bLoadedLab = CollectOrLoadSpecimen();
+            const bool bAuthOk = bLoadedLab && Read().Entity != 0 && FMath::Abs(Read().Mass - 2.0) < 0.01;
+            QualificationTrace += FString::Printf(TEXT("BasaltCavern pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d collected=%d lab_mass=%.1f\n"),
+                Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), Read().Mass);
+            if (!CheckQualification(Region == TEXT("BASALT CAVERN GROTTO") && GetDiscoveredSiteCount() == GetTotalSiteCount() &&
+                bCollected && bAuthOk,
+                TEXT("CORE-005-K Basalt Cavern Grotto (12/12 sites) & collectible 2 kg specimen measured on authoritative rail"))) return;
+            Next();
+        }
+        break;
+    case 46:
         SetAtmospherePreset(0);
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
@@ -671,7 +702,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 45:
+    case 47:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

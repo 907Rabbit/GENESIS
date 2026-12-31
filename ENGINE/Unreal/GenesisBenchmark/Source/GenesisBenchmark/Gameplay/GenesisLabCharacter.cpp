@@ -101,3 +101,5 @@ void AGenesisLabCharacter::ToggleSurveyLog() { if (CanNavigate()) Lab()->ToggleS
 
 void AGenesisLabCharacter::SaveExplorationProgress() { if (CanNavigate()) Lab()->SaveExplorationProgress(); }
 void AGenesisLabCharacter::LoadExplorationProgress() { if (CanNavigate()) Lab()->LoadExplorationProgress(); }
+
+void AGenesisLabCharacter::CollectOrLoadSpecimen() { if (CanNavigate()) Lab()->CollectOrLoadSpecimen(); }

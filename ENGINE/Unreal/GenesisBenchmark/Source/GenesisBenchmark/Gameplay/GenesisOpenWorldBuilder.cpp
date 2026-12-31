@@ -40,6 +40,7 @@ constexpr FLandmark Landmarks[] = {
     { TEXT("BADLANDS OBSERVATORY"), -21000.0, -11000.0, 2600.0 },
     { TEXT("NORTH POLAR RELAY"), -2200.0,  32000.0, 2800.0 },
     { TEXT("INFINITE ARCHIVE SPIRE"), -14500.0, 16500.0, 2800.0 },
+    { TEXT("BASALT CAVERN GROTTO"),  13000.0, -11000.0, 2800.0 },
 };
 
 struct FStreamState
@@ -74,6 +75,8 @@ struct FStreamState
     TWeakObjectPtr<UHierarchicalInstancedStaticMeshComponent> DustISM;
     TArray<FVector> DustOffsets;
     double DustClock = 0.0;
+    TSet<int32> CollectedSpecimens;
+    int32 CarriedSpecimenIdx = -1;
 };
 
 FStreamState GStream;
@@ -440,6 +443,8 @@ double SampleTerrainHeightCm(double X, double Y)
         Z = FMath::Lerp(480.0, Z, SmoothStep(1300.0, 2400.0, PolarD));
         const double SpireD = FVector2D::Distance(FVector2D(X, Y), FVector2D(-14500.0, 16500.0));
         Z = FMath::Lerp(480.0, Z, SmoothStep(1350.0, 2450.0, SpireD));
+        const double CavD = FVector2D::Distance(FVector2D(X, Y), FVector2D(13000.0, -11000.0));
+        Z = FMath::Lerp(-1350.0, Z, SmoothStep(1200.0, 2200.0, CavD));
         if (Y > 19600.0 && Y < 31200.0)
         {
             const double CondDx = FMath::Abs(X - (-2200.0));
@@ -540,6 +545,8 @@ void ResetStreamingState()
     GStream.DustISM.Reset();
     GStream.DustOffsets.Empty();
     GStream.DustClock = 0.0;
+    GStream.CollectedSpecimens.Empty();
+    GStream.CarriedSpecimenIdx = -1;
 }
 
 void UpdateTerrainStreaming(UWorld* World, const FVector& PlayerLocationCm)
@@ -1142,6 +1149,47 @@ void BuildOpenWorld(
         SpawnLabel(World, {Cx, Cy - 820, BaseZ + 3260}, {0, -90, 0}, TEXT("INFINITE ARCHIVE SPIRE  /  +30 M SUMMIT"), 20.f);
     }
 
+    // 8f3. CORE-005-K: Site #12 BASALT CAVERN GROTTO (13000, -11000) — Stepped Procedural Overhang Cavern & 5 Field Specimen Plinths (HISM-batched)
+    {
+        const double Cx = 13000.0, Cy = -11000.0, FloorZ = -1350.0;
+        // Cavern floor terrace & back canyon wall
+        SpawnBox(World, Cube, {Cx + 600, Cy, FloorZ - 18}, {3200, 2600, 36}, Concrete);
+        SpawnBox(World, Cube, {Cx + 2100, Cy, FloorZ + 620}, {180, 2600, 1240}, Stone);
+        // Dramatic cantilevered stepped graphite rock overhang strata forming a vaulted cavern ceiling
+        for (int32 Layer = 0; Layer < 6; ++Layer)
+        {
+            const double Lx = Cx + 1500.0 - Layer * 280.0;
+            const double Lz = FloorZ + 520.0 + Layer * 155.0;
+            const double Lw = 1400.0 + Layer * 340.0;
+            SpawnBox(World, Cube, {Lx, Cy, Lz}, {Lw, 2500.0 - Layer * 120.0, 165.0}, Stone);
+        }
+        // Massive stepped cavern side buttresses & central basalt pillars
+        for (double Sy : {-1120.0, 1120.0})
+        {
+            SpawnBox(World, Cube, {Cx + 700, Cy + Sy, FloorZ + 440}, {2600, 260, 880}, Stone);
+            SpawnBox(World, Cube, {Cx + 200, Cy + Sy * 0.72, FloorZ + 380}, {220, 220, 760}, Steel);
+        }
+        SpawnLamp(World, {Cx + 750, Cy, FloorZ + 440}, 2200.f, 2.5f);
+        SpawnLamp(World, {Cx + 1550, Cy, FloorZ + 380}, 1800.f, 2.2f);
+        SpawnLabel(World, {Cx + 1850, Cy, FloorZ + 280}, {0, 180, 0}, TEXT("BASALT CAVERN GROTTO  /  -13.5 M"), 20.f);
+
+        // 5 Collectible Field Specimen Plinths (1 kg / 2 kg authoritative test samples)
+        struct FSpecDef { double X, Y, Z; const TCHAR* Tag; };
+        const FSpecDef SpecDefs[] = {
+            { 13450.0, -11000.0, -1350.0, TEXT("SPECIMEN 01: BASALT CORE (2 KG) [K]") },
+            { 13000.0,    -450.0, -1350.0, TEXT("SPECIMEN 02: CANYON STRATA (1 KG) [K]") },
+            {-20750.0, -11000.0,  1650.0, TEXT("SPECIMEN 03: BADLANDS MESA (2 KG) [K]") },
+            { -2200.0,  31450.0,   480.0, TEXT("SPECIMEN 04: POLAR ALLOY (1 KG) [K]") },
+            {-14500.0,  16250.0,  3480.0, TEXT("SPECIMEN 05: ARCHIVE PLATE (2 KG) [K]") },
+        };
+        for (const auto& S : SpecDefs)
+        {
+            SpawnBox(World, Cube, {S.X, S.Y, S.Z + 42.0}, {60, 60, 84}, Steel);
+            SpawnBox(World, Cube, {S.X, S.Y, S.Z + 98.0}, {32, 32, 32}, Concrete, true, FRotator(0, 45.0, 0));
+            SpawnLabel(World, {S.X, S.Y, S.Z + 145.0}, {0, 180, 0}, S.Tag, 10.f);
+        }
+    }
+
     // 8g. CORE-005-I: 10 Discoverable Scientific Survey Terminals (all HISM-batched) & Ambient Graphite Dust Weather
     {
         for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
@@ -1308,6 +1356,7 @@ FVector GetFastTravelLocationCm(int32 SiteIndex)
     case 8: return FVector(-21200.0, -11000.0, 1750.0);       // BADLANDS OBSERVATORY deck
     case 9: return FVector(-2200.0, 30750.0, 580.0);          // NORTH POLAR RELAY plaza
     case 10: return FVector(-14500.0, 15900.0, 3480.0 + 100.0); // INFINITE ARCHIVE SPIRE summit
+    case 11: return FVector(12750.0, -11000.0, -1350.0 + 100.0); // BASALT CAVERN GROTTO
     default: return FVector(-335.0, -180.0, 94.0);
     }
 }
@@ -1326,6 +1375,7 @@ constexpr const TCHAR* SurveyLogBodies[] = {
     TEXT("LOG 09 / BADLANDS OBSERVATORY: +16.5 m cantilevered spire overlooking terraced Fractured Badlands mesa strata."),
     TEXT("LOG 10 / NORTH POLAR RELAY: +320 m N 48 m transmission mast linked underground via the 107 m Subterranean Archive Transit Conduit."),
     TEXT("LOG 11 / INFINITE ARCHIVE SPIRE: Five-tier +30 m vertical concrete atrium housing upper geodetic sky-bridge and archive galleries."),
+    TEXT("LOG 12 / BASALT CAVERN GROTTO: Stepped overhang cavern carved at -13.5 m into the east Rift Canyon wall; rich in 2 kg dense basalt cores."),
 };
 } // namespace
 
@@ -1398,5 +1448,52 @@ void RestoreSurveyMasks(uint32 DiscoveredMask, uint32 LoggedMask)
         if (DiscoveredMask & (1u << i)) GStream.DiscoveredSites.Add(i);
         if (LoggedMask & (1u << i)) GStream.LoggedTerminals.Add(i);
     }
+}
+
+namespace
+{
+struct FFieldSpecimen
+{
+    const TCHAR* Name;
+    double X, Y, MassKg;
+};
+constexpr FFieldSpecimen FieldSpecimens[] = {
+    { TEXT("BASALT CAVERN CORE"),   13450.0, -11000.0, 2.0 },
+    { TEXT("RIFT CANYON STRATA"),   13000.0,   -450.0, 1.0 },
+    { TEXT("BADLANDS MESA SAMPLE"),-20750.0, -11000.0, 2.0 },
+    { TEXT("POLAR RELAY ALLOY"),    -2200.0,  31450.0, 1.0 },
+    { TEXT("ARCHIVE SPIRE PLATE"), -14500.0,  16250.0, 2.0 },
+};
+} // namespace
+
+bool TryCollectNearestSpecimen(const FVector& PlayerLocationCm, FString& OutName, double& OutMassKg)
+{
+    int32 Best = -1;
+    double BestDist = 2200.0; // within 22 m of specimen plinth
+    for (int32 i = 0; i < UE_ARRAY_COUNT(FieldSpecimens); ++i)
+    {
+        const double D = FVector2D::Distance(FVector2D(PlayerLocationCm.X, PlayerLocationCm.Y),
+            FVector2D(FieldSpecimens[i].X, FieldSpecimens[i].Y));
+        if (D < BestDist) { BestDist = D; Best = i; }
+    }
+    if (Best < 0) return false;
+    GStream.CollectedSpecimens.Add(Best);
+    GStream.CarriedSpecimenIdx = Best;
+    OutName = FieldSpecimens[Best].Name;
+    OutMassKg = FieldSpecimens[Best].MassKg;
+    return true;
+}
+
+int32 GetCollectedSpecimenCount() { return GStream.CollectedSpecimens.Num(); }
+int32 GetTotalSpecimenCount() { return UE_ARRAY_COUNT(FieldSpecimens); }
+FString GetCarriedSpecimenName()
+{
+    return (GStream.CarriedSpecimenIdx >= 0 && GStream.CarriedSpecimenIdx < UE_ARRAY_COUNT(FieldSpecimens))
+        ? FString(FieldSpecimens[GStream.CarriedSpecimenIdx].Name) : TEXT("NONE");
+}
+double GetCarriedSpecimenMassKg()
+{
+    return (GStream.CarriedSpecimenIdx >= 0 && GStream.CarriedSpecimenIdx < UE_ARRAY_COUNT(FieldSpecimens))
+        ? FieldSpecimens[GStream.CarriedSpecimenIdx].MassKg : 0.0;
 }
 } // namespace GenesisOpenWorld

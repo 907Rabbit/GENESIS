@@ -47,4 +47,5 @@ private:
     void ToggleSurveyLog();
     void SaveExplorationProgress();
     void LoadExplorationProgress();
+    void CollectOrLoadSpecimen();
 };

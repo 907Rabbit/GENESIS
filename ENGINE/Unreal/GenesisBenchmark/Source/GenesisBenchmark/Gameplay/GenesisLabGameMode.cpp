@@ -729,3 +729,43 @@ bool AGenesisLabGameMode::LoadExplorationProgress()
     Message = TEXT("Exploration progress restored [F7]");
     return true;
 }
+
+bool AGenesisLabGameMode::CollectOrLoadSpecimen()
+{
+    auto* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+    APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+    if (!Pawn) return false;
+    const FVector Loc = Pawn->GetActorLocation();
+
+    // 1. If inside Lab 01 or at Field Station 02 Pad and carrying a field specimen, load it onto the authoritative CORE rail!
+    const bool bAtLabOrPad = !GenesisOpenWorld::IsOutdoors(Loc) || GenesisOpenWorld::IsNearFieldPad(Loc);
+    const double CarriedMass = GenesisOpenWorld::GetCarriedSpecimenMassKg();
+    if (bAtLabOrPad && CarriedMass > 0.5)
+    {
+        if (Read().Entity) RemoveBody();
+        if (FMath::Abs(GetSpawnMass() - CarriedMass) > 0.1) ChangeMass();
+        const bool bSpawned = SpawnBody();
+        if (bSpawned)
+        {
+            Message = FString::Printf(TEXT("Loaded field specimen [%s, %.0f kg] onto authoritative rail"),
+                *GenesisOpenWorld::GetCarriedSpecimenName(), CarriedMass);
+        }
+        return bSpawned;
+    }
+
+    // 2. Otherwise collect nearest field specimen within 22 m
+    FString SpecName;
+    double SpecMass = 0.0;
+    if (GenesisOpenWorld::TryCollectNearestSpecimen(Loc, SpecName, SpecMass))
+    {
+        Message = FString::Printf(TEXT("Collected specimen: %s (%.0f kg) [%d/%d] — bring to Lab 01 or Field Pad 02 [K]"),
+            *SpecName, SpecMass, GetCollectedSpecimenCount(), GetTotalSpecimenCount());
+        return true;
+    }
+    Message = TEXT("No field specimen nearby (explore sites or return to Lab 01 / Field Pad 02 with a specimen)");
+    return false;
+}
+
+int32 AGenesisLabGameMode::GetCollectedSpecimenCount() const { return GenesisOpenWorld::GetCollectedSpecimenCount(); }
+int32 AGenesisLabGameMode::GetTotalSpecimenCount() const { return GenesisOpenWorld::GetTotalSpecimenCount(); }
+FString AGenesisLabGameMode::GetCarriedSpecimenName() const { return GenesisOpenWorld::GetCarriedSpecimenName(); }

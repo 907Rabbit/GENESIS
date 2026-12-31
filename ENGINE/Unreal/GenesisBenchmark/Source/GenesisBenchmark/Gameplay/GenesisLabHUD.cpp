@@ -77,8 +77,8 @@ void AGenesisLabHUD::DrawHUD()
     Text(FString::Printf(TEXT("ATMO [V] %s  |  GFX [F2] %s  |  SITES %d/%d"),
         *Mode->GetAtmosphereName(), *Mode->GetGraphicsPresetName(), Mode->GetDiscoveredSiteCount(), Mode->GetTotalSiteCount()),
         CompX + 12 * S, T + 48 * S, .85f, .74f, Regular);
-    Text(FString::Printf(TEXT("CHUNK (%d,%d) %d/25  |  LOGS %d/%d [J]  |  NEAREST %s"),
-        Chunk.X, Chunk.Y, Mode->GetActiveChunkCount(), Mode->GetLoggedTerminalCount(), Mode->GetTotalTerminalCount(), *Nearest),
+    Text(FString::Printf(TEXT("CHUNK (%d,%d) %d/25 | LOGS %d/%d [J] | SPEC %d/%d [K] | %s"),
+        Chunk.X, Chunk.Y, Mode->GetActiveChunkCount(), Mode->GetLoggedTerminalCount(), Mode->GetTotalTerminalCount(), Mode->GetCollectedSpecimenCount(), Mode->GetTotalSpecimenCount(), *Nearest),
         CompX + 12 * S, T + 68 * S, .80f, .62f, Regular);
 
     // Subtle achromatic 3D waypoint beacon when outdoors
@@ -190,6 +190,7 @@ void AGenesisLabHUD::DrawHUD()
             DrawRoute(0, 2); DrawRoute(2, 4); DrawRoute(4, 9);
             DrawRoute(0, 3);
             if (Mode->GetTotalSiteCount() >= 11) DrawRoute(4, 10);
+            if (Mode->GetTotalSiteCount() >= 12) DrawRoute(7, 11);
         }
         const int32 TotalSites = Mode->GetTotalSiteCount();
         const int32 WpIdx = Mode->GetActiveWaypointIndex();

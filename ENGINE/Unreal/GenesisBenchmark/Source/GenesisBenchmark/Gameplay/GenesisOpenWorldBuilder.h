@@ -69,4 +69,9 @@ namespace GenesisOpenWorld
     uint32 GetDiscoveredSitesMask();
     uint32 GetLoggedTerminalsMask();
     void RestoreSurveyMasks(uint32 DiscoveredMask, uint32 LoggedMask);
+    bool TryCollectNearestSpecimen(const FVector& PlayerLocationCm, FString& OutName, double& OutMassKg);
+    int32 GetCollectedSpecimenCount();
+    int32 GetTotalSpecimenCount();
+    FString GetCarriedSpecimenName();
+    double GetCarriedSpecimenMassKg();
 }

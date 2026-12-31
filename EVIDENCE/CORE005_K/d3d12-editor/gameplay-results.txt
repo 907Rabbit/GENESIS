@@ -1,0 +1,119 @@
+PASS initialized real lab mode, sole lease, proxy Chaos disabled, 25 streamed chunks
+InstancedBatches static_batches=6 static_instances=591 prop_batches=2
+PASS CORE-005-F open-world static architecture batched into <=8 ISM draw calls
+PASS walking and camera input moved the player
+PASS sprint sets navigation speed
+PASS jump moved the player upward
+PASS spawn at zero line, capacity enforced
+PASS player view trace selected the generation-aware body
+PASS 1 kg sample after 1 N s: +1.000 m/s
+PASS resume after impulse
+PASS running tick moved authoritative body and synchronized proxy
+Motion tick=7034 x_m=2.950000000 vx_m_per_s=1.000000000
+PASS pause enabled
+PASS paused tick held while player continued moving
+PASS one 1 ms tick and matched world/scheduler save
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS restore recovered earlier tick and cleared selection
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS deterministic continuation: world, scheduler and position identical
+PASS malformed save rejected with world and scheduler unchanged
+PASS reset removed object, selection and proxy
+PASS 2 kg sample uses a fresh generation and stale impulse rejects
+PASS second trace selected the replacement body
+PASS 2 kg sample after 1 N s: +0.500 m/s
+PASS menu pauses and sensitivity changes
+PASS explicit removal clears authoritative body and selection
+PASS fresh sample loaded for travel-limit test
+PASS travel-limit run began at +1.500 m/s, excess impulse rejected
+Travel limit tick=13122 x_m=10.798500000 vx_m_per_s=1.500000000
+PASS measurement limit paused before contact without changing physical velocity
+WorldPortal pos=(-853.5,46.9,75.9) ground_z=-24.0 region=WEST PORTAL APRON
+PASS CORE-005-A west portal opens seamlessly onto walkable exterior terrain
+WorldMonoliths pos=(-3877.0,976.6,-227.6) ground_z=-327.0 region=MONOLITH ARRAY
+PASS CORE-005-A procedural terrain supports walking toward Monolith Array
+WorldRidge pos=(-2200.0,7800.0,1299.1) region=OBSERVATION RIDGE
+PASS CORE-005-A Observation Ridge vantage elevated (>6 m) and region telemetry verified
+ArchiveVault pos=(-2200.0,17662.4,570.1) region=ARCHIVE VAULT chunks=25
+PASS CORE-005-B enterable Archive Vault traversed cleanly along vaulted aisle
+PASS CORE-005-B spawned 1 kg authoritative sample for Field Pad 02 outdoor test
+PASS CORE-005-B Field Pad 02 outdoor view-trace selected & impulsed authoritative body (+1.000 m/s)
+FieldPad02 tick=13977 x_m=2.6550 vx=1.000 synced=1
+PASS CORE-005-B Field Pad 02 outdoor proxy synchronized to CORE authoritative motion
+Streamed440m pos=(-43383.3,0.0,435.3) dist_m=433.8 ground_z=320.0 active=25 loaded=90 unloaded=65
+PASS CORE-005-B chunk-streamed terrain beyond 400 m loaded/unloaded with bounded memory (<=25 chunks)
+ProceduralProps active=32 unloaded=67 sites=6/12
+PASS CORE-005-C procedural chunk props spawned & unloaded deterministically
+Rotunda03 pos=(-9759.9,1200.0,210.1) region=CONTAINMENT ROTUNDA 03 sites=7/12
+PASS CORE-005-C enterable Containment Rotunda 03 & site discovery verified
+RiftBridge pos=(11182.1,0.0,270.1) biome=RIFT CANYON atmo=LOW RAKING SHADOWS
+PASS CORE-005-D Rift Canyon Suspension Bridge, biome & Low Raking Shadows verified
+CanyonFloor pos=(12764.5,-48.0,-1259.8) region=RIFT CANYON OUTPOST sites=8/12
+PASS CORE-005-D Rift Canyon Floor Outpost (-13.5 m) & all 8/8 sites surveyed
+BadlandsObs pos=(-21261.0,-10920.1,1740.2) biome=FRACTURED BADLANDS region=BADLANDS OBSERVATORY atmo=DEEP ARCHIVE MIST sites=9/12
+PASS CORE-005-E Badlands Observatory Spire (+16.5 m), Deep Archive Mist & all 9/9 sites surveyed
+PASS CORE-005-E In-World Graphite Tactical Survey Map overlay verified
+PolarRelay pos=(-2200.0,30850.9,570.1) region=NORTH POLAR RELAY sites=10/12 batches=6 instances=591
+PASS CORE-005-G North Polar Relay Tower (+320 m N), Transit Conduit & all 10/10 sites surveyed
+PASS CORE-005-H Fast Travel to surveyed Rift Canyon Bridge succeeded
+QualityPreset gfx=QUALITY pos=(11000.0,0.0,270.1) dt_ms=38.17
+PASS CORE-005-H QUALITY graphics preset (Lumen GI + VSM + TSR) & Fast Travel verified
+PASS CORE-005-H returned to PERFORMANCE preset & Lab 01 Rooftop Observatory verified
+SurveyTerminal logged=1/12 dust_motes=48
+PASS CORE-005-I Scientific Survey Terminal lore [J] & 48 ambient graphite dust motes verified
+ArchiveSpire pos=(-14500.0,16045.9,3570.1) region=INFINITE ARCHIVE SPIRE sites=11/12 exp_save_ok=1
+PASS CORE-005-J Infinite Archive Spire (+30 m summit, 11/11 sites) & F6/F7 exploration save/load verified
+BasaltCavern pos=(13057.0,-11000.0,-1259.9) region=BASALT CAVERN GROTTO sites=12/12 collected=1 lab_mass=2.0
+PASS CORE-005-K Basalt Cavern Grotto (12/12 sites) & collectible 2 kg specimen measured on authoritative rail
+PASS CORE-005-B reset returns player cleanly from >400 m open world to Lab 01
+PASS D3D12 performance profile initialized with live sample and active ticks
+PASS 300 frame timings from live chunk-streamed open-world laboratory
+Teardown released=1 stale_lease_rejected=1
+Frame samples=300 mean_fps=97.3687 median_ms=10.1951 p95_ms=11.6611 max_ms=14.2024
+QUALIFICATION PASS

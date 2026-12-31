@@ -92,6 +92,10 @@ public:
     int32 GetAmbientDustCount() const;
     bool SaveExplorationProgress();
     bool LoadExplorationProgress();
+    bool CollectOrLoadSpecimen();
+    int32 GetCollectedSpecimenCount() const;
+    int32 GetTotalSpecimenCount() const;
+    FString GetCarriedSpecimenName() const;
     static FTransform StartView();
 
 private:
