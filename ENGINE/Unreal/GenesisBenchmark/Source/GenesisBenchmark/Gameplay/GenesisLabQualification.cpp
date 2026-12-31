@@ -456,6 +456,59 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         }
         break;
     case 28:
+        // CORE-005-D: Rift Canyon Suspension Bridge + Waypoint + Low Raking Shadows Atmosphere
+        SetWaypointIndex(7);
+        SetAtmospherePreset(1);
+        Pawn->SetActorLocation(FVector(10900.0, 0.0, 180.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(-6.0, 0.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 29:
+        if (StageTime < 1.0)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Biome = GetBiomeAt(Pos);
+            QualificationTrace += FString::Printf(TEXT("RiftBridge pos=(%.1f,%.1f,%.1f) biome=%s atmo=%s\n"),
+                Pos.X, Pos.Y, Pos.Z, *Biome, *GetAtmosphereName());
+            if (!CheckQualification(Biome == TEXT("RIFT CANYON") && GetAtmosphereName() == TEXT("LOW RAKING SHADOWS") &&
+                Pos.X > 11100.0 && Pos.Z > 150.0,
+                TEXT("CORE-005-D Rift Canyon Suspension Bridge, biome & Low Raking Shadows verified"))) return;
+            Capture(TEXT("15-world-rift-bridge"));
+            Next();
+        }
+        break;
+    case 30:
+        // CORE-005-D: Rift Canyon Floor Outpost at -13.5 m below datum
+        Pawn->SetActorLocation(FVector(12650.0, -240.0, -1350.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(24.0, 28.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 31:
+        if (StageTime < 0.85)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Region = GetPlayerRegion(Pos);
+            QualificationTrace += FString::Printf(TEXT("CanyonFloor pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d\n"),
+                Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount());
+            if (!CheckQualification(Pos.Z < -1000.0 && Region == TEXT("RIFT CANYON OUTPOST") &&
+                GetDiscoveredSiteCount() == GetTotalSiteCount(),
+                TEXT("CORE-005-D Rift Canyon Floor Outpost (-13.5 m) & all 8/8 sites surveyed"))) return;
+            Capture(TEXT("16-world-canyon-floor"));
+            Next();
+        }
+        break;
+    case 32:
+        SetAtmospherePreset(0);
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
             TEXT("CORE-005-B reset returns player cleanly from >400 m open world to Lab 01"))) return;
@@ -469,7 +522,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 29:
+    case 33:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

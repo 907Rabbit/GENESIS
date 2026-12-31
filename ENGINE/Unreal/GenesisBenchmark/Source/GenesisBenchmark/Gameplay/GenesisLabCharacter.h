@@ -39,4 +39,6 @@ private:
     void SensitivityDown();
     void SensitivityUp();
     void Exit();
+    void CycleWaypoint();
+    void CycleAtmosphere();
 };

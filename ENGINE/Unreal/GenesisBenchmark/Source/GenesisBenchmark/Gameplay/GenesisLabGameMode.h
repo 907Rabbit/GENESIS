@@ -9,6 +9,7 @@ class AGenesisLabCharacter;
 class UMaterialInterface;
 class UStaticMesh;
 class UStaticMeshComponent;
+class UDirectionalLightComponent;
 
 UCLASS()
 class AGenesisLabGameMode final : public AGameModeBase
@@ -59,6 +60,14 @@ public:
     int32 GetTotalSiteCount() const;
     int32 GetActiveProceduralProps() const;
     int32 GetTotalProceduralPropsUnloaded() const;
+    FString GetBiomeAt(const FVector& Location) const;
+    void CycleWaypoint();
+    void SetWaypointIndex(int32 Index);
+    FString GetWaypointSummary(const FVector& Location) const;
+    FVector GetActiveWaypointLocation() const;
+    void CycleAtmosphere();
+    void SetAtmospherePreset(int32 Index);
+    FString GetAtmosphereName() const;
     static FTransform StartView();
 
 private:
@@ -66,6 +75,9 @@ private:
     UPROPERTY() TObjectPtr<AActor> Start;
     UPROPERTY() TObjectPtr<UStaticMesh> Cube;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> FieldProxy;
+    UPROPERTY() TObjectPtr<UDirectionalLightComponent> WorldSun;
+    int32 ActiveWaypointIndex = 7;
+    int32 AtmospherePreset = 0;
     UPROPERTY() TObjectPtr<UMaterialInterface> Concrete;
     UPROPERTY() TObjectPtr<UMaterialInterface> Steel;
     UPROPERTY() TObjectPtr<UMaterialInterface> Wood;

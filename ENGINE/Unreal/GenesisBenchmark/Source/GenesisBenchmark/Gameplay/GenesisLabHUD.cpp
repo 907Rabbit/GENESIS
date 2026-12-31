@@ -61,23 +61,38 @@ void AGenesisLabHUD::DrawHUD()
         !Mode->IsReady() ? TEXT("OFFLINE") : Mode->IsPaused() ? TEXT("PAUSED") : TEXT("RUNNING"),
         Reading.Tick, Reading.Seconds), L + 15 * S, T + 63 * S, 0.96f, .72f, Regular);
 
-    // Top-center Open World Exploration & Chunk Streaming Telemetry strip
-    const float CompW = 440.f;
+    // Top-center Open World Exploration, Biome, Waypoint & Atmosphere Telemetry strip
+    const float CompW = 468.f;
     const float CompX = (W - CompW * S) * 0.5f;
     float NormYaw = FMath::Fmod(PlayerYaw, 360.f);
     if (NormYaw < 0.f) NormYaw += 360.f;
     const FIntPoint Chunk = Mode->GetCurrentChunkCoord();
-    Ink(CompX, T, CompW, 74, .015f, .92f);
+    Ink(CompX, T, CompW, 92, .015f, .92f);
     Ink(CompX, T, CompW, 2, .68f);
-    Text(FString::Printf(TEXT("HDG %s (%03.0f)   |   X %+.1f m   Y %+.1f m   ELV %+.1f m"),
-        HeadingCardinal(NormYaw), NormYaw, PlayerPos.X * 0.01, PlayerPos.Y * 0.01, PlayerPos.Z * 0.01),
-        CompX + 12 * S, T + 9 * S, .92f, .94f, Regular);
-    Text(FString::Printf(TEXT("NEAREST   %s"), *Nearest),
-        CompX + 12 * S, T + 30 * S, .89f, .76f, Regular);
-    Text(FString::Printf(TEXT("SITES %d/%d  |  CHUNK (%d,%d) %d/25  |  PROPS %d"),
-        Mode->GetDiscoveredSiteCount(), Mode->GetTotalSiteCount(), Chunk.X, Chunk.Y,
-        Mode->GetActiveChunkCount(), Mode->GetActiveProceduralProps()),
-        CompX + 12 * S, T + 50 * S, .84f, .64f, Regular);
+    Text(FString::Printf(TEXT("HDG %s (%03.0f)  |  %s  |  X %+.0f Y %+.0f Z %+.1f m"),
+        HeadingCardinal(NormYaw), NormYaw, *Mode->GetBiomeAt(PlayerPos), PlayerPos.X * 0.01, PlayerPos.Y * 0.01, PlayerPos.Z * 0.01),
+        CompX + 12 * S, T + 8 * S, .88f, .94f, Regular);
+    Text(FString::Printf(TEXT("WP [T]  %s"), *Mode->GetWaypointSummary(PlayerPos)),
+        CompX + 12 * S, T + 28 * S, .88f, .84f, Regular);
+    Text(FString::Printf(TEXT("ATMO [V]  %s   |   SITES %d/%d"),
+        *Mode->GetAtmosphereName(), Mode->GetDiscoveredSiteCount(), Mode->GetTotalSiteCount()),
+        CompX + 12 * S, T + 48 * S, .85f, .74f, Regular);
+    Text(FString::Printf(TEXT("CHUNK (%d,%d) %d/25  |  PROPS %d  |  NEAREST %s"),
+        Chunk.X, Chunk.Y, Mode->GetActiveChunkCount(), Mode->GetActiveProceduralProps(), *Nearest),
+        CompX + 12 * S, T + 68 * S, .80f, .62f, Regular);
+
+    // Subtle achromatic 3D waypoint beacon when outdoors
+    if (Mode->IsLocationOutdoors(PlayerPos) && PlayerOwner)
+    {
+        FVector2D WpSpot;
+        if (PlayerOwner->ProjectWorldLocationToScreen(Mode->GetActiveWaypointLocation(), WpSpot) &&
+            WpSpot.X > 36 * S && WpSpot.X < W - 36 * S && WpSpot.Y > 125 * S && WpSpot.Y < H - 100 * S)
+        {
+            Ink(WpSpot.X - 6 * S, WpSpot.Y - 6 * S, 12, 12, .05f, .75f);
+            Ink(WpSpot.X - 4 * S, WpSpot.Y - 4 * S, 8, 2, .94f);
+            Ink(WpSpot.X - 4 * S, WpSpot.Y + 2 * S, 8, 2, .94f);
+        }
+    }
 
     const float Bottom = H - 86 * S;
     Ink(L, Bottom, 1040, 59, .015f, .94f);

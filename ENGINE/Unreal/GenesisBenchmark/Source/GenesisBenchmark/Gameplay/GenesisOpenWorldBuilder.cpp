@@ -1,4 +1,5 @@
 #include "GenesisOpenWorldBuilder.h"
+#include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -34,6 +35,7 @@ constexpr FLandmark Landmarks[] = {
     { TEXT("ARCHIVE VAULT"),    -2200.0,  18500.0,  2600.0 },
     { TEXT("CONTAINMENT ROTUNDA 03"), -10400.0, 1200.0, 2200.0 },
     { TEXT("FAR WEST BEACON"), -44000.0,      0.0,  2600.0 },
+    { TEXT("RIFT CANYON OUTPOST"), 13000.0,   0.0,  3200.0 },
 };
 
 struct FStreamState
@@ -45,6 +47,7 @@ struct FStreamState
     TWeakObjectPtr<UStaticMesh> Cube;
     TWeakObjectPtr<UMaterialInterface> Steel;
     TWeakObjectPtr<UMaterialInterface> Stone;
+    TWeakObjectPtr<UExponentialHeightFogComponent> FogComp;
     TMap<FIntPoint, TWeakObjectPtr<UProceduralMeshComponent>> ActiveChunks;
     TMap<FIntPoint, TArray<TWeakObjectPtr<AActor>>> ChunkProps;
     TSet<int32> DiscoveredSites;
@@ -91,6 +94,34 @@ double RawTerrainCm(double X, double Y)
 
     // Subtle geological strata terracing
     H += 24.0 * FMath::Sin(H * 0.025);
+
+    // Biome 2: Fractured Badlands (X < -11000) — stepped graphite mesa strata
+    const double BadlandsW = SmoothStep(-11000.0, -16500.0, X);
+    if (BadlandsW > 0.001)
+    {
+        const double MesaRaw = H + 520.0 * FMath::Sin(Xm * 0.031 + 0.5) * FMath::Cos(Ym * 0.029 - 0.3);
+        const double Stepped = FMath::RoundToDouble(MesaRaw / 180.0) * 180.0;
+        H = FMath::Lerp(H, Stepped, BadlandsW * 0.85);
+    }
+
+    // Biome 3: Graphite Dunes (X > +4500) — long wind-sculpted ridge waves
+    const double DunesW = SmoothStep(4500.0, 8200.0, X);
+    if (DunesW > 0.001)
+    {
+        const double DuneWave = 310.0 * FMath::Sin(Xm * 0.068 + FMath::Sin(Ym * 0.028) * 1.45)
+                              + 95.0 * FMath::Cos(Xm * 0.14 - Ym * 0.04);
+        H = FMath::Lerp(H, 160.0 + DuneWave, DunesW * 0.88);
+    }
+
+    // Biome 4: The Rift Canyon (N-S carved canyon around X = 13000)
+    const double CanyonCenterX = 13000.0 + 750.0 * FMath::Sin(Y * 0.00022);
+    const double CanyonDx = FMath::Abs(X - CanyonCenterX);
+    const double CanyonMask = 1.0 - SmoothStep(1800.0, 4200.0, CanyonDx);
+    if (CanyonMask > 0.001)
+    {
+        const double CanyonFloor = -1350.0 + 45.0 * FMath::Sin(Ym * 0.08);
+        H = FMath::Lerp(H, CanyonFloor, CanyonMask);
+    }
     return H;
 }
 
@@ -304,6 +335,15 @@ double SampleTerrainHeightCm(double X, double Y)
         const double Blend = SmoothStep(900.0, 2200.0, Dist);
         Z = FMath::Lerp(320.0, Z, Blend);
     }
+    // 5. Rift Canyon Floor Outpost flat terrace (13000, 0) & Bridge Rim Abutments (8500,0) / (17500,0)
+    {
+        const double FloorD = FVector2D::Distance(FVector2D(X, Y), FVector2D(13000.0, 0.0));
+        Z = FMath::Lerp(-1350.0, Z, SmoothStep(900.0, 1750.0, FloorD));
+        const double WestRimD = FVector2D::Distance(FVector2D(X, Y), FVector2D(8200.0, 0.0));
+        Z = FMath::Lerp(180.0, Z, SmoothStep(700.0, 1400.0, WestRimD));
+        const double EastRimD = FVector2D::Distance(FVector2D(X, Y), FVector2D(17800.0, 0.0));
+        Z = FMath::Lerp(180.0, Z, SmoothStep(700.0, 1400.0, EastRimD));
+    }
     return Z;
 }
 
@@ -380,6 +420,7 @@ void ResetStreamingState()
     GStream.TotalPropsUnloaded = 0;
     GStream.Cube.Reset();
     GStream.Steel.Reset();
+    GStream.FogComp.Reset();
     GStream.World.Reset();
     GStream.TerrainHost.Reset();
     GStream.TerrainRoot.Reset();
@@ -501,6 +542,10 @@ void BuildOpenWorld(
 
     // 2. Achromatic pale-graphite atmospheric horizon fog (strictly R == G == B)
     auto* Fog = World->SpawnActor<AExponentialHeightFog>(FVector(0.0, 0.0, 400.0), FRotator::ZeroRotator);
+    if (auto* FogComp = Fog->GetComponent())
+    {
+        GStream.FogComp = FogComp;
+    }
     if (auto* FogComp = Fog->GetComponent())
     {
         FogComp->SetFogDensity(0.0014f);
@@ -782,6 +827,49 @@ void BuildOpenWorld(
         SpawnLabel(World, {Cx + 150, Cy, BaseZ + 380}, {0, 0, 0}, TEXT("FAR WEST BEACON  /  440 M"), 24.f);
     }
 
+    // 8b. Landmark 6: RIFT CANYON SUSPENSION BRIDGE & FLOOR OUTPOST (13000, 0)
+    {
+        const double RimZ = 180.0;
+        const double FloorZ = -1350.0;
+        // Main 94 m suspension bridge deck spanning X=8300..17700 at Y=0, Z=180
+        SpawnBox(World, Cube, {13000, 0, RimZ - 14}, {9400, 440, 28}, Concrete);
+        // Bridge side steel trusses & parapets
+        SpawnBox(World, Cube, {13000, -215, RimZ + 68}, {9400, 20, 110}, Steel);
+        SpawnBox(World, Cube, {13000,  215, RimZ + 68}, {9400, 20, 110}, Steel);
+        // Twin monumental bridge suspension towers anchored down to canyon walls/floor
+        for (double Tx : {10600.0, 15400.0})
+        {
+            SpawnBox(World, Cube, {Tx, -260, (RimZ + FloorZ) * 0.5 + 900.0}, {140, 140, 3400}, Stone);
+            SpawnBox(World, Cube, {Tx,  260, (RimZ + FloorZ) * 0.5 + 900.0}, {140, 140, 3400}, Stone);
+            SpawnBox(World, Cube, {Tx,    0, RimZ + 1280}, {150, 660, 120}, Steel);
+            SpawnBox(World, Cube, {Tx,    0, RimZ + 640},  {120, 640, 80}, Steel);
+        }
+        // Overhead structural ribs along bridge span every 10 m
+        for (int32 B = -4; B <= 4; ++B)
+        {
+            const double Bx = 13000.0 + B * 1000.0;
+            SpawnBox(World, Cube, {Bx, -220, RimZ + 220}, {30, 30, 420}, Steel);
+            SpawnBox(World, Cube, {Bx,  220, RimZ + 220}, {30, 30, 420}, Steel);
+            SpawnBox(World, Cube, {Bx,    0, RimZ + 430}, {30, 470, 30}, Steel);
+        }
+        SpawnLabel(World, {8550, 0, RimZ + 380}, {0, 180, 0}, TEXT("RIFT CANYON BRIDGE  /  +130 M E"), 22.f);
+
+        // Walkable 3-flight switchback ramp descent from West Rim (8800, -450, 180) down to Canyon Floor (13000, 0, -1350)
+        SpawnBox(World, Cube, {9700, -560, -80},  {1900, 260, 24}, Concrete, true, FRotator(-15.0, 0, 0));
+        SpawnBox(World, Cube, {10650, -560, -340}, {480, 560, 28}, Concrete); // Landing 1
+        SpawnBox(World, Cube, {11550, -820, -610}, {1900, 260, 24}, Concrete, true, FRotator(-15.0, 0, 0));
+        SpawnBox(World, Cube, {12480, -820, -870}, {480, 560, 28}, Concrete); // Landing 2
+        SpawnBox(World, Cube, {12750, -460, -1120}, {1500, 260, 24}, Concrete, true, FRotator(-16.0, 65.0, 0));
+
+        // Rift Canyon Floor Outpost (13000, 0, Z = -1350)
+        SpawnBox(World, Cube, {13000, 0, FloorZ - 16}, {1600, 1600, 32}, Concrete);
+        // Central vertical survey shaft pylon rising up to meet the bridge underside
+        SpawnBox(World, Cube, {13000, 420, (RimZ + FloorZ) * 0.5}, {120, 120, RimZ - FloorZ}, Steel);
+        SpawnBox(World, Cube, {13000, -320, FloorZ + 82}, {260, 110, 16}, Wood);
+        SpawnLamp(World, {13000, 0, FloorZ + 420}, 1400.f, 2.5f);
+        SpawnLabel(World, {13000, 340, FloorZ + 260}, {0, -90, 0}, TEXT("RIFT CANYON OUTPOST  /  -13.5 M"), 20.f);
+    }
+
     // 9. Horizon Megastructure Spires around R = 148 m
     for (int32 Index = 0; Index < 8; ++Index)
     {
@@ -796,6 +884,86 @@ void BuildOpenWorld(
         {
             SpawnBox(World, Cube, {Px, Py, Gz + Height * 0.78}, {960, 110, 140}, Steel, true, FRotator(0, YawDeg, 0));
         }
+    }
+}
+
+FString GetBiomeName(double X, double Y)
+{
+    const double CanyonCenterX = 13000.0 + 750.0 * FMath::Sin(Y * 0.00022);
+    if (FMath::Abs(X - CanyonCenterX) < 3200.0) return TEXT("RIFT CANYON");
+    if (X > 5500.0) return TEXT("GRAPHITE DUNES");
+    if (X < -12000.0) return TEXT("FRACTURED BADLANDS");
+    return TEXT("GRAPHITE BASIN");
+}
+
+int32 GetWaypointCount() { return UE_ARRAY_COUNT(Landmarks); }
+
+FString GetWaypointName(int32 Index)
+{
+    const int32 Safe = ((Index % UE_ARRAY_COUNT(Landmarks)) + UE_ARRAY_COUNT(Landmarks)) % UE_ARRAY_COUNT(Landmarks);
+    return Landmarks[Safe].Name;
+}
+
+FVector GetWaypointLocationCm(int32 Index)
+{
+    const int32 Safe = ((Index % UE_ARRAY_COUNT(Landmarks)) + UE_ARRAY_COUNT(Landmarks)) % UE_ARRAY_COUNT(Landmarks);
+    const double X = Landmarks[Safe].X;
+    const double Y = Landmarks[Safe].Y;
+    return FVector(X, Y, SampleTerrainHeightCm(X, Y) + 350.0);
+}
+
+FString FormatWaypointText(int32 Index, const FVector& PlayerLocationCm)
+{
+    const int32 Safe = ((Index % UE_ARRAY_COUNT(Landmarks)) + UE_ARRAY_COUNT(Landmarks)) % UE_ARRAY_COUNT(Landmarks);
+    const double Dx = Landmarks[Safe].X - PlayerLocationCm.X;
+    const double Dy = Landmarks[Safe].Y - PlayerLocationCm.Y;
+    const double DistM = FMath::Sqrt(Dx * Dx + Dy * Dy) * 0.01;
+    const double Bearing = FMath::RadiansToDegrees(FMath::Atan2(Dy, Dx));
+    return FString::Printf(TEXT("%s  %.0f m %s"), Landmarks[Safe].Name, DistM, CardinalFromYaw(Bearing));
+}
+
+const TCHAR* GetAtmosphereName(int32 PresetIndex)
+{
+    switch (((PresetIndex % 3) + 3) % 3)
+    {
+    case 1: return TEXT("LOW RAKING SHADOWS");
+    case 2: return TEXT("DEEP ARCHIVE MIST");
+    default: return TEXT("HIGH DRAFTING");
+    }
+}
+
+void ApplyAtmospherePreset(int32 PresetIndex, UDirectionalLightComponent* Sun)
+{
+    const int32 Mode = ((PresetIndex % 3) + 3) % 3;
+    FRotator SunRot(-57.0, -28.0, 0.0);
+    float SunInt = 1.45f;
+    float FogTone = 0.56f;
+    float FogDens = 0.0014f;
+    if (Mode == 1)
+    {
+        SunRot = FRotator(-18.0, -58.0, 0.0);
+        SunInt = 1.85f;
+        FogTone = 0.42f;
+        FogDens = 0.0018f;
+    }
+    else if (Mode == 2)
+    {
+        SunRot = FRotator(-72.0, -15.0, 0.0);
+        SunInt = 0.95f;
+        FogTone = 0.68f;
+        FogDens = 0.0032f;
+    }
+    if (Sun)
+    {
+        if (AActor* Owner = Sun->GetOwner()) Owner->SetActorRotation(SunRot);
+        Sun->SetIntensity(SunInt);
+        Sun->SetLightColor(FLinearColor(1.f, 1.f, 1.f));
+    }
+    if (GStream.FogComp.IsValid())
+    {
+        GStream.FogComp->SetFogInscatteringColor(FLinearColor(FogTone, FogTone, FogTone));
+        GStream.FogComp->SetDirectionalInscatteringColor(FLinearColor::Black);
+        GStream.FogComp->SetFogDensity(FogDens);
     }
 }
 } // namespace GenesisOpenWorld

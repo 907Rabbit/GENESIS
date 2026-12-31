@@ -453,6 +453,7 @@ void AGenesisLabGameMode::BuildLaboratory()
     SunLight->SetIntensity(1.45f);
     SunLight->SetLightColor(FLinearColor(1.f, 1.f, 1.f));
     SunLight->SetCastShadows(false);
+    WorldSun = SunLight;
     GenesisOpenWorld::BuildOpenWorld(GetWorld(), Cube, Concrete, Steel, Wood, Stone);
     BuildFieldProxy();
     for (double X : {-220.0, 125.0, 475.0, 825.0, 1100.0})
@@ -536,3 +537,47 @@ int32 AGenesisLabGameMode::GetDiscoveredSiteCount() const { return GenesisOpenWo
 int32 AGenesisLabGameMode::GetTotalSiteCount() const { return GenesisOpenWorld::GetTotalSiteCount(); }
 int32 AGenesisLabGameMode::GetActiveProceduralProps() const { return GenesisOpenWorld::GetActiveProceduralProps(); }
 int32 AGenesisLabGameMode::GetTotalProceduralPropsUnloaded() const { return GenesisOpenWorld::GetTotalProceduralPropsUnloaded(); }
+
+FString AGenesisLabGameMode::GetBiomeAt(const FVector& Location) const
+{
+    return GenesisOpenWorld::GetBiomeName(Location.X, Location.Y);
+}
+
+void AGenesisLabGameMode::CycleWaypoint()
+{
+    SetWaypointIndex((ActiveWaypointIndex + 1) % GenesisOpenWorld::GetWaypointCount());
+}
+
+void AGenesisLabGameMode::SetWaypointIndex(int32 Index)
+{
+    const int32 Count = GenesisOpenWorld::GetWaypointCount();
+    ActiveWaypointIndex = ((Index % Count) + Count) % Count;
+    Message = FString::Printf(TEXT("Waypoint set: %s"), *GenesisOpenWorld::GetWaypointName(ActiveWaypointIndex));
+}
+
+FString AGenesisLabGameMode::GetWaypointSummary(const FVector& Location) const
+{
+    return GenesisOpenWorld::FormatWaypointText(ActiveWaypointIndex, Location);
+}
+
+FVector AGenesisLabGameMode::GetActiveWaypointLocation() const
+{
+    return GenesisOpenWorld::GetWaypointLocationCm(ActiveWaypointIndex);
+}
+
+void AGenesisLabGameMode::CycleAtmosphere()
+{
+    SetAtmospherePreset((AtmospherePreset + 1) % 3);
+}
+
+void AGenesisLabGameMode::SetAtmospherePreset(int32 Index)
+{
+    AtmospherePreset = ((Index % 3) + 3) % 3;
+    GenesisOpenWorld::ApplyAtmospherePreset(AtmospherePreset, WorldSun.Get());
+    Message = FString::Printf(TEXT("Atmosphere: %s"), GenesisOpenWorld::GetAtmosphereName(AtmospherePreset));
+}
+
+FString AGenesisLabGameMode::GetAtmosphereName() const
+{
+    return GenesisOpenWorld::GetAtmosphereName(AtmospherePreset);
+}

@@ -88,3 +88,6 @@ void AGenesisLabCharacter::Exit()
     if (const auto* Mode = Lab(); Mode && Mode->IsMenuOpen())
         UKismetSystemLibrary::QuitGame(this, Cast<APlayerController>(Controller), EQuitPreference::Quit, false);
 }
+
+void AGenesisLabCharacter::CycleWaypoint() { if (CanNavigate()) Lab()->CycleWaypoint(); }
+void AGenesisLabCharacter::CycleAtmosphere() { if (CanNavigate()) Lab()->CycleAtmosphere(); }

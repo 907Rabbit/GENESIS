@@ -50,4 +50,11 @@ namespace GenesisOpenWorld
     int32 GetTotalSiteCount();
     int32 GetActiveProceduralProps();
     int32 GetTotalProceduralPropsUnloaded();
+    FString GetBiomeName(double X, double Y);
+    int32 GetWaypointCount();
+    FString GetWaypointName(int32 Index);
+    FVector GetWaypointLocationCm(int32 Index);
+    FString FormatWaypointText(int32 Index, const FVector& PlayerLocationCm);
+    void ApplyAtmospherePreset(int32 PresetIndex, class UDirectionalLightComponent* Sun);
+    const TCHAR* GetAtmosphereName(int32 PresetIndex);
 }
