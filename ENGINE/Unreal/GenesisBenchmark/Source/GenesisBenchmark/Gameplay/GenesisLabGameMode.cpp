@@ -137,6 +137,11 @@ void AGenesisLabGameMode::EndPlay(EEndPlayReason::Type Reason)
 void AGenesisLabGameMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if (bSunCycleEnabled)
+    {
+        SunCyclePhase += DeltaSeconds * 0.45;
+        LastSunPitchDeg = GenesisOpenWorld::UpdateVisualSunCycle(WorldSun.Get(), SunCyclePhase);
+    }
     if (IsReady() && !IsPaused())
     {
         const uint64 Tick = Read().Tick;
@@ -815,3 +820,12 @@ void AGenesisLabGameMode::SetControlsHelpOpen(bool bOpen)
     if (bOpen) { bSpecimenCatalogOpen = false; bSurveyLogOpen = false; bSurveyMapOpen = false; }
 }
 int32 AGenesisLabGameMode::GetMeasuredSpecimenCount() const { return GenesisOpenWorld::GetMeasuredSpecimenCount(); }
+
+void AGenesisLabGameMode::ToggleSunCycle() { SetSunCycleEnabled(!bSunCycleEnabled); }
+void AGenesisLabGameMode::SetSunCycleEnabled(bool bEnable)
+{
+    bSunCycleEnabled = bEnable;
+    Message = bEnable
+        ? TEXT("Visual-only grayscale sun cycle ON [N] (authoritative CORE time unaffected)")
+        : TEXT("Visual-only grayscale sun cycle OFF [N]");
+}

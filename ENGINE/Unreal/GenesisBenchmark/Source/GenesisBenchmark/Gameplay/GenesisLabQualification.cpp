@@ -742,12 +742,41 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             QualificationTrace += FString::Printf(TEXT("ApexOverlook pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d measured=%d\n"),
                 Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetMeasuredSpecimenCount());
             if (!CheckQualification(Pos.Z > 4100.0 && Region == TEXT("APEX PANORAMA OVERLOOK") &&
-                GetDiscoveredSiteCount() == GetTotalSiteCount() && bCatOk && bHelpOk,
+                GetDiscoveredSiteCount() >= 14 && bCatOk && bHelpOk,
                 TEXT("CORE-005-M Apex Panorama Overlook (14/14 sites), Specimen Catalog [C] & Controls Help [F1]"))) return;
             Next();
         }
         break;
     case 50:
+        // CORE-005-O: Site #15 VAULTED DRAFTING GALLERY (+12 m ribbed hall & catwalk) + Visual-Only Grayscale Sun Cycle [N]
+        SetWaypointIndex(14);
+        SetSunCycleEnabled(true);
+        Pawn->SetActorLocation(FVector(15450.0, 15500.0, 1200.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(6.0, 0.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 51:
+        if (StageTime < 0.85)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Region = GetPlayerRegion(Pos);
+            const double Pitch = GetSunCyclePitchDeg();
+            Capture(TEXT("27-world-drafting-gallery"));
+            SetSunCycleEnabled(false);
+            QualificationTrace += FString::Printf(TEXT("DraftingGallery pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d sun_pitch=%.2f\n"),
+                Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), Pitch);
+            if (!CheckQualification(Region == TEXT("VAULTED DRAFTING GALLERY") && GetDiscoveredSiteCount() == GetTotalSiteCount() &&
+                Pitch < -17.0 && Pitch > -67.0,
+                TEXT("CORE-005-O Vaulted Drafting Gallery (15/15 sites) & visual-only grayscale sun cycle [N]"))) return;
+            Next();
+        }
+        break;
+    case 52:
         SetAtmospherePreset(0);
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
@@ -762,7 +791,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 51:
+    case 53:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

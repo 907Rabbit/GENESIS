@@ -50,4 +50,5 @@ private:
     void CollectOrLoadSpecimen();
     void ToggleSpecimenCatalog();
     void ToggleControlsHelp();
+    void ToggleSunCycle();
 };

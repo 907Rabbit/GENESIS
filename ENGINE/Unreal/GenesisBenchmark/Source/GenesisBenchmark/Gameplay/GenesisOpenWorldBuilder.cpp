@@ -43,6 +43,7 @@ constexpr FLandmark Landmarks[] = {
     { TEXT("BASALT CAVERN GROTTO"),  13000.0, -11000.0, 2800.0 },
     { TEXT("SUNKEN SEISMIC VAULT"), -24500.0,   9000.0, 2800.0 },
     { TEXT("APEX PANORAMA OVERLOOK"), -8000.0, -24500.0, 3200.0 },
+    { TEXT("VAULTED DRAFTING GALLERY"), 16500.0, 15500.0, 3000.0 },
 };
 
 struct FStreamState
@@ -456,6 +457,8 @@ double SampleTerrainHeightCm(double X, double Y)
         Z = FMath::Lerp(-850.0, Z, SmoothStep(1150.0, 2300.0, SeisD));
         const double ApexD = FVector2D::Distance(FVector2D(X, Y), FVector2D(-8000.0, -24500.0));
         Z = FMath::Lerp(4200.0, Z, SmoothStep(1300.0, 3100.0, ApexD));
+        const double DraftD = FVector2D::Distance(FVector2D(X, Y), FVector2D(16500.0, 15500.0));
+        Z = FMath::Lerp(1200.0, Z, SmoothStep(1500.0, 2900.0, DraftD));
         if (Y > 19600.0 && Y < 31200.0)
         {
             const double CondDx = FMath::Abs(X - (-2200.0));
@@ -1257,6 +1260,39 @@ void BuildOpenWorld(
         SpawnLabel(World, {Ax, Ay + 1520.0, Az + 620.0}, {0, -90, 0}, TEXT("APEX PANORAMA OVERLOOK  /  +42.0 M"), 22.f);
     }
 
+    // 8f6. CORE-005-O: Site #15 VAULTED DRAFTING GALLERY (+16500, +15500, Z = +1200 cm) — Ribbed Brutalist Hall & Catwalk (HISM-batched)
+    {
+        const double Gx = 16500.0, Gy = 15500.0, Gz = 1200.0;
+        // Main concrete hall floor (38 m x 22 m)
+        SpawnBox(World, Cube, {Gx, Gy, Gz - 20}, {3800, 2200, 40}, Concrete);
+        // 7 monumental ribbed concrete vault arches spanning the drafting nave
+        for (int32 Rib = -3; Rib <= 3; ++Rib)
+        {
+            const double Rx = Gx + Rib * 520.0;
+            SpawnBox(World, Cube, {Rx, Gy - 1020.0, Gz + 520.0}, {120, 160, 1040}, Stone);
+            SpawnBox(World, Cube, {Rx, Gy + 1020.0, Gz + 520.0}, {120, 160, 1040}, Stone);
+            SpawnBox(World, Cube, {Rx, Gy, Gz + 1060.0}, {130, 2200, 140}, Concrete);
+            // Stepped haunch corbels inside each vault rib
+            SpawnBox(World, Cube, {Rx, Gy - 820.0, Gz + 880.0}, {110, 320, 160}, Concrete);
+            SpawnBox(World, Cube, {Rx, Gy + 820.0, Gz + 880.0}, {110, 320, 160}, Concrete);
+        }
+        // Suspended upper steel catwalk running the length of the nave (+5.4 m)
+        SpawnBox(World, Cube, {Gx, Gy, Gz + 540.0}, {3400, 260, 24}, Steel);
+        // Rows of architectural drafting tables along both sides of the gallery
+        for (int32 T = -2; T <= 2; ++T)
+        {
+            const double Tx = Gx + T * 560.0;
+            SpawnBox(World, Cube, {Tx, Gy - 520.0, Gz + 45.0}, {220, 110, 90}, Concrete);
+            SpawnBox(World, Cube, {Tx, Gy + 520.0, Gz + 45.0}, {220, 110, 90}, Concrete);
+        }
+        // Specimen #07 plinth at center of drafting gallery
+        SpawnBox(World, Cube, {Gx + 450.0, Gy, Gz + 42.0}, {60, 60, 84}, Steel);
+        SpawnBox(World, Cube, {Gx + 450.0, Gy, Gz + 98.0}, {32, 32, 32}, Concrete, true, FRotator(0, 45.0, 0));
+        SpawnLabel(World, {Gx + 450.0, Gy, Gz + 145.0}, {0, 180, 0}, TEXT("SPECIMEN 07: DRAFTING PRISM (1 KG) [K]"), 10.f);
+        SpawnLamp(World, {Gx, Gy, Gz + 720.0}, 2400.f, 2.6f);
+        SpawnLabel(World, {Gx + 1650.0, Gy, Gz + 360.0}, {0, 180, 0}, TEXT("VAULTED DRAFTING GALLERY  /  +12.0 M"), 20.f);
+    }
+
     // 8g. CORE-005-I: 10 Discoverable Scientific Survey Terminals (all HISM-batched) & Ambient Graphite Dust Weather
     {
         for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
@@ -1427,6 +1463,7 @@ FVector GetFastTravelLocationCm(int32 SiteIndex)
     case 11: return FVector(12750.0, -11000.0, -1350.0 + 100.0); // BASALT CAVERN GROTTO
     case 12: return FVector(-24950.0, 9000.0, -850.0 + 100.0); // SUNKEN SEISMIC VAULT
     case 13: return FVector(-8000.0, -24200.0, 4200.0 + 100.0); // APEX PANORAMA OVERLOOK
+    case 14: return FVector(15400.0, 15500.0, 1200.0 + 100.0); // VAULTED DRAFTING GALLERY
     default: return FVector(-335.0, -180.0, 94.0);
     }
 }
@@ -1448,6 +1485,7 @@ constexpr const TCHAR* SurveyLogBodies[] = {
     TEXT("LOG 12 / BASALT CAVERN GROTTO: Stepped overhang cavern carved at -13.5 m into the east Rift Canyon wall; rich in 2 kg dense basalt cores."),
     TEXT("LOG 13 / SUNKEN SEISMIC VAULT: Recessed -8.5 m concrete baffle basin in the NW Badlands monitoring deep crust inertial stability."),
     TEXT("LOG 14 / APEX PANORAMA OVERLOOK: +42 m southern high-altitude vista deck framing Lab 01, Rift Canyon, Badlands, and Polar Relay."),
+    TEXT("LOG 15 / VAULTED DRAFTING GALLERY: Seven-bay cathedral-scale brutalist drafting hall with suspended steel inspection catwalk and 1 kg prism."),
 };
 } // namespace
 
@@ -1536,6 +1574,7 @@ constexpr FFieldSpecimen FieldSpecimens[] = {
     { TEXT("POLAR RELAY ALLOY"),    -2200.0,  31450.0, 1.0 },
     { TEXT("ARCHIVE SPIRE PLATE"), -14500.0,  16250.0, 2.0 },
     { TEXT("SEISMIC RESONATOR CORE"), -24500.0,  9000.0, 2.0 },
+    { TEXT("GRAPHITE DRAFTING PRISM"), 16950.0, 15500.0, 1.0 },
 };
 } // namespace
 
@@ -1602,4 +1641,23 @@ void MarkSpecimenMeasured(int32 Index, double /*MeasuredMassKg*/)
 }
 bool IsSpecimenMeasured(int32 Index) { return GStream.MeasuredSpecimens.Contains(Index); }
 int32 GetMeasuredSpecimenCount() { return GStream.MeasuredSpecimens.Num(); }
+
+double UpdateVisualSunCycle(UDirectionalLightComponent* Sun, double PhaseRad)
+{
+    const double Wave = 0.5 - 0.5 * FMath::Cos(PhaseRad);
+    const double Pitch = FMath::Lerp(-18.0, -66.0, Wave);
+    const double Yaw = -35.0 + FMath::Sin(PhaseRad * 0.5) * 28.0;
+    if (Sun)
+    {
+        Sun->SetWorldRotation(FRotator(Pitch, Yaw, 0.0));
+        Sun->SetLightColor(FLinearColor::White);
+        Sun->SetIntensity(static_cast<float>(FMath::Lerp(3.2, 5.4, Wave)));
+    }
+    if (GStream.FogComp.IsValid())
+    {
+        GStream.FogComp->SetFogDensity(static_cast<float>(FMath::Lerp(0.00055, 0.00018, Wave)));
+        GStream.FogComp->SetFogInscatteringColor(FLinearColor(0.55f, 0.55f, 0.55f, 1.0f));
+    }
+    return Pitch;
+}
 } // namespace GenesisOpenWorld

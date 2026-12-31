@@ -106,3 +106,5 @@ void AGenesisLabCharacter::CollectOrLoadSpecimen() { if (CanNavigate()) Lab()->C
 
 void AGenesisLabCharacter::ToggleSpecimenCatalog() { if (CanNavigate()) Lab()->ToggleSpecimenCatalog(); }
 void AGenesisLabCharacter::ToggleControlsHelp() { if (CanNavigate()) Lab()->ToggleControlsHelp(); }
+
+void AGenesisLabCharacter::ToggleSunCycle() { if (CanNavigate()) Lab()->ToggleSunCycle(); }

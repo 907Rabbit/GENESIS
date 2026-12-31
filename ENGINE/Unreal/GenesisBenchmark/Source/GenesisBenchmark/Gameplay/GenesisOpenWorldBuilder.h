@@ -83,4 +83,5 @@ namespace GenesisOpenWorld
     void MarkSpecimenMeasured(int32 Index, double MeasuredMassKg);
     bool IsSpecimenMeasured(int32 Index);
     int32 GetMeasuredSpecimenCount();
+    double UpdateVisualSunCycle(class UDirectionalLightComponent* Sun, double PhaseRad);
 }

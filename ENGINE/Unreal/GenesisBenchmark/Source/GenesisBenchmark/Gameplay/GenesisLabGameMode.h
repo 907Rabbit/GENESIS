@@ -103,6 +103,10 @@ public:
     void SetControlsHelpOpen(bool bOpen);
     bool IsControlsHelpOpen() const { return bControlsHelpOpen; }
     int32 GetMeasuredSpecimenCount() const;
+    void ToggleSunCycle();
+    void SetSunCycleEnabled(bool bEnable);
+    bool IsSunCycleEnabled() const { return bSunCycleEnabled; }
+    double GetSunCyclePitchDeg() const { return LastSunPitchDeg; }
     static FTransform StartView();
 
 private:
@@ -118,6 +122,9 @@ private:
     bool bSurveyLogOpen = false;
     bool bSpecimenCatalogOpen = false;
     bool bControlsHelpOpen = false;
+    bool bSunCycleEnabled = false;
+    double SunCyclePhase = 0.0;
+    double LastSunPitchDeg = -45.0;
     FString ActiveSurveyLogTitle;
     FString ActiveSurveyLogBody;
     UPROPERTY() TObjectPtr<UMaterialInterface> Concrete;

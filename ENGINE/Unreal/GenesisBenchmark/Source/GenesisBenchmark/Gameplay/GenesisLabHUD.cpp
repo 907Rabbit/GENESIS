@@ -194,6 +194,7 @@ void AGenesisLabHUD::DrawHUD()
             if (Mode->GetTotalSiteCount() >= 12) DrawRoute(7, 11);
             if (Mode->GetTotalSiteCount() >= 13) DrawRoute(10, 12);
             if (Mode->GetTotalSiteCount() >= 14) DrawRoute(0, 13);
+            if (Mode->GetTotalSiteCount() >= 15) DrawRoute(6, 14);
         }
         const int32 TotalSites = Mode->GetTotalSiteCount();
         const int32 WpIdx = Mode->GetActiveWaypointIndex();
@@ -269,7 +270,7 @@ void AGenesisLabHUD::DrawHUD()
             TEXT("SIM TIME CONTROL   : [Space] Play/Pause  [P] Step Tick  [R] Reset"),
             TEXT("OPEN WORLD NAV     : [T/Tab] Waypoint  [G] Survey Map  [Enter/H] Fast Travel"),
             TEXT("FIELD RESEARCH     : [J] Survey Log  [K] Collect/Load Specimen  [C] Specimen Catalog"),
-            TEXT("VISUALS & SAVE     : [V] Atmosphere  [F2] Perf/Quality  [F6/F7] Exploration Save/Load"),
+            TEXT("VISUALS & SAVE     : [V] Atmosphere  [N] Sun Cycle  [F2] Perf/Quality  [F6/F7] Save/Load"),
             TEXT("MENU / HELP        : [Esc] Pause Menu  [F1] Controls Reference"),
         };
         for (int32 i = 0; i < UE_ARRAY_COUNT(HelpLines); ++i)
