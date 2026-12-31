@@ -2,6 +2,7 @@
 #include "GenesisLabCharacter.h"
 #include "GenesisLabDualShock3.h"
 #include "GenesisLabHUD.h"
+#include "GenesisOpenWorldBuilder.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/PointLightComponent.h"
@@ -381,7 +382,15 @@ void AGenesisLabGameMode::BuildLaboratory()
     Box({365, 0, -12}, {1600, 820, 24}, Concrete);
     Box({365, 414, 216}, {1600, 28, 432}, Concrete);
     Box({365, -414, 216}, {1600, 28, 432}, Concrete);
-    Box({-448, 0, 216}, {28, 850, 432}, Concrete);
+    // West wall vaulted portal opening out to the CORE-005 Graphite Open World
+    Box({-448, -287.5, 216}, {28, 275, 432}, Concrete);
+    Box({-448,  287.5, 216}, {28, 275, 432}, Concrete);
+    Box({-448, 0, 381}, {28, 310, 102}, Concrete);
+    // Stepped graphite portal frame & interior signage
+    Box({-436, -158, 165}, {36, 26, 330}, Steel);
+    Box({-436,  158, 165}, {36, 26, 330}, Steel);
+    Box({-436, 0, 338}, {36, 342, 26}, Steel);
+    Label({-416, 0, 368}, {0, 0, 0}, TEXT("WEST PORTAL  /  OPEN WORLD"), 14.f);
     Box({1178, 0, 216}, {28, 850, 432}, Concrete);
     Box({365, 0, 437}, {1600, 820, 18}, Concrete);
     for (int32 Index = -1; Index <= 4; ++Index)
@@ -428,8 +437,10 @@ void AGenesisLabGameMode::BuildLaboratory()
     auto* Sun = GetWorld()->SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-57, -28, 0));
     Sun->GetLightComponent()->SetMobility(EComponentMobility::Movable);
     auto* SunLight = CastChecked<UDirectionalLightComponent>(Sun->GetLightComponent());
-    SunLight->SetIntensity(.7f);
+    SunLight->SetIntensity(1.45f);
+    SunLight->SetLightColor(FLinearColor(1.f, 1.f, 1.f));
     SunLight->SetCastShadows(false);
+    GenesisOpenWorld::BuildOpenWorld(GetWorld(), Cube, Concrete, Steel, Wood, Stone);
     for (double X : {-220.0, 125.0, 475.0, 825.0, 1100.0})
     {
         auto* Fixture = GetWorld()->SpawnActor<APointLight>(FVector(X, -45, 324), FRotator::ZeroRotator);
@@ -442,4 +453,25 @@ void AGenesisLabGameMode::BuildLaboratory()
         Lamp->SetIntensity(2.4f);
         Lamp->SetCastShadows(false);
     }
+}
+
+
+FString AGenesisLabGameMode::GetPlayerRegion(const FVector& Location) const
+{
+    return GenesisOpenWorld::GetRegionName(Location);
+}
+
+FString AGenesisLabGameMode::GetNearestLandmark(const FVector& Location) const
+{
+    return GenesisOpenWorld::GetNearestLandmarkText(Location);
+}
+
+bool AGenesisLabGameMode::IsLocationOutdoors(const FVector& Location) const
+{
+    return GenesisOpenWorld::IsOutdoors(Location);
+}
+
+double AGenesisLabGameMode::SampleWorldGroundZ(double X, double Y) const
+{
+    return GenesisOpenWorld::SampleTerrainHeightCm(X, Y);
 }

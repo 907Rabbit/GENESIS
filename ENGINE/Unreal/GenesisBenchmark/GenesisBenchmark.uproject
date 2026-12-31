@@ -2,7 +2,7 @@
   "FileVersion": 3,
   "EngineAssociation": "5.8",
   "Category": "GENESIS",
-  "Description": "GN-001 graphite renderer benchmark street.",
+  "Description": "GN-001 graphite renderer benchmark street and CORE-005 open world laboratory.",
   "Modules": [
     {
       "Name": "GenesisBenchmark",
@@ -17,6 +17,10 @@
     },
     {
       "Name": "GenesisSimulation",
+      "Enabled": true
+    },
+    {
+      "Name": "ProceduralMeshComponent",
       "Enabled": true
     },
     {

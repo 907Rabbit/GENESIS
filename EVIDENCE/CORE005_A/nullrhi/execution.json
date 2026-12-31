@@ -1,0 +1,24 @@
+{
+    "executable":  "G:\\EpicGames\\UE_5.8\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe",
+    "executable_sha256":  "AE92F55952A3C9A7DEF90983FCF5AEDCE52D8EE8E4565FBD923985E9D9D3E05E",
+    "arguments":  [
+                      "\"G:\\GENESIS\\ENGINE\\Unreal\\GenesisBenchmark\\GenesisBenchmark.uproject\"",
+                      "/Engine/Maps/Entry",
+                      "-game",
+                      "-unattended",
+                      "-nosplash",
+                      "-NoSound",
+                      "-stdout",
+                      "-FullStdOutLogOutput",
+                      "-DDC=NoZenLocalFallback",
+                      "-UserDir=\"G:\\GENESIS\\EVIDENCE\\CORE005_A\\nullrhi\\UserData\"",
+                      "-abslog=\"G:\\GENESIS\\EVIDENCE\\CORE005_A\\nullrhi\\runtime.log\"",
+                      "-GenesisLabEvidence=\"G:\\GENESIS\\EVIDENCE\\CORE005_A\\nullrhi\"",
+                      "-nullrhi"
+                  ],
+    "exit_code":  0,
+    "started_utc":  "2026-12-31T05:35:37.8855221Z",
+    "ended_utc":  "2026-12-31T05:36:31.5264970Z",
+    "c_free_bytes":  38728314880,
+    "g_free_bytes":  530861961216
+}

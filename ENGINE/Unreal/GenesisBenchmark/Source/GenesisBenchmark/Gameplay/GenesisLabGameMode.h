@@ -43,6 +43,10 @@ public:
     uint64 GetSelection() const { return Selection; }
     const FString& GetMessage() const { return Message; }
     AGenesisSimulationHost::FLabReading Read() const;
+    FString GetPlayerRegion(const FVector& Location) const;
+    FString GetNearestLandmark(const FVector& Location) const;
+    bool IsLocationOutdoors(const FVector& Location) const;
+    double SampleWorldGroundZ(double X, double Y) const;
     static FTransform StartView();
 
 private:

@@ -1,0 +1,86 @@
+PASS initialized real lab mode, sole lease, proxy Chaos disabled
+PASS walking and camera input moved the player
+PASS sprint sets navigation speed
+PASS jump moved the player upward
+PASS spawn at zero line, capacity enforced
+PASS player view trace selected the generation-aware body
+PASS 1 kg sample after 1 N s: +1.000 m/s
+PASS resume after impulse
+PASS running tick moved authoritative body and synchronized proxy
+Motion tick=7023 x_m=2.971000000 vx_m_per_s=1.000000000
+PASS pause enabled
+PASS paused tick held while player continued moving
+PASS one 1 ms tick and matched world/scheduler save
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS restore recovered earlier tick and cleared selection
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS deterministic continuation: world, scheduler and position identical
+PASS malformed save rejected with world and scheduler unchanged
+PASS reset removed object, selection and proxy
+PASS 2 kg sample uses a fresh generation and stale impulse rejects
+PASS second trace selected the replacement body
+PASS 2 kg sample after 1 N s: +0.500 m/s
+PASS menu pauses and sensitivity changes
+PASS explicit removal clears authoritative body and selection
+PASS fresh sample loaded for travel-limit test
+PASS travel-limit run began at +1.500 m/s, excess impulse rejected
+Travel limit tick=13111 x_m=10.798500000 vx_m_per_s=1.500000000
+PASS measurement limit paused before contact without changing physical velocity
+WorldPortal pos=(-854.8,47.1,75.9) ground_z=-24.0 region=WEST PORTAL APRON
+PASS CORE-005-A west portal opens seamlessly onto walkable exterior terrain
+WorldMonoliths pos=(-3887.1,979.1,-13.7) ground_z=-109.8 region=MONOLITH ARRAY
+PASS CORE-005-A procedural terrain supports walking toward Monolith Array with non-flat elevation
+WorldRidge pos=(-2200.0,7800.0,1522.1) region=OBSERVATION RIDGE
+PASS CORE-005-A Observation Ridge vantage elevated (>6 m) and region telemetry verified
+PASS CORE-005-A reset returns player cleanly from open world to Lab 01
+PASS D3D12 performance profile initialized with live sample and active ticks
+PASS 300 frame timings from live open-world laboratory
+Teardown released=1 stale_lease_rejected=1
+Frame samples=300 mean_fps=28.3143 median_ms=35.2274 p95_ms=36.9054 max_ms=41.1694
+QUALIFICATION PASS

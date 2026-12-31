@@ -19,7 +19,7 @@ void AGenesisLabGameMode::Capture(const TCHAR* Name)
 bool AGenesisLabGameMode::CheckQualification(bool bCondition, const TCHAR* Name)
 {
     QualificationTrace += FString::Printf(TEXT("%s %s\n"), bCondition ? TEXT("PASS") : TEXT("FAIL"), Name);
-    UE_LOG(LogTemp, Display, TEXT("CORE004_QUAL %s %s"), bCondition ? TEXT("PASS") : TEXT("FAIL"), Name);
+    UE_LOG(LogTemp, Display, TEXT("CORE005_QUAL %s %s"), bCondition ? TEXT("PASS") : TEXT("FAIL"), Name);
     if (!bCondition) FinishQualification(false);
     return bCondition;
 }
@@ -206,7 +206,6 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         Next();
         break;
     case 10:
-        // The player camera cache is republished after Reset teleports the pawn.
         if (StageTime < .35)
         {
             AimAtBody();
@@ -250,18 +249,98 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
                 Stopped.PositionMetres.X <= 10.8 && Stopped.VelocityMetresPerSecond.X == 1.5 &&
                 !SingleStep() && !ToggleTime() && Read().Tick == Stopped.Tick,
                 TEXT("measurement limit paused before contact without changing physical velocity"))) return;
-            if (GUsingNullRHI)
-            {
-                FinishQualification(true);
-                return;
-            }
-            if (!CheckQualification(RemoveBody() && SpawnBody() && ToggleTime(),
-                TEXT("D3D12 performance profile initialized with live sample and active ticks"))) return;
-            AimAtBody();
+
+            Pawn->SetActorLocation(FVector(-520.0, 0.0, 96.0), false, nullptr, ETeleportType::TeleportPhysics);
+            Player->SetControlRotation(FRotator(-4.0, 172.0, 0.0));
+            FirstPlayerPosition = Pawn->GetActorLocation();
             Next();
         }
         break;
     case 14:
+        if (StageTime < 1.2)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const double GroundZ = SampleWorldGroundZ(Pos.X, Pos.Y);
+            const bool bOutside = IsLocationOutdoors(Pos);
+            const bool bSupported = Pos.Z > GroundZ && Pos.Z < GroundZ + 220.0;
+            QualificationTrace += FString::Printf(TEXT("WorldPortal pos=(%.1f,%.1f,%.1f) ground_z=%.1f region=%s\n"),
+                Pos.X, Pos.Y, Pos.Z, GroundZ, *GetPlayerRegion(Pos));
+            if (!CheckQualification(bOutside && bSupported && FVector::Dist(FirstPlayerPosition, Pos) > 100.0,
+                TEXT("CORE-005-A west portal opens seamlessly onto walkable exterior terrain"))) return;
+            Capture(TEXT("08-world-portal"));
+            Next();
+        }
+        break;
+    case 15:
+        {
+            const double Mx = -3650.0, My = 920.0;
+            const double Mz = SampleWorldGroundZ(Mx, My);
+            Pawn->SetActorLocation(FVector(Mx, My, Mz + 105.0), false, nullptr, ETeleportType::TeleportPhysics);
+            Player->SetControlRotation(FRotator(6.0, 166.0, 0.0));
+            FirstPlayerPosition = Pawn->GetActorLocation();
+            Next();
+        }
+        break;
+    case 16:
+        if (StageTime < 0.85)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const double GroundZ = SampleWorldGroundZ(Pos.X, Pos.Y);
+            const FString Region = GetPlayerRegion(Pos);
+            QualificationTrace += FString::Printf(TEXT("WorldMonoliths pos=(%.1f,%.1f,%.1f) ground_z=%.1f region=%s\n"),
+                Pos.X, Pos.Y, Pos.Z, GroundZ, *Region);
+            if (!CheckQualification(IsLocationOutdoors(Pos) && Pos.Z > GroundZ && Pos.Z < GroundZ + 220.0 &&
+                FMath::Abs(GroundZ) > 50.0 && FVector::Dist(FirstPlayerPosition, Pos) > 80.0,
+                TEXT("CORE-005-A procedural terrain supports walking toward Monolith Array with non-flat elevation"))) return;
+            Capture(TEXT("09-world-monoliths"));
+            Next();
+        }
+        break;
+    case 17:
+        {
+            const double Rx = -2200.0, Ry = 7800.0;
+            const double Rz = SampleWorldGroundZ(Rx, Ry);
+            Pawn->SetActorLocation(FVector(Rx, Ry, Rz + 210.0), false, nullptr, ETeleportType::TeleportPhysics);
+            Player->SetControlRotation(FRotator(-10.0, -72.0, 0.0));
+            Next();
+        }
+        break;
+    case 18:
+        if (StageTime < 0.6) break;
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Region = GetPlayerRegion(Pos);
+            QualificationTrace += FString::Printf(TEXT("WorldRidge pos=(%.1f,%.1f,%.1f) region=%s\n"),
+                Pos.X, Pos.Y, Pos.Z, *Region);
+            if (!CheckQualification(IsLocationOutdoors(Pos) && Pos.Z > 600.0 && Region == TEXT("OBSERVATION RIDGE"),
+                TEXT("CORE-005-A Observation Ridge vantage elevated (>6 m) and region telemetry verified"))) return;
+            Capture(TEXT("10-world-ridge"));
+            Next();
+        }
+        break;
+    case 19:
+        if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
+            !Read().Entity && !GetSelection(),
+            TEXT("CORE-005-A reset returns player cleanly from open world to Lab 01"))) return;
+        if (GUsingNullRHI)
+        {
+            FinishQualification(true);
+            return;
+        }
+        if (!CheckQualification(SpawnBody() && ToggleTime(),
+            TEXT("D3D12 performance profile initialized with live sample and active ticks"))) return;
+        AimAtBody();
+        Next();
+        break;
+    case 20:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();
@@ -269,7 +348,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             PreviousFrameTime = Now;
         }
         if (FrameMilliseconds.Num() >= 300 &&
-            CheckQualification(!IsPaused() && Read().Entity != 0, TEXT("300 frame timings from the live laboratory")))
+            CheckQualification(!IsPaused() && Read().Entity != 0, TEXT("300 frame timings from live open-world laboratory")))
             FinishQualification(true);
         break;
     }
