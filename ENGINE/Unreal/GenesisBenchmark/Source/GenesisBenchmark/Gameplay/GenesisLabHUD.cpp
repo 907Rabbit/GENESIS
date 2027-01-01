@@ -345,6 +345,8 @@ void AGenesisLabHUD::DrawHUD()
         Text(GenesisOpenWorld::GetNearestUncollectedSpecimenSummary(PlayerPos), Px + 16 * S, Py + (Ph - 52.f) * S, .70f, .82f, Regular);
         Text(FString::Printf(TEXT("Specimens collected %d/%d. Open the catalog with [C]."), Specs, SpecTotal),
             Px + 16 * S, Py + (Ph - 28.f) * S, .72f, .64f, Regular);
+        // CORE-006-A: minimal resource count on the existing [B] survey progress summary.
+        Text(Mode->GetResourceCountSummary(), Px + 520 * S, Py + (Ph - 28.f) * S, .62f, .78f, Regular);
     }
 
     // Graphite Controls Reference Overlay [F1]
@@ -360,7 +362,7 @@ void AGenesisLabHUD::DrawHUD()
             TEXT("LAB PHYSICS (CORE) : [1] Spawn/Remove  [2] Mass 1/2kg  [3] Impulse  [4] Save/Restore"),
             TEXT("SIM TIME CONTROL   : [Space] Play/Pause  [P] Step Tick  [R] Reset"),
             TEXT("OPEN WORLD NAV     : [T/Tab] Waypoint  [U] Next Undiscovered  [G] Survey Map  [Enter/H] Fast Travel"),
-            TEXT("FIELD RESEARCH     : [J] Survey Log  [K] Collect/Load Specimen  [C] Catalog  [B] Survey Progress"),
+            TEXT("FIELD RESEARCH     : [J] Survey Log  [K] Collect/Load Specimen or Resource  [C] Catalog  [B] Survey Progress"),
             TEXT("VISUALS & SAVE     : [V] Atmosphere  [L] Sun Cycle  [F2] Perf/Quality  [F6/F7] Save/Load"),
             TEXT("MENU / HELP        : [Esc] Pause Menu  [F1] Controls Reference"),
         };

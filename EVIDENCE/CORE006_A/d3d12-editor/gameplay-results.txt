@@ -1,0 +1,170 @@
+PASS initialized real lab mode, sole lease, proxy Chaos disabled, 25 streamed chunks
+InstancedBatches static_batches=6 static_instances=1204 prop_batches=2
+PASS CORE-005-F open-world static architecture batched into <=8 ISM draw calls
+PASS walking and camera input moved the player
+PASS sprint sets navigation speed
+PASS jump moved the player upward
+PASS spawn at zero line, capacity enforced
+PASS player view trace selected the generation-aware body
+PASS 1 kg sample after 1 N s: +1.000 m/s
+PASS resume after impulse
+PASS running tick moved authoritative body and synchronized proxy
+Motion tick=6995 x_m=2.955000000 vx_m_per_s=1.000000000
+PASS pause enabled
+PASS paused tick held while player continued moving
+PASS one 1 ms tick and matched world/scheduler save
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS continuation step
+PASS restore recovered earlier tick and cleared selection
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS restored continuation step
+PASS deterministic continuation: world, scheduler and position identical
+PASS malformed save rejected with world and scheduler unchanged
+PASS reset removed object, selection and proxy
+PASS 2 kg sample uses a fresh generation and stale impulse rejects
+PASS second trace selected the replacement body
+PASS 2 kg sample after 1 N s: +0.500 m/s
+PASS menu pauses and sensitivity changes
+PASS explicit removal clears authoritative body and selection
+PASS fresh sample loaded for travel-limit test
+PASS travel-limit run began at +1.500 m/s, excess impulse rejected
+Travel limit tick=13083 x_m=10.798500000 vx_m_per_s=1.500000000
+PASS measurement limit paused before contact without changing physical velocity
+WorldPortal pos=(-854.8,47.1,75.9) ground_z=-24.0 region=WEST PORTAL APRON
+PASS CORE-005-A west portal opens seamlessly onto walkable exterior terrain
+WorldMonoliths pos=(-3876.4,976.4,-227.7) ground_z=-327.1 region=MONOLITH ARRAY
+PASS CORE-005-A procedural terrain supports walking toward Monolith Array
+WorldRidge pos=(-2200.0,7800.0,1299.1) region=OBSERVATION RIDGE
+PASS CORE-005-A Observation Ridge vantage elevated (>6 m) and region telemetry verified
+ArchiveVault pos=(-2200.0,17660.1,570.1) region=ARCHIVE VAULT chunks=25
+PASS CORE-005-B enterable Archive Vault traversed cleanly along vaulted aisle
+PASS CORE-005-B spawned 1 kg authoritative sample for Field Pad 02 outdoor test
+PASS CORE-005-B Field Pad 02 outdoor view-trace selected & impulsed authoritative body (+1.000 m/s)
+FieldPad02 tick=13934 x_m=2.6510 vx=1.000 synced=1
+PASS CORE-005-B Field Pad 02 outdoor proxy synchronized to CORE authoritative motion
+Streamed440m pos=(-43377.0,0.0,429.9) dist_m=433.8 ground_z=320.0 active=25 loaded=90 unloaded=65
+PASS CORE-005-B chunk-streamed terrain beyond 400 m loaded/unloaded with bounded memory (<=25 chunks)
+ProceduralProps active=29 unloaded=63 sites=6/26
+PASS CORE-005-C procedural chunk props spawned & unloaded deterministically
+Rotunda03 pos=(-9760.0,1200.0,210.1) region=CONTAINMENT ROTUNDA 03 sites=7/26
+PASS CORE-005-C enterable Containment Rotunda 03 & site discovery verified
+RiftBridge pos=(11180.0,0.0,270.1) biome=RIFT CANYON atmo=LOW RAKING SHADOWS
+PASS CORE-005-D Rift Canyon Suspension Bridge, biome & Low Raking Shadows verified
+CanyonFloor pos=(12763.8,-49.5,-1259.8) region=RIFT CANYON OUTPOST sites=8/26
+PASS CORE-005-D Rift Canyon Floor Outpost (-13.5 m) & all 8/8 sites surveyed
+BadlandsObs pos=(-21261.0,-10921.2,1740.2) biome=FRACTURED BADLANDS region=BADLANDS OBSERVATORY atmo=DEEP ARCHIVE MIST sites=9/26
+PASS CORE-005-E Badlands Observatory Spire (+16.5 m), Deep Archive Mist & all 9/9 sites surveyed
+PASS CORE-005-E In-World Graphite Tactical Survey Map overlay verified
+PolarRelay pos=(-2200.0,30850.7,570.1) region=NORTH POLAR RELAY sites=10/26 batches=6 instances=1204
+PASS CORE-005-G North Polar Relay Tower (+320 m N), Transit Conduit & all 10/10 sites surveyed
+PASS CORE-005-H Fast Travel to surveyed Rift Canyon Bridge succeeded
+QualityPreset gfx=QUALITY pos=(11000.0,0.0,270.1) dt_ms=32.07
+PASS CORE-005-H QUALITY graphics preset (Lumen GI + VSM + TSR) & Fast Travel verified
+PASS CORE-005-H returned to PERFORMANCE preset & Lab 01 Rooftop Observatory verified
+SurveyTerminal logged=1/26 dust_motes=48
+PASS CORE-005-I Scientific Survey Terminal lore [J] & 48 ambient graphite dust motes verified
+ArchiveSpire pos=(-14500.0,16046.0,3570.1) region=INFINITE ARCHIVE SPIRE sites=11/26 exp_save_ok=1
+PASS CORE-005-J Infinite Archive Spire (+30 m summit, 11/11 sites) & F6/F7 exploration save/load verified
+BasaltCavern pos=(13056.2,-11000.0,-1259.9) region=BASALT CAVERN GROTTO sites=12/26 collected=1 lab_mass=2.0
+PASS CORE-005-K Basalt Cavern Grotto (12/12 sites) & collectible 2 kg specimen measured on authoritative rail
+SeismicVault pos=(-24655.8,9000.0,-759.9) region=SUNKEN SEISMIC VAULT sites=13/26 spec=2/18 persist=1
+PASS CORE-005-L Sunken Seismic Vault (13/13 sites) & specimen persistence in exploration save/load
+ApexOverlook pos=(-8000.0,-23895.4,4290.1) region=APEX PANORAMA OVERLOOK sites=14/26 measured=1
+PASS CORE-005-M Apex Panorama Overlook (14/14 sites), Specimen Catalog [C] & Controls Help [F1]
+DraftingGallery pos=(15684.8,15500.0,1290.1) region=VAULTED DRAFTING GALLERY sites=15/26 sun_pitch=-19.74
+PASS CORE-005-O Vaulted Drafting Gallery (15/15 sites) & visual-only grayscale sun cycle [N]
+ArchiveCitadel pos=(21585.5,-19500.0,2690.1) region=CANTILEVER ARCHIVE CITADEL sites=16/26 spec=3/18
+PASS CORE-005-P Cantilever Archive Citadel (16/16 sites), Specimen #08 & live compass dZ strip
+PendulumRotunda pos=(-26481.0,-22000.0,1890.1) region=MONOLITH PENDULUM ROTUNDA sites=17/26 spec=4/18
+PASS CORE-005-Q Monolith Pendulum Rotunda (17/17 sites), Specimen #09 & FPS headroom culling pass
+NextUndiscovered selected=17 ok=1
+PASS CORE-005-R [U] next-undiscovered waypoint selects SUBTERRANEAN CATWALK CONCOURSE
+CatwalkConcourse pos=(18936.3,25500.0,-509.9) region=SUBTERRANEAN CATWALK CONCOURSE sites=18/26 spec=5/18
+PASS CORE-005-R Subterranean Catwalk Concourse (18/18 sites), Specimen #10 & [U] next undiscovered waypoint
+InputBindingAudit mapped_actions=31 bound_actions=31 input_component=1 unbound=0 [] key_conflicts=0 [] contextual_jump_exit_shares=2 sun_L=1 sun_N=0 step_N=1
+PASS CORE-005-S every mapped input action is bound, no key drives two actions, sun cycle on [L] and single-step on [N]
+PASS CORE-005-S [U] next-undiscovered waypoint selects GANTRY DRYDOCK SLIP
+GantryDrydock pos=(32467.9,7877.5,390.1) region=GANTRY DRYDOCK SLIP sites=19/26 spec=6/18
+PASS CORE-005-S Gantry Drydock Slip (19/19 sites) & Specimen #11
+InputBindingAudit mapped_actions=31 bound_actions=31 input_component=1 unbound=0 [] key_conflicts=0 [] contextual_jump_exit_shares=2 sun_L=1 sun_N=0 step_N=1 progress_B=1
+PASS CORE-005-T binding audit still passes and survey progress is mapped to [B]
+PASS CORE-005-T [B] survey progress summary opens and closes the specimen catalog
+PASS CORE-005-T [U] next-undiscovered waypoint selects GRAPHITE GEARWORKS HALL
+GearworksHall pos=(-36000.0,19916.5,890.1) region=GRAPHITE GEARWORKS HALL sites=20/26 spec=7/18
+PASS CORE-005-T Graphite Gearworks Hall (20/20 sites) & Specimen #12
+PASS CORE-005-U [U] next-undiscovered waypoint selects VAULTED ARCHIVE READING ROOM
+ReadingRoom pos=(8000.0,34616.6,590.1) region=VAULTED ARCHIVE READING ROOM sites=21/26 spec=8/18 toast=1 [Site surveyed: VAULTED ARCHIVE READING ROOM (21/26)]
+PASS CORE-005-U Vaulted Archive Reading Room (21 sites), Specimen #13 & discovery toast
+PASS CORE-005-V [U] next-undiscovered waypoint selects ANNULAR CONTROL GALLERY
+ControlGallery pos=(42000.0,-23383.7,490.1) region=ANNULAR CONTROL GALLERY sites=22/26 spec=9/18 waypoint=21 route_cm=1383.7 breadcrumb=1
+PASS CORE-005-V Annular Control Gallery (22 sites), Specimen #14 & route breadcrumb
+PASS CORE-005-W [U] next-undiscovered waypoint selects TERRACED SPECIMEN LABORATORY
+NearestUnsurveyed before site 23: NEAREST UNSURVEYED: MOUNTAIN STREAM CROSSING  378 m
+PASS CORE-005-W nearest unsurveyed site on the survey progress summary names a remaining site
+SpecimenLaboratory pos=(-46000.0,-15383.9,690.1) region=TERRACED SPECIMEN LABORATORY sites=23/26 spec=10/18 nearest=[NEAREST UNSURVEYED: ROCKET FUEL DEPOT  582 m]
+PASS CORE-005-W Terraced Specimen Laboratory (23 sites), Specimen #15 & nearest unsurveyed summary
+PASS CORE-005-X [U] next-undiscovered waypoint selects COLLAPSED STACK ALLEY
+CollapsedAlley pos=(46000.0,22615.8,290.1) region=COLLAPSED STACK ALLEY sites=24/26 spec=11/18 nearest=[NEAREST UNSURVEYED: MOUNTAIN STREAM CROSSING  732 m] compass_nearest=1
+PASS CORE-005-X Collapsed Stack Alley (24 sites), Specimen #16 & compass nearest-unsurveyed line
+PASS CORE-005-Y [U] next-undiscovered waypoint selects MOUNTAIN STREAM CROSSING
+StreamCrossing pos=(8000.0,-41470.5,390.1) region=MOUNTAIN STREAM CROSSING sites=25/26 spec=12/18 before=[NEAREST UNCOLLECTED SPECIMEN: STREAM STONE  6 m] after=[NEAREST UNCOLLECTED SPECIMEN: RIFT CANYON STRATA  413 m]
+PASS CORE-005-Y Mountain Stream Crossing (25 sites), Specimen #17 & nearest uncollected specimen
+PASS CORE-005-Z [U] next-undiscovered waypoint selects ROCKET FUEL DEPOT
+RocketDepot pos=(-28558.7,38392.9,483.8) region=ROCKET FUEL DEPOT sites=26/26 spec=13/18 nearest_specimen=[NEAREST UNCOLLECTED SPECIMEN: ROCKET FUEL COUPLING  9 m]
+PASS CORE-005-Z Rocket Fuel Depot (26/26 sites), Specimen #18 & catalog nearest-uncollected line
+ResourceScrap pos=(45996.5,25392.2,346.1) id=RN-SCRAP-01 near_specimen=0 first=1 second=0 scrap=1->1 depleted=1/3 specimens=13/18 measured=1
+PASS CORE-006-A RN-SCRAP-01 grants scrap metal once and stays depleted
+ResourceStone pos=(7220.0,-38200.0,490.1) id=RN-STONE-01 near_specimen=0 first=1 second=0 stone=1->1 depleted=1 specimens=13/18
+PASS CORE-006-A RN-STONE-01 grants stone once and stays depleted
+ResourceCells pos=(-29200.0,40845.9,490.1) id=RN-CELL-01 near_specimen=0 first=1 second=0 cells=1->1 depleted=3/3 specimens=13/18 measured=1 scrap=1 stone=1
+PASS CORE-006-A RN-CELL-01 grants energy cells once; specimens and CORE rail measurement remain intact
+PASS CORE-005-B reset returns player cleanly from >400 m open world to Lab 01
+PASS D3D12 performance profile initialized with live sample and active ticks
+PASS 300 frame timings from live chunk-streamed open-world laboratory
+Teardown released=1 stale_lease_rejected=1
+Frame samples=300 mean_fps=211.5275 median_ms=4.6373 p95_ms=5.7916 max_ms=7.0541
+QUALIFICATION PASS

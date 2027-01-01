@@ -1217,6 +1217,97 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         }
         break;
     case 74:
+        // CORE-006-A: RN-SCRAP-01 at Collapsed Stack Alley
+        Pawn->SetActorLocation(FVector(46000.0, 25280.0, 200.0 + 120.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(-14.0, 90.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 75:
+        if (StageTime < 0.85) break;
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const int32 SpecBefore = GetCollectedSpecimenCount();
+            const int32 MeasuredBefore = GetMeasuredSpecimenCount();
+            const bool bNearSpecimen = GenesisOpenWorld::HasCollectibleSpecimenNearby(Pos);
+            const bool bFirst = CollectOrLoadSpecimen();
+            const int32 ScrapAfterFirst = GetScrapMetalCount();
+            const bool bSecond = CollectOrLoadSpecimen();
+            const int32 ScrapAfterSecond = GetScrapMetalCount();
+            Capture(TEXT("39-world-resource-scrap"));
+            QualificationTrace += FString::Printf(TEXT("ResourceScrap pos=(%.1f,%.1f,%.1f) id=%s near_specimen=%d first=%d second=%d scrap=%d->%d depleted=%d/%d specimens=%d/%d measured=%d\n"),
+                Pos.X, Pos.Y, Pos.Z, *GenesisOpenWorld::GetResourceNodeId(0), bNearSpecimen ? 1 : 0, bFirst ? 1 : 0, bSecond ? 1 : 0,
+                ScrapAfterFirst, ScrapAfterSecond, GenesisOpenWorld::GetDepletedResourceNodeCount(), GenesisOpenWorld::GetResourceNodeCount(),
+                GetCollectedSpecimenCount(), GetTotalSpecimenCount(), GetMeasuredSpecimenCount());
+            if (!CheckQualification(!bNearSpecimen && bFirst && !bSecond && ScrapAfterFirst >= 1 && ScrapAfterSecond == ScrapAfterFirst
+                && GenesisOpenWorld::IsResourceNodeDepleted(0) && GenesisOpenWorld::GetResourceNodeId(0) == TEXT("RN-SCRAP-01")
+                && GetCollectedSpecimenCount() == SpecBefore && GetMeasuredSpecimenCount() == MeasuredBefore && GetTotalSpecimenCount() >= 18,
+                TEXT("CORE-006-A RN-SCRAP-01 grants scrap metal once and stays depleted"))) return;
+            Next();
+        }
+        break;
+    case 76:
+        // CORE-006-A: RN-STONE-01 at Mountain Stream Crossing
+        Pawn->SetActorLocation(FVector(7220.0, -38740.0, 400.0 + 140.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(-12.0, 90.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 77:
+        if (StageTime < 0.85) break;
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const int32 SpecBefore = GetCollectedSpecimenCount();
+            const bool bNearSpecimen = GenesisOpenWorld::HasCollectibleSpecimenNearby(Pos);
+            const bool bFirst = CollectOrLoadSpecimen();
+            const int32 StoneAfterFirst = GetStoneResourceCount();
+            const bool bSecond = CollectOrLoadSpecimen();
+            const int32 StoneAfterSecond = GetStoneResourceCount();
+            Capture(TEXT("40-world-resource-stone"));
+            QualificationTrace += FString::Printf(TEXT("ResourceStone pos=(%.1f,%.1f,%.1f) id=%s near_specimen=%d first=%d second=%d stone=%d->%d depleted=%d specimens=%d/%d\n"),
+                Pos.X, Pos.Y, Pos.Z, *GenesisOpenWorld::GetResourceNodeId(1), bNearSpecimen ? 1 : 0, bFirst ? 1 : 0, bSecond ? 1 : 0,
+                StoneAfterFirst, StoneAfterSecond, GenesisOpenWorld::IsResourceNodeDepleted(1) ? 1 : 0,
+                GetCollectedSpecimenCount(), GetTotalSpecimenCount());
+            if (!CheckQualification(!bNearSpecimen && bFirst && !bSecond && StoneAfterFirst >= 1 && StoneAfterSecond == StoneAfterFirst
+                && GenesisOpenWorld::IsResourceNodeDepleted(1) && GenesisOpenWorld::GetResourceNodeId(1) == TEXT("RN-STONE-01")
+                && GetCollectedSpecimenCount() == SpecBefore && GetTotalSpecimenCount() >= 18,
+                TEXT("CORE-006-A RN-STONE-01 grants stone once and stays depleted"))) return;
+            Next();
+        }
+        break;
+    case 78:
+        // CORE-006-A: RN-CELL-01 at Rocket Fuel Depot
+        Pawn->SetActorLocation(FVector(-29300.0, 41120.0, 400.0 + 120.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(-14.0, -90.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 79:
+        if (StageTime < 0.85) break;
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const int32 SpecBefore = GetCollectedSpecimenCount();
+            const int32 MeasuredBefore = GetMeasuredSpecimenCount();
+            const bool bNearSpecimen = GenesisOpenWorld::HasCollectibleSpecimenNearby(Pos);
+            const bool bFirst = CollectOrLoadSpecimen();
+            const int32 CellsAfterFirst = GetEnergyCellCount();
+            const bool bSecond = CollectOrLoadSpecimen();
+            const int32 CellsAfterSecond = GetEnergyCellCount();
+            Capture(TEXT("41-world-resource-cells"));
+            QualificationTrace += FString::Printf(TEXT("ResourceCells pos=(%.1f,%.1f,%.1f) id=%s near_specimen=%d first=%d second=%d cells=%d->%d depleted=%d/%d specimens=%d/%d measured=%d scrap=%d stone=%d\n"),
+                Pos.X, Pos.Y, Pos.Z, *GenesisOpenWorld::GetResourceNodeId(2), bNearSpecimen ? 1 : 0, bFirst ? 1 : 0, bSecond ? 1 : 0,
+                CellsAfterFirst, CellsAfterSecond, GenesisOpenWorld::GetDepletedResourceNodeCount(), GenesisOpenWorld::GetResourceNodeCount(),
+                GetCollectedSpecimenCount(), GetTotalSpecimenCount(), GetMeasuredSpecimenCount(), GetScrapMetalCount(), GetStoneResourceCount());
+            if (!CheckQualification(!bNearSpecimen && bFirst && !bSecond && CellsAfterFirst >= 1 && CellsAfterSecond == CellsAfterFirst
+                && GenesisOpenWorld::IsResourceNodeDepleted(2) && GenesisOpenWorld::GetResourceNodeId(2) == TEXT("RN-CELL-01")
+                && GenesisOpenWorld::GetResourceNodeCount() >= 3 && GetScrapMetalCount() >= 1 && GetStoneResourceCount() >= 1
+                && GetCollectedSpecimenCount() == SpecBefore && GetMeasuredSpecimenCount() == MeasuredBefore
+                && GetTotalSpecimenCount() >= 18 && GetMeasuredSpecimenCount() >= 1,
+                TEXT("CORE-006-A RN-CELL-01 grants energy cells once; specimens and CORE rail measurement remain intact"))) return;
+            Next();
+        }
+        break;
+    case 80:
         SetAtmospherePreset(0);
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
@@ -1231,7 +1322,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 75:
+    case 81:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

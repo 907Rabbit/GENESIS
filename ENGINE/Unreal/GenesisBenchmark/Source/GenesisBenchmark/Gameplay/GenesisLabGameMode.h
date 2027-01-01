@@ -109,6 +109,10 @@ public:
     void SetControlsHelpOpen(bool bOpen);
     bool IsControlsHelpOpen() const { return bControlsHelpOpen; }
     int32 GetMeasuredSpecimenCount() const;
+    int32 GetScrapMetalCount() const;
+    int32 GetStoneResourceCount() const;
+    int32 GetEnergyCellCount() const;
+    FString GetResourceCountSummary() const;
     void ToggleSunCycle();
     void SetSunCycleEnabled(bool bEnable);
     bool IsSunCycleEnabled() const { return bSunCycleEnabled; }

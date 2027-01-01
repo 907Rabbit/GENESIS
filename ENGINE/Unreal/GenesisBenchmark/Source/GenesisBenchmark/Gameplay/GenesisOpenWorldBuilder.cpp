@@ -92,6 +92,10 @@ struct FStreamState
     TSet<int32> CollectedSpecimens;
     int32 CarriedSpecimenIdx = -1;
     TSet<int32> MeasuredSpecimens;
+    TSet<int32> DepletedResourceNodes;
+    int32 ScrapMetalCount = 0;
+    int32 StoneResourceCount = 0;
+    int32 EnergyCellCount = 0;
 };
 
 FStreamState GStream;
@@ -595,6 +599,10 @@ void ResetStreamingState()
     GStream.CollectedSpecimens.Empty();
     GStream.CarriedSpecimenIdx = -1;
     GStream.MeasuredSpecimens.Empty();
+    GStream.DepletedResourceNodes.Empty();
+    GStream.ScrapMetalCount = 0;
+    GStream.StoneResourceCount = 0;
+    GStream.EnergyCellCount = 0;
 }
 
 void UpdateTerrainStreaming(UWorld* World, const FVector& PlayerLocationCm)
@@ -1739,6 +1747,36 @@ void BuildOpenWorld(
         SpawnLabel(World, {Dx - 700.0, Dy - 1200.0, Dz + 280.0}, {0, -90, 0}, TEXT("ROCKET FUEL DEPOT  /  +4.0 M"), 18.f);
     }
 
+
+    // CORE-006-A: finite resource nodes at existing sites, clear of specimen plinths.
+    {
+        struct FNodeVisual { double X, Y, Z; int32 Kind; const TCHAR* Label; };
+        const FNodeVisual Nodes[] = {
+            { 46000.0, 25800.0, 200.0, 0, TEXT("RN-SCRAP-01  SCRAP METAL  [K]") },
+            { 7220.0, -38200.0, 400.0, 1, TEXT("RN-STONE-01  STONE  [K]") },
+            { -29300.0, 40600.0, 400.0, 2, TEXT("RN-CELL-01  ENERGY CELLS  [K]") },
+        };
+        for (const FNodeVisual& N : Nodes)
+        {
+            if (N.Kind == 0)
+            {
+                SpawnBox(World, Cube, {N.X, N.Y, N.Z + 40.0}, {150, 110, 80}, Steel, true, FRotator(0, 18.0, 0));
+                SpawnBox(World, Cube, {N.X + 55.0, N.Y + 40.0, N.Z + 100.0}, {80, 60, 46}, Steel, true, FRotator(0, -22.0, 12.0));
+            }
+            else if (N.Kind == 1)
+            {
+                SpawnBox(World, Cube, {N.X, N.Y, N.Z + 50.0}, {160, 130, 100}, Stone, true, FRotator(0, 14.0, 0));
+                SpawnBox(World, Cube, {N.X - 70.0, N.Y + 55.0, N.Z + 32.0}, {90, 70, 64}, Stone, true, FRotator(0, -30.0, 0));
+            }
+            else
+            {
+                SpawnBox(World, Cube, {N.X, N.Y, N.Z + 70.0}, {70, 70, 140}, Steel);
+                SpawnBox(World, Cube, {N.X, N.Y, N.Z + 152.0}, {42, 42, 24}, Concrete);
+            }
+            SpawnLabel(World, {N.X, N.Y, N.Z + 210.0}, {0, -90, 0}, N.Label, 14.f);
+        }
+    }
+
     // 8g. CORE-005-I: 10 Discoverable Scientific Survey Terminals (all HISM-batched) & Ambient Graphite Dust Weather
     {
         for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
@@ -2175,4 +2213,83 @@ double UpdateVisualSunCycle(UDirectionalLightComponent* Sun, double PhaseRad)
     }
     return Pitch;
 }
+
+namespace
+{
+enum class ENodeResource : uint8 { ScrapMetal = 0, Stone = 1, EnergyCell = 2 };
+struct FResourceNode
+{
+    const TCHAR* Id;
+    const TCHAR* ResourceName;
+    ENodeResource Kind;
+    double X, Y;
+    int32 Yield;
+};
+constexpr FResourceNode ResourceNodes[] = {
+    { TEXT("RN-SCRAP-01"), TEXT("SCRAP METAL"), ENodeResource::ScrapMetal, 46000.0, 25800.0, 1 },
+    { TEXT("RN-STONE-01"), TEXT("STONE"), ENodeResource::Stone, 7220.0, -38200.0, 1 },
+    { TEXT("RN-CELL-01"), TEXT("ENERGY CELLS"), ENodeResource::EnergyCell, -29300.0, 40600.0, 1 },
+};
+constexpr double ResourceCollectRadiusCm = 900.0;
+constexpr double SpecimenCollectRadiusCm = 2200.0;
+}
+
+bool HasCollectibleSpecimenNearby(const FVector& PlayerLocationCm)
+{
+    for (int32 i = 0; i < UE_ARRAY_COUNT(FieldSpecimens); ++i)
+    {
+        const double D = FVector2D::Distance(FVector2D(PlayerLocationCm.X, PlayerLocationCm.Y),
+            FVector2D(FieldSpecimens[i].X, FieldSpecimens[i].Y));
+        if (D < SpecimenCollectRadiusCm) return true;
+    }
+    return false;
+}
+
+EResourceCollectResult TryCollectNearestResourceNode(const FVector& PlayerLocationCm, FString& OutId, FString& OutResourceName, int32& OutYield)
+{
+    int32 Best = -1;
+    double BestDist = ResourceCollectRadiusCm;
+    for (int32 i = 0; i < UE_ARRAY_COUNT(ResourceNodes); ++i)
+    {
+        const double D = FVector2D::Distance(FVector2D(PlayerLocationCm.X, PlayerLocationCm.Y),
+            FVector2D(ResourceNodes[i].X, ResourceNodes[i].Y));
+        if (D < BestDist) { BestDist = D; Best = i; }
+    }
+    if (Best < 0) return EResourceCollectResult::None;
+    OutId = ResourceNodes[Best].Id;
+    OutResourceName = ResourceNodes[Best].ResourceName;
+    OutYield = ResourceNodes[Best].Yield;
+    if (GStream.DepletedResourceNodes.Contains(Best)) return EResourceCollectResult::AlreadyDepleted;
+    GStream.DepletedResourceNodes.Add(Best);
+    switch (ResourceNodes[Best].Kind)
+    {
+    case ENodeResource::ScrapMetal: GStream.ScrapMetalCount += ResourceNodes[Best].Yield; break;
+    case ENodeResource::Stone: GStream.StoneResourceCount += ResourceNodes[Best].Yield; break;
+    case ENodeResource::EnergyCell: GStream.EnergyCellCount += ResourceNodes[Best].Yield; break;
+    }
+    return EResourceCollectResult::Granted;
+}
+
+int32 GetResourceNodeCount() { return UE_ARRAY_COUNT(ResourceNodes); }
+int32 GetDepletedResourceNodeCount() { return GStream.DepletedResourceNodes.Num(); }
+bool IsResourceNodeDepleted(int32 Index) { return GStream.DepletedResourceNodes.Contains(Index); }
+FString GetResourceNodeId(int32 Index)
+{
+    return (Index >= 0 && Index < UE_ARRAY_COUNT(ResourceNodes)) ? FString(ResourceNodes[Index].Id) : TEXT("UNKNOWN");
+}
+FVector GetResourceNodeLocationCm(int32 Index)
+{
+    if (Index < 0 || Index >= UE_ARRAY_COUNT(ResourceNodes)) return FVector::ZeroVector;
+    return FVector(ResourceNodes[Index].X, ResourceNodes[Index].Y, 0.0);
+}
+int32 GetScrapMetalCount() { return GStream.ScrapMetalCount; }
+int32 GetStoneResourceCount() { return GStream.StoneResourceCount; }
+int32 GetEnergyCellCount() { return GStream.EnergyCellCount; }
+FString GetResourceCountSummary()
+{
+    return FString::Printf(TEXT("RESOURCES  SCRAP %d   STONE %d   ENERGY CELLS %d   NODES DEPLETED %d/%d"),
+        GStream.ScrapMetalCount, GStream.StoneResourceCount, GStream.EnergyCellCount,
+        GStream.DepletedResourceNodes.Num(), static_cast<int32>(UE_ARRAY_COUNT(ResourceNodes)));
+}
+
 } // namespace GenesisOpenWorld

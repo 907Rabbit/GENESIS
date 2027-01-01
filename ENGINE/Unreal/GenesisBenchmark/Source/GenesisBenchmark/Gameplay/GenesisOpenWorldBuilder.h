@@ -86,4 +86,18 @@ FString GetNearestUncollectedSpecimenSummary(const FVector& LocationCm);
     bool IsSpecimenMeasured(int32 Index);
     int32 GetMeasuredSpecimenCount();
     double UpdateVisualSunCycle(class UDirectionalLightComponent* Sun, double PhaseRad);
+
+    // CORE-006-A: finite resource nodes. Session state only; persistence is CORE-006-C.
+    enum class EResourceCollectResult : uint8 { None, Granted, AlreadyDepleted };
+    bool HasCollectibleSpecimenNearby(const FVector& PlayerLocationCm);
+    EResourceCollectResult TryCollectNearestResourceNode(const FVector& PlayerLocationCm, FString& OutId, FString& OutResourceName, int32& OutYield);
+    int32 GetResourceNodeCount();
+    int32 GetDepletedResourceNodeCount();
+    bool IsResourceNodeDepleted(int32 Index);
+    FString GetResourceNodeId(int32 Index);
+    FVector GetResourceNodeLocationCm(int32 Index);
+    int32 GetScrapMetalCount();
+    int32 GetStoneResourceCount();
+    int32 GetEnergyCellCount();
+    FString GetResourceCountSummary();
 }

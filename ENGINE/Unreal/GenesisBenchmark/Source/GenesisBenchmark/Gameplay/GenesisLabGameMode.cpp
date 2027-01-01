@@ -836,9 +836,28 @@ bool AGenesisLabGameMode::CollectOrLoadSpecimen()
         return bSpawned;
     }
 
-    // 2. Otherwise collect nearest field specimen within 22 m
+    // 2. Otherwise collect nearest field specimen within 22 m.
+    // CORE-006-A: a specimen in range keeps the existing [K] specimen behavior.
+    // Resource nodes are collected with [K] only when no specimen is within 22 m.
     FString SpecName;
     double SpecMass = 0.0;
+    if (!GenesisOpenWorld::HasCollectibleSpecimenNearby(Loc))
+    {
+        FString NodeId, ResourceName;
+        int32 Yield = 0;
+        const auto Result = GenesisOpenWorld::TryCollectNearestResourceNode(Loc, NodeId, ResourceName, Yield);
+        if (Result == GenesisOpenWorld::EResourceCollectResult::Granted)
+        {
+            Message = FString::Printf(TEXT("Collected %s +%d from %s  |  %s"),
+                *ResourceName, Yield, *NodeId, *GenesisOpenWorld::GetResourceCountSummary());
+            return true;
+        }
+        if (Result == GenesisOpenWorld::EResourceCollectResult::AlreadyDepleted)
+        {
+            Message = FString::Printf(TEXT("%s is depleted  |  %s"), *NodeId, *GenesisOpenWorld::GetResourceCountSummary());
+            return false;
+        }
+    }
     if (GenesisOpenWorld::TryCollectNearestSpecimen(Loc, SpecName, SpecMass))
     {
         Message = FString::Printf(TEXT("Collected specimen: %s (%.0f kg) [%d/%d] — bring to Lab 01 or Field Pad 02 [K]"),
@@ -872,6 +891,10 @@ void AGenesisLabGameMode::SetControlsHelpOpen(bool bOpen)
     if (bOpen) { bSpecimenCatalogOpen = false; bSurveyProgressOpen = false; bSurveyLogOpen = false; bSurveyMapOpen = false; }
 }
 int32 AGenesisLabGameMode::GetMeasuredSpecimenCount() const { return GenesisOpenWorld::GetMeasuredSpecimenCount(); }
+int32 AGenesisLabGameMode::GetScrapMetalCount() const { return GenesisOpenWorld::GetScrapMetalCount(); }
+int32 AGenesisLabGameMode::GetStoneResourceCount() const { return GenesisOpenWorld::GetStoneResourceCount(); }
+int32 AGenesisLabGameMode::GetEnergyCellCount() const { return GenesisOpenWorld::GetEnergyCellCount(); }
+FString AGenesisLabGameMode::GetResourceCountSummary() const { return GenesisOpenWorld::GetResourceCountSummary(); }
 
 void AGenesisLabGameMode::ToggleSunCycle() { SetSunCycleEnabled(!bSunCycleEnabled); }
 void AGenesisLabGameMode::SetSunCycleEnabled(bool bEnable)
