@@ -53,6 +53,7 @@ constexpr FLandmark Landmarks[] = {
     { TEXT("ANNULAR CONTROL GALLERY"), 42000.0, -22000.0, 3000.0 },
     { TEXT("TERRACED SPECIMEN LABORATORY"), -46000.0, -14000.0, 3000.0 },
     { TEXT("COLLAPSED STACK ALLEY"), 46000.0, 24000.0, 3000.0 },
+    { TEXT("MOUNTAIN STREAM CROSSING"), 8000.0, -40000.0, 3200.0 },
 };
 
 struct FStreamState
@@ -486,6 +487,8 @@ double SampleTerrainHeightCm(double X, double Y)
         Z = FMath::Lerp(600.0, Z, SmoothStep(1800.0, 3400.0, LabD));
         const double AlleyD = FVector2D::Distance(FVector2D(X, Y), FVector2D(46000.0, 24000.0));
         Z = FMath::Lerp(200.0, Z, SmoothStep(1800.0, 3400.0, AlleyD));
+        const double StreamD = FVector2D::Distance(FVector2D(X, Y), FVector2D(8000.0, -40000.0));
+        Z = FMath::Lerp(300.0, Z, SmoothStep(1800.0, 3400.0, StreamD));
         if (Y > 19600.0 && Y < 31200.0)
         {
             const double CondDx = FMath::Abs(X - (-2200.0));
@@ -1673,6 +1676,34 @@ void BuildOpenWorld(
         SpawnLabel(World, {Ax - 420.0, Ay - 1700.0, Az + 280.0}, {0, -90, 0}, TEXT("COLLAPSED STACK ALLEY  /  +2.0 M"), 18.f);
     }
 
+
+    // 8f16. CORE-005-Y: Site #25 MOUNTAIN STREAM CROSSING (+8000, -40000, Z = +300 cm) - Rocky mountain stream (HISM-batched)
+    {
+        const double Sx = 8000.0, Sy = -40000.0, Sz = 300.0;
+        // Stream bed running north-south, open at the south approach
+        SpawnBox(World, Cube, {Sx, Sy, Sz - 40.0}, {900, 4200, 36}, Stone);
+        // Raised banks
+        SpawnBox(World, Cube, {Sx - 780.0, Sy, Sz + 40.0}, {520, 4000, 120}, Concrete);
+        SpawnBox(World, Cube, {Sx + 780.0, Sy, Sz + 40.0}, {520, 4000, 120}, Concrete);
+        // Stepped rock shelves along the stream
+        for (int32 i = -3; i <= 3; ++i)
+        {
+            const double Ry = Sy + i * 480.0;
+            SpawnBox(World, Cube, {Sx - 280.0, Ry, Sz + 10.0 + (i + 3) * 8.0}, {180, 220, 50}, Stone, true, FRotator(0, i * 12.0, 0));
+            SpawnBox(World, Cube, {Sx + 300.0, Ry + 140.0, Sz + 16.0}, {150, 180, 44}, Stone, true, FRotator(0, -i * 9.0, 0));
+        }
+        // Low crossing bridge
+        SpawnBox(World, Cube, {Sx, Sy + 200.0, Sz + 150.0}, {1700, 220, 28}, Steel);
+        SpawnBox(World, Cube, {Sx - 700.0, Sy + 200.0, Sz + 70.0}, {80, 80, 160}, Concrete);
+        SpawnBox(World, Cube, {Sx + 700.0, Sy + 200.0, Sz + 70.0}, {80, 80, 160}, Concrete);
+        // Specimen #17 on the west bank near the south approach
+        SpawnBox(World, Cube, {Sx - 620.0, Sy - 1450.0, Sz + 110.0}, {60, 60, 84}, Steel);
+        SpawnBox(World, Cube, {Sx - 620.0, Sy - 1450.0, Sz + 168.0}, {36, 36, 36}, Concrete, true, FRotator(0, 45.0, 0));
+        SpawnLabel(World, {Sx - 620.0, Sy - 1450.0, Sz + 214.0}, {0, -90, 0}, TEXT("SPECIMEN 17: STREAM STONE (1 KG) [K]"), 10.f);
+        SpawnLamp(World, {Sx, Sy, Sz + 700.0}, 2400.f, 2.6f);
+        SpawnLabel(World, {Sx - 500.0, Sy - 1750.0, Sz + 280.0}, {0, -90, 0}, TEXT("MOUNTAIN STREAM CROSSING  /  +3.0 M"), 18.f);
+    }
+
     // 8g. CORE-005-I: 10 Discoverable Scientific Survey Terminals (all HISM-batched) & Ambient Graphite Dust Weather
     {
         for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
@@ -1871,6 +1902,7 @@ FVector GetFastTravelLocationCm(int32 SiteIndex)
     case 21: return FVector(42000.0, -23550.0, 400.0 + 100.0); // ANNULAR CONTROL GALLERY
     case 22: return FVector(-46000.0, -15550.0, 600.0 + 100.0); // TERRACED SPECIMEN LABORATORY
     case 23: return FVector(46000.0, 22450.0, 200.0 + 100.0); // COLLAPSED STACK ALLEY
+    case 24: return FVector(8000.0, -41550.0, 300.0 + 100.0); // MOUNTAIN STREAM CROSSING
     default: return FVector(-335.0, -180.0, 94.0);
     }
 }
@@ -1902,6 +1934,7 @@ constexpr const TCHAR* SurveyLogBodies[] = {
     TEXT("LOG 22 / ANNULAR CONTROL GALLERY: Southeast circular control room with a ring of operator consoles, an upper gallery, a suspended central core and a 1 kg core sample."),
     TEXT("LOG 23 / TERRACED SPECIMEN LABORATORY: Southwest laboratory with a central stair, side work benches, bookshelf stacks and a 1 kg sample slide."),
     TEXT("LOG 24 / COLLAPSED STACK ALLEY: Northeast ruined street with stacked broken floors, fallen slabs and a 1 kg stack fragment."),
+    TEXT("LOG 25 / MOUNTAIN STREAM CROSSING: Southern rocky stream with stepped stones, raised banks, a low crossing bridge and a 1 kg stream stone."),
 };
 } // namespace
 
@@ -2000,6 +2033,7 @@ constexpr FFieldSpecimen FieldSpecimens[] = {
     { TEXT("CONTROL GALLERY CORE SAMPLE"), 42260.0, -23450.0, 1.0 },
     { TEXT("LABORATORY SAMPLE SLIDE"), -45740.0, -15450.0, 1.0 },
     { TEXT("COLLAPSED STACK FRAGMENT"), 46260.0, 22550.0, 1.0 },
+    { TEXT("STREAM STONE"), 7380.0, -41450.0, 1.0 },
 };
 } // namespace
 
@@ -2060,6 +2094,24 @@ double GetSpecimenMassByIndex(int32 Index)
     return (Index >= 0 && Index < UE_ARRAY_COUNT(FieldSpecimens)) ? FieldSpecimens[Index].MassKg : 0.0;
 }
 bool IsSpecimenCollected(int32 Index) { return GStream.CollectedSpecimens.Contains(Index); }
+
+FString GetNearestUncollectedSpecimenSummary(const FVector& LocationCm)
+{
+    int32 Best = -1;
+    double BestDist = TNumericLimits<double>::Max();
+    for (int32 i = 0; i < UE_ARRAY_COUNT(FieldSpecimens); ++i)
+    {
+        if (IsSpecimenCollected(i)) continue;
+        const double Dist = FVector2D::Distance(FVector2D(LocationCm.X, LocationCm.Y), FVector2D(FieldSpecimens[i].X, FieldSpecimens[i].Y));
+        if (Dist < BestDist)
+        {
+            BestDist = Dist;
+            Best = i;
+        }
+    }
+    if (Best < 0) return TEXT("NEAREST UNCOLLECTED SPECIMEN: NONE");
+    return FString::Printf(TEXT("NEAREST UNCOLLECTED SPECIMEN: %s  %.0f m"), FieldSpecimens[Best].Name, BestDist * 0.01);
+}
 void MarkSpecimenMeasured(int32 Index, double /*MeasuredMassKg*/)
 {
     if (Index >= 0 && Index < UE_ARRAY_COUNT(FieldSpecimens)) GStream.MeasuredSpecimens.Add(Index);

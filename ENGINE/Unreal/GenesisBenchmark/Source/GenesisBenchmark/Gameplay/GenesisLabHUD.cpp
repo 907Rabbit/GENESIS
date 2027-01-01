@@ -342,6 +342,7 @@ void AGenesisLabHUD::DrawHUD()
             Text(FString::Printf(TEXT("%02d  %-32s  %s"), i + 1, *Mode->GetSiteName(i), bFound ? TEXT("SURVEYED") : TEXT("UNSURVEYED")),
                 Px + (18.f + Col * 370.f) * S, Py + (68.f + Row * 28.f) * S, .68f, bFound ? .92f : .46f, Regular);
         }
+        Text(GenesisOpenWorld::GetNearestUncollectedSpecimenSummary(PlayerPos), Px + 16 * S, Py + (Ph - 52.f) * S, .70f, .82f, Regular);
         Text(FString::Printf(TEXT("Specimens collected %d/%d. Open the catalog with [C]."), Specs, SpecTotal),
             Px + 16 * S, Py + (Ph - 28.f) * S, .72f, .64f, Regular);
     }

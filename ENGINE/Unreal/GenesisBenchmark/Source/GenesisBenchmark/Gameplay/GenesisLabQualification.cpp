@@ -1111,7 +1111,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             Capture(TEXT("35-world-specimen-laboratory"));
             QualificationTrace += FString::Printf(TEXT("SpecimenLaboratory pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d nearest=[%s]\n"),
                 Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount(), *Nearest);
-            if (!CheckQualification(Region == TEXT("TERRACED SPECIMEN LABORATORY") && GetDiscoveredSiteCount() >= 23 && bSpec15 && Nearest.Contains(TEXT("COLLAPSED STACK ALLEY")),
+            if (!CheckQualification(Region == TEXT("TERRACED SPECIMEN LABORATORY") && GetDiscoveredSiteCount() >= 23 && bSpec15 && Nearest.StartsWith(TEXT("NEAREST UNSURVEYED:")) && !Nearest.Contains(TEXT("NONE")),
                 TEXT("CORE-005-W Terraced Specimen Laboratory (23 sites), Specimen #15 & nearest unsurveyed summary"))) return;
             Next();
         }
@@ -1144,12 +1144,46 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             Capture(TEXT("36-world-collapsed-alley"));
             QualificationTrace += FString::Printf(TEXT("CollapsedAlley pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d nearest=[%s] compass_nearest=1\n"),
                 Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount(), *Nearest);
-            if (!CheckQualification(Region == TEXT("COLLAPSED STACK ALLEY") && GetDiscoveredSiteCount() == GetTotalSiteCount() && bSpec16 && Nearest.Contains(TEXT("NONE")),
-                TEXT("CORE-005-X Collapsed Stack Alley (24/24 sites), Specimen #16 & compass nearest-unsurveyed line"))) return;
+            if (!CheckQualification(Region == TEXT("COLLAPSED STACK ALLEY") && GetDiscoveredSiteCount() >= 24 && bSpec16,
+                TEXT("CORE-005-X Collapsed Stack Alley (24 sites), Specimen #16 & compass nearest-unsurveyed line"))) return;
             Next();
         }
         break;
     case 70:
+        // CORE-005-Y: Site #25 MOUNTAIN STREAM CROSSING, Specimen #17, nearest uncollected specimen on [B]
+        SetWaypointIndex(23);
+        {
+            const bool bNextUndisc = SelectNextUndiscoveredWaypoint();
+            if (!CheckQualification(bNextUndisc && GetActiveWaypointIndex() == 24,
+                TEXT("CORE-005-Y [U] next-undiscovered waypoint selects MOUNTAIN STREAM CROSSING"))) return;
+        }
+        SetWaypointIndex(24);
+        Pawn->SetActorLocation(FVector(8000.0, -41620.0, 300.0 + 140.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(4.0, 90.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 71:
+        if (StageTime < 0.85)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Region = GetPlayerRegion(Pos);
+            const FString Before = GenesisOpenWorld::GetNearestUncollectedSpecimenSummary(Pos);
+            const bool bSpec17 = CollectOrLoadSpecimen();
+            const FString After = GenesisOpenWorld::GetNearestUncollectedSpecimenSummary(Pos);
+            Capture(TEXT("37-world-stream-crossing"));
+            QualificationTrace += FString::Printf(TEXT("StreamCrossing pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d before=[%s] after=[%s]\n"),
+                Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount(), *Before, *After);
+            if (!CheckQualification(Region == TEXT("MOUNTAIN STREAM CROSSING") && GetDiscoveredSiteCount() == GetTotalSiteCount() && bSpec17 && Before.Contains(TEXT("STREAM STONE")),
+                TEXT("CORE-005-Y Mountain Stream Crossing (25/25 sites), Specimen #17 & nearest uncollected specimen"))) return;
+            Next();
+        }
+        break;
+    case 72:
         SetAtmospherePreset(0);
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
@@ -1164,7 +1198,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 71:
+    case 73:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

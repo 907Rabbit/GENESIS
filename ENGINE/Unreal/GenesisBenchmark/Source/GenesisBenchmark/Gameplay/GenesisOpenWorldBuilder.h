@@ -81,6 +81,7 @@ FString GetNearestUnsurveyedSummary(const FVector& LocationCm);
     FString GetSpecimenNameByIndex(int32 Index);
     double GetSpecimenMassByIndex(int32 Index);
     bool IsSpecimenCollected(int32 Index);
+FString GetNearestUncollectedSpecimenSummary(const FVector& LocationCm);
     void MarkSpecimenMeasured(int32 Index, double MeasuredMassKg);
     bool IsSpecimenMeasured(int32 Index);
     int32 GetMeasuredSpecimenCount();
