@@ -106,6 +106,10 @@ struct FStreamState
         TWeakObjectPtr<AActor> Visual;
     };
     TArray<FDroppedResourcePile> DroppedPiles;
+    // CORE-006-D
+    double Stamina = 100.0;
+    double EnergyReserve = 100.0;
+    double CellRechargeCredit = 0.0;
 };
 
 FStreamState GStream;
@@ -614,6 +618,9 @@ void ResetStreamingState()
     GStream.StoneResourceCount = 0;
     GStream.EnergyCellCount = 0;
     GStream.SelectedInventoryKind = 0;
+    GStream.Stamina = 100.0;
+    GStream.EnergyReserve = 100.0;
+    GStream.CellRechargeCredit = 0.0;
     for (FStreamState::FDroppedResourcePile& Pile : GStream.DroppedPiles)
     {
         if (AActor* Visual = Pile.Visual.Get()) Visual->Destroy();
@@ -2573,13 +2580,14 @@ FString ExportSurvivalSaveFragment()
     {
         if (GStream.DepletedResourceNodes.Contains(i)) Mask |= (1u << i);
     }
-    Out = FString::Printf(TEXT("survival 1 %d %d %d %d %u %d"),
+    Out = FString::Printf(TEXT("survival 2 %d %d %d %d %u %d"),
         GStream.ScrapMetalCount, GStream.StoneResourceCount, GStream.EnergyCellCount,
         GStream.SelectedInventoryKind, Mask, GStream.DroppedPiles.Num());
     for (const FStreamState::FDroppedResourcePile& Pile : GStream.DroppedPiles)
     {
         Out += FString::Printf(TEXT(" %d %d %.3f %.3f %.3f"), Pile.Kind, Pile.Count, Pile.Location.X, Pile.Location.Y, Pile.Location.Z);
     }
+    Out += FString::Printf(TEXT(" %.3f %.3f"), GStream.Stamina, GStream.EnergyReserve);
     return Out;
 }
 
@@ -2592,7 +2600,7 @@ bool ValidateSurvivalSaveFragment(const TArray<FString>& Tokens, int32 StartInde
         return false;
     }
     int64 Version = 0, Scrap = 0, Stone = 0, Cells = 0, Selected = 0, Mask = 0, Piles = 0;
-    if (!ParseStrictInt64(Tokens[StartIndex + 1], Version) || Version != 1)
+    if (!ParseStrictInt64(Tokens[StartIndex + 1], Version) || (Version != 1 && Version != 2))
     {
         OutError = TEXT("unsupported survival version");
         return false;
@@ -2654,6 +2662,26 @@ bool ValidateSurvivalSaveFragment(const TArray<FString>& Tokens, int32 StartInde
         }
         Cursor += 5;
     }
+    if (Version == 2)
+    {
+        if (Cursor + 1 >= Tokens.Num())
+        {
+            OutError = TEXT("stamina and energy missing");
+            return false;
+        }
+        double Stamina = 0.0, Energy = 0.0;
+        if (!ParseStrictDouble(Tokens[Cursor], Stamina) || !ParseStrictDouble(Tokens[Cursor + 1], Energy))
+        {
+            OutError = TEXT("stamina or energy is malformed");
+            return false;
+        }
+        if (Stamina < 0.0 || Stamina > 100.0 || Energy < 0.0 || Energy > 100.0)
+        {
+            OutError = TEXT("stamina or energy out of range");
+            return false;
+        }
+        Cursor += 2;
+    }
     if (Cursor != Tokens.Num())
     {
         OutError = TEXT("unexpected trailing survival data");
@@ -2688,6 +2716,18 @@ void ApplySurvivalSaveFragment(const TArray<FString>& Tokens, int32 StartIndex)
         RefreshDroppedVisual(GStream.DroppedPiles.Last());
         Cursor += 5;
     }
+    const int64 Version = FCString::Atoi64(*Tokens[StartIndex + 1]);
+    if (Version == 2 && Cursor + 1 < Tokens.Num())
+    {
+        GStream.Stamina = FMath::Clamp(FCString::Atod(*Tokens[Cursor]), 0.0, 100.0);
+        GStream.EnergyReserve = FMath::Clamp(FCString::Atod(*Tokens[Cursor + 1]), 0.0, 100.0);
+    }
+    else
+    {
+        GStream.Stamina = 100.0;
+        GStream.EnergyReserve = 100.0;
+    }
+    GStream.CellRechargeCredit = 0.0;
 }
 
 void ApplyDefaultSurvivalState()
@@ -2698,6 +2738,93 @@ void ApplyDefaultSurvivalState()
     GStream.EnergyCellCount = 0;
     GStream.SelectedInventoryKind = 0;
     GStream.DepletedResourceNodes.Empty();
+    GStream.Stamina = 100.0;
+    GStream.EnergyReserve = 100.0;
+    GStream.CellRechargeCredit = 0.0;
+}
+
+
+constexpr double MaxStaminaValue = 100.0;
+constexpr double MaxEnergyValue = 100.0;
+constexpr double StaminaDrainPerSecond = 18.0;
+constexpr double StaminaRegenPerSecond = 12.0;
+constexpr double EnergySprintDrainPerSecond = 2.0;
+constexpr double EnergyMoveDrainPerSecond = 0.35;
+constexpr double LabRechargePerSecond = 20.0;
+constexpr double CellRechargePerSecond = 12.0;
+constexpr double EnergyPerCell = 25.0;
+constexpr double DepletedEnergySpeedScale = 0.55;
+
+double GetStamina() { return GStream.Stamina; }
+double GetEnergyReserve() { return GStream.EnergyReserve; }
+double GetMaxStamina() { return MaxStaminaValue; }
+double GetMaxEnergyReserve() { return MaxEnergyValue; }
+bool IsEnergyDepleted() { return GStream.EnergyReserve <= 0.001; }
+
+void SetStamina(double Value) { GStream.Stamina = FMath::Clamp(Value, 0.0, MaxStaminaValue); }
+void SetEnergyReserve(double Value) { GStream.EnergyReserve = FMath::Clamp(Value, 0.0, MaxEnergyValue); }
+
+void RestoreVitalsToFull()
+{
+    GStream.Stamina = MaxStaminaValue;
+    GStream.EnergyReserve = MaxEnergyValue;
+    GStream.CellRechargeCredit = 0.0;
+}
+
+bool CanSprint() { return GStream.Stamina > 0.001 && GStream.EnergyReserve > 0.001; }
+
+double GetMovementSpeedScale()
+{
+    return IsEnergyDepleted() ? DepletedEnergySpeedScale : 1.0;
+}
+
+void UpdateStaminaAndEnergy(double DeltaSeconds, bool bSprinting, bool bMoving, const FVector& PlayerLocationCm, bool bFrozen)
+{
+    if (bFrozen || DeltaSeconds <= 0.0) return;
+    const double Dt = FMath::Min(DeltaSeconds, 0.25);
+    const bool bSprintActive = bSprinting && bMoving && CanSprint();
+    if (bSprintActive)
+    {
+        GStream.Stamina = FMath::Max(0.0, GStream.Stamina - StaminaDrainPerSecond * Dt);
+        GStream.EnergyReserve = FMath::Max(0.0, GStream.EnergyReserve - EnergySprintDrainPerSecond * Dt);
+    }
+    else
+    {
+        GStream.Stamina = FMath::Min(MaxStaminaValue, GStream.Stamina + StaminaRegenPerSecond * Dt);
+        if (bMoving)
+        {
+            GStream.EnergyReserve = FMath::Max(0.0, GStream.EnergyReserve - EnergyMoveDrainPerSecond * Dt);
+        }
+    }
+
+    const bool bInLab = !IsOutdoors(PlayerLocationCm);
+    if (bInLab)
+    {
+        GStream.EnergyReserve = FMath::Min(MaxEnergyValue, GStream.EnergyReserve + LabRechargePerSecond * Dt);
+        return;
+    }
+
+    const bool bDepot = IsSiteDiscovered(25) && FVector2D::Distance(FVector2D(PlayerLocationCm.X, PlayerLocationCm.Y), FVector2D(-28000.0, 40000.0)) <= 3000.0;
+    const bool bPolar = IsSiteDiscovered(9) && FVector2D::Distance(FVector2D(PlayerLocationCm.X, PlayerLocationCm.Y), FVector2D(-2200.0, 32000.0)) <= 2800.0;
+    if ((bDepot || bPolar) && GStream.EnergyReserve < MaxEnergyValue && GStream.EnergyCellCount > 0)
+    {
+        const double Gain = FMath::Min(CellRechargePerSecond * Dt, MaxEnergyValue - GStream.EnergyReserve);
+        GStream.CellRechargeCredit += Gain;
+        while (GStream.CellRechargeCredit >= EnergyPerCell && GStream.EnergyCellCount > 0)
+        {
+            GStream.EnergyCellCount -= 1;
+            GStream.CellRechargeCredit -= EnergyPerCell;
+        }
+        GStream.EnergyReserve = FMath::Min(MaxEnergyValue, GStream.EnergyReserve + Gain);
+        if (GStream.EnergyCellCount <= 0) GStream.CellRechargeCredit = 0.0;
+    }
+}
+
+FString GetVitalsSummary()
+{
+    return FString::Printf(TEXT("STAMINA %.0f/%.0f   ENERGY %.0f/%.0f%s"),
+        GStream.Stamina, MaxStaminaValue, GStream.EnergyReserve, MaxEnergyValue,
+        IsEnergyDepleted() ? TEXT("   ENERGY DEPLETED - SLOWED") : TEXT(""));
 }
 
 } // namespace GenesisOpenWorld

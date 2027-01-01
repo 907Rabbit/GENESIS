@@ -19,6 +19,8 @@ public:
     void JumpPressed();
     void SprintPressed();
     void SprintReleased();
+    bool IsSprintHeld() const { return bSprintHeld; }
+    void ApplySurvivalMovementSpeed();
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
 
 private:
@@ -56,5 +58,6 @@ private:
     void ToggleInventory();
     void CycleInventorySelection();
     void DropSelectedResource();
+    bool bSprintHeld = false;
 };
 

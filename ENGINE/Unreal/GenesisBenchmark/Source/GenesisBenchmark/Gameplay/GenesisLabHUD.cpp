@@ -122,6 +122,7 @@ void AGenesisLabHUD::DrawHUD()
     const float Bottom = H - 86 * S;
     Ink(L, Bottom, 1040, 59, .015f, .94f);
     Text(Mode->GetMessage(), L + 13 * S, Bottom + 8 * S, 1.f, .96f, Regular);
+    Text(GenesisOpenWorld::GetVitalsSummary(), L + 620 * S, Bottom + 8 * S, .82f, .90f, Regular);
     if (Mode->IsDiscoveryToastVisible() && !Mode->IsMenuOpen())
     {
         const float Tw = 620.f, Th = 46.f;

@@ -1,5 +1,6 @@
 #include "GenesisLabCharacter.h"
 #include "GenesisLabGameMode.h"
+#include "GenesisOpenWorldBuilder.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
@@ -87,8 +88,14 @@ void AGenesisLabCharacter::MoveRight(float Value) { if (Value && CanNavigate()) 
 void AGenesisLabCharacter::LookYaw(float Value) { if (Value && CanNavigate()) AddControllerYawInput(Value * Lab()->GetSensitivity()); }
 void AGenesisLabCharacter::LookPitch(float Value) { if (Value && CanNavigate()) AddControllerPitchInput(Value * Lab()->GetSensitivity()); }
 void AGenesisLabCharacter::JumpPressed() { if (CanNavigate()) Jump(); }
-void AGenesisLabCharacter::SprintPressed() { if (CanNavigate()) GetCharacterMovement()->MaxWalkSpeed = 560.f; }
-void AGenesisLabCharacter::SprintReleased() { GetCharacterMovement()->MaxWalkSpeed = 300.f; }
+void AGenesisLabCharacter::SprintPressed() { if (CanNavigate()) { bSprintHeld = true; ApplySurvivalMovementSpeed(); } }
+void AGenesisLabCharacter::SprintReleased() { bSprintHeld = false; ApplySurvivalMovementSpeed(); }
+void AGenesisLabCharacter::ApplySurvivalMovementSpeed()
+{
+    const bool bSprint = bSprintHeld && GenesisOpenWorld::CanSprint();
+    const float Base = bSprint ? 560.f : 300.f;
+    GetCharacterMovement()->MaxWalkSpeed = Base * static_cast<float>(GenesisOpenWorld::GetMovementSpeedScale());
+}
 void AGenesisLabCharacter::Select() { if (CanNavigate()) Lab()->Select(Cast<APlayerController>(Controller)); }
 void AGenesisLabCharacter::ClearSelection() { if (CanNavigate()) Lab()->ClearSelection(); }
 void AGenesisLabCharacter::SpawnBody() { if (CanNavigate()) Lab()->SpawnBody(); }

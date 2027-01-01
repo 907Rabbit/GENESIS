@@ -123,6 +123,21 @@ FString GetNearestUncollectedSpecimenSummary(const FVector& LocationCm);
     bool ValidateSurvivalSaveFragment(const TArray<FString>& Tokens, int32 StartIndex, int32& OutConsumed, FString& OutError);
     void ApplySurvivalSaveFragment(const TArray<FString>& Tokens, int32 StartIndex);
     void ApplyDefaultSurvivalState();
+
+    // CORE-006-D: stamina and rechargeable energy. Persisted in survival version 2.
+    double GetStamina();
+    double GetEnergyReserve();
+    double GetMaxStamina();
+    double GetMaxEnergyReserve();
+    bool IsEnergyDepleted();
+    void SetStamina(double Value);
+    void SetEnergyReserve(double Value);
+    void RestoreVitalsToFull();
+    void UpdateStaminaAndEnergy(double DeltaSeconds, bool bSprinting, bool bMoving, const FVector& PlayerLocationCm, bool bFrozen);
+    double GetMovementSpeedScale();
+    bool CanSprint();
+    FString GetVitalsSummary();
 }
+
 
 

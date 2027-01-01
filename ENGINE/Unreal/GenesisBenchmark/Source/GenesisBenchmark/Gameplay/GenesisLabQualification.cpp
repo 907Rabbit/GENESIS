@@ -1427,7 +1427,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             const bool bSaved = SaveExplorationProgress();
             FString SavedText;
             FFileHelper::LoadFileToString(SavedText, *ExplorationSavePath);
-            const bool bVersioned = SavedText.Contains(TEXT("v2 ")) && SavedText.Contains(TEXT("survival 1"));
+            const bool bVersioned = SavedText.Contains(TEXT("v2 ")) && (SavedText.Contains(TEXT("survival 1")) || SavedText.Contains(TEXT("survival 2")));
 
             FString DropDetail;
             const bool bMutated = GenesisOpenWorld::DropSelectedInventoryResource(Pawn->GetActorLocation(), DropDetail);
@@ -1515,7 +1515,151 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         }
         break;
     case 85:
+        {
+            auto* LabPawn = Cast<AGenesisLabCharacter>(Pawn);
+            const FVector Outdoor = Pawn->GetActorLocation();
+            const int32 ScrapBefore = GenesisOpenWorld::GetInventoryCount(0);
+            const int32 StoneBefore = GenesisOpenWorld::GetInventoryCount(1);
+            const int32 CellsBefore = GenesisOpenWorld::GetInventoryCount(2);
+            const int32 DroppedBefore = GenesisOpenWorld::GetDroppedPileCount();
+            const int32 DepletedBefore = GenesisOpenWorld::GetDepletedResourceNodeCount();
+            const int32 SpecBefore = GetCollectedSpecimenCount();
+
+            GenesisOpenWorld::SetStamina(100.0);
+            GenesisOpenWorld::SetEnergyReserve(100.0);
+            for (int32 i = 0; i < 10; ++i) GenesisOpenWorld::UpdateStaminaAndEnergy(0.10, true, true, Outdoor, false);
+            const double StaminaFine = GenesisOpenWorld::GetStamina();
+            const double EnergyFine = GenesisOpenWorld::GetEnergyReserve();
+            GenesisOpenWorld::SetStamina(100.0);
+            GenesisOpenWorld::SetEnergyReserve(100.0);
+            for (int32 i = 0; i < 4; ++i) GenesisOpenWorld::UpdateStaminaAndEnergy(0.25, true, true, Outdoor, false);
+            const double StaminaCoarse = GenesisOpenWorld::GetStamina();
+            const double EnergyCoarse = GenesisOpenWorld::GetEnergyReserve();
+            const bool bFrameIndependent = FMath::Abs(StaminaFine - StaminaCoarse) < 0.05 && FMath::Abs(EnergyFine - EnergyCoarse) < 0.05
+                && StaminaFine < 99.0 && EnergyFine < 99.0;
+
+            GenesisOpenWorld::SetStamina(5.0);
+            GenesisOpenWorld::SetEnergyReserve(1.0);
+            for (int32 i = 0; i < 20; ++i) GenesisOpenWorld::UpdateStaminaAndEnergy(0.25, true, true, Outdoor, false);
+            const bool bBounded = GenesisOpenWorld::GetStamina() >= 0.0 && GenesisOpenWorld::GetEnergyReserve() >= 0.0
+                && GenesisOpenWorld::GetStamina() <= 100.0 && GenesisOpenWorld::GetEnergyReserve() <= 100.0;
+
+            const double StaminaBeforePause = GenesisOpenWorld::GetStamina();
+            const double EnergyBeforePause = GenesisOpenWorld::GetEnergyReserve();
+            GenesisOpenWorld::UpdateStaminaAndEnergy(1.0, true, true, Outdoor, true);
+            const bool bPauseFrozen = FMath::Abs(GenesisOpenWorld::GetStamina() - StaminaBeforePause) < 0.001
+                && FMath::Abs(GenesisOpenWorld::GetEnergyReserve() - EnergyBeforePause) < 0.001;
+
+            GenesisOpenWorld::SetEnergyReserve(0.0);
+            const double SlowScale = GenesisOpenWorld::GetMovementSpeedScale();
+            if (LabPawn) LabPawn->ApplySurvivalMovementSpeed();
+            const float SlowSpeed = LabPawn ? LabPawn->GetCharacterMovement()->MaxWalkSpeed : 0.f;
+            const bool bSlowed = SlowScale < 0.99 && SlowSpeed > 0.f && SlowSpeed < 300.f
+                && GenesisOpenWorld::GetInventoryCount(0) == ScrapBefore
+                && GenesisOpenWorld::GetInventoryCount(1) == StoneBefore
+                && GenesisOpenWorld::GetInventoryCount(2) == CellsBefore
+                && GenesisOpenWorld::GetDroppedPileCount() == DroppedBefore
+                && GenesisOpenWorld::GetDepletedResourceNodeCount() == DepletedBefore
+                && GetCollectedSpecimenCount() == SpecBefore;
+
+            QualificationTrace += FString::Printf(TEXT("VitalsFrame fine_stamina=%.3f coarse_stamina=%.3f fine_energy=%.3f coarse_energy=%.3f independent=%d bounded=%d pause_frozen=%d slow_scale=%.2f slow_speed=%.1f slowed=%d\n"),
+                StaminaFine, StaminaCoarse, EnergyFine, EnergyCoarse, bFrameIndependent ? 1 : 0, bBounded ? 1 : 0, bPauseFrozen ? 1 : 0,
+                SlowScale, SlowSpeed, bSlowed ? 1 : 0);
+            if (!CheckQualification(bFrameIndependent && bBounded, TEXT("CORE-006-D stamina and energy changes are bounded and frame-rate independent"))) return;
+            if (!CheckQualification(bPauseFrozen, TEXT("CORE-006-D pause freezes stamina and energy"))) return;
+            if (!CheckQualification(bSlowed, TEXT("CORE-006-D depleted energy slows the player without deleting progress"))) return;
+            Next();
+        }
+        break;
+    case 86:
+        {
+            auto* LabPawn = Cast<AGenesisLabCharacter>(Pawn);
+            const int32 ScrapBefore = GenesisOpenWorld::GetInventoryCount(0);
+            const int32 StoneBefore = GenesisOpenWorld::GetInventoryCount(1);
+            const int32 DroppedBefore = GenesisOpenWorld::GetDroppedPileCount();
+            const int32 DepletedBefore = GenesisOpenWorld::GetDepletedResourceNodeCount();
+
+            GenesisOpenWorld::SetEnergyReserve(40.0);
+            const FVector Lab(-335.0, -180.0, 94.0);
+            Pawn->SetActorLocation(Lab, false, nullptr, ETeleportType::TeleportPhysics);
+            const bool bLab = !GenesisOpenWorld::IsOutdoors(Pawn->GetActorLocation());
+            GenesisOpenWorld::UpdateStaminaAndEnergy(0.25, false, false, Pawn->GetActorLocation(), false);
+            const double EnergyAfterLab = GenesisOpenWorld::GetEnergyReserve();
+            const bool bLabRecharge = bLab && EnergyAfterLab > 40.0;
+
+            const int32 CellsBeforeDepot = GenesisOpenWorld::GetInventoryCount(2);
+            GenesisOpenWorld::SetEnergyReserve(20.0);
+            const FVector Depot(-28000.0, 40000.0, 520.0);
+            Pawn->SetActorLocation(Depot, false, nullptr, ETeleportType::TeleportPhysics);
+            const bool bDepotSurveyed = GenesisOpenWorld::IsSiteDiscovered(25);
+            for (int32 i = 0; i < 12; ++i) GenesisOpenWorld::UpdateStaminaAndEnergy(0.25, false, false, Pawn->GetActorLocation(), false);
+            const double EnergyAfterDepot = GenesisOpenWorld::GetEnergyReserve();
+            const int32 CellsAfterDepot = GenesisOpenWorld::GetInventoryCount(2);
+            const bool bDepotRecharge = bDepotSurveyed && EnergyAfterDepot > 20.0 && CellsAfterDepot < CellsBeforeDepot;
+
+            GenesisOpenWorld::SetStamina(42.0);
+            GenesisOpenWorld::SetEnergyReserve(37.0);
+            const bool bSaved = SaveExplorationProgress();
+            GenesisOpenWorld::SetStamina(90.0);
+            GenesisOpenWorld::SetEnergyReserve(80.0);
+            const bool bLoaded = LoadExplorationProgress();
+            const bool bVitalsRoundTrip = bSaved && bLoaded
+                && FMath::Abs(GenesisOpenWorld::GetStamina() - 42.0) < 0.05
+                && FMath::Abs(GenesisOpenWorld::GetEnergyReserve() - 37.0) < 0.05;
+
+            const FString ExplorationSavePath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("GenesisExplorationProgress.sav"));
+            FString SavedText;
+            FFileHelper::LoadFileToString(SavedText, *ExplorationSavePath);
+            const bool bSurvival2 = SavedText.Contains(TEXT("survival 2"));
+            const FVector Here = Pawn->GetActorLocation();
+            FString Survival1 = FString::Printf(TEXT("v2 %.3f %.3f %.3f %.3f %d %d %u %u %u %d survival 1 %d %d %d %d 0 0\n"),
+                Here.X, Here.Y, Here.Z, Player->GetControlRotation().Yaw, 0, 0,
+                GenesisOpenWorld::GetDiscoveredSitesMask(), GenesisOpenWorld::GetLoggedTerminalsMask(),
+                GenesisOpenWorld::GetCollectedSpecimensMask(), GenesisOpenWorld::GetCarriedSpecimenIndex(),
+                GenesisOpenWorld::GetInventoryCount(0), GenesisOpenWorld::GetInventoryCount(1), GenesisOpenWorld::GetInventoryCount(2),
+                GenesisOpenWorld::GetSelectedInventoryKind());
+            GenesisOpenWorld::SetStamina(15.0);
+            GenesisOpenWorld::SetEnergyReserve(15.0);
+            const bool bSurvival1Written = FFileHelper::SaveStringToFile(Survival1, *ExplorationSavePath);
+            const bool bSurvival1Loaded = LoadExplorationProgress();
+            const bool bSurvival1Defaults = bSurvival1Written && bSurvival1Loaded
+                && FMath::Abs(GenesisOpenWorld::GetStamina() - 100.0) < 0.05
+                && FMath::Abs(GenesisOpenWorld::GetEnergyReserve() - 100.0) < 0.05;
+
+            GenesisOpenWorld::SetStamina(22.0);
+            GenesisOpenWorld::SetEnergyReserve(18.0);
+            const int32 ScrapBeforeReset = GenesisOpenWorld::GetInventoryCount(0);
+            const int32 StoneBeforeReset = GenesisOpenWorld::GetInventoryCount(1);
+            const int32 CellsBeforeReset = GenesisOpenWorld::GetInventoryCount(2);
+            const int32 DroppedBeforeReset = GenesisOpenWorld::GetDroppedPileCount();
+            const int32 DepletedBeforeReset = GenesisOpenWorld::GetDepletedResourceNodeCount();
+            const bool bReset = ResetExperiment();
+            const bool bResetVitals = bReset
+                && FMath::Abs(GenesisOpenWorld::GetStamina() - 100.0) < 0.05
+                && FMath::Abs(GenesisOpenWorld::GetEnergyReserve() - 100.0) < 0.05
+                && GenesisOpenWorld::GetInventoryCount(0) == ScrapBeforeReset
+                && GenesisOpenWorld::GetInventoryCount(1) == StoneBeforeReset
+                && GenesisOpenWorld::GetInventoryCount(2) == CellsBeforeReset
+                && GenesisOpenWorld::GetDroppedPileCount() == DroppedBeforeReset
+                && GenesisOpenWorld::GetDepletedResourceNodeCount() == DepletedBeforeReset;
+
+            SetInventoryOpen(true);
+            Capture(TEXT("44-world-stamina-energy"));
+            QualificationTrace += FString::Printf(TEXT("VitalsRecharge lab=%d lab_energy=%.2f depot_surveyed=%d depot_energy=%.2f cells=%d->%d depot=%d round_trip=%d survival2=%d survival1_defaults=%d reset=%d stamina=%.2f energy=%.2f scrap=%d stone=%d cells=%d drops=%d depleted=%d\n"),
+                bLabRecharge ? 1 : 0, EnergyAfterLab, bDepotSurveyed ? 1 : 0, EnergyAfterDepot, CellsBeforeDepot, CellsAfterDepot, bDepotRecharge ? 1 : 0,
+                bVitalsRoundTrip ? 1 : 0, bSurvival2 ? 1 : 0, bSurvival1Defaults ? 1 : 0, bResetVitals ? 1 : 0,
+                GenesisOpenWorld::GetStamina(), GenesisOpenWorld::GetEnergyReserve(),
+                GenesisOpenWorld::GetInventoryCount(0), GenesisOpenWorld::GetInventoryCount(1), GenesisOpenWorld::GetInventoryCount(2),
+                GenesisOpenWorld::GetDroppedPileCount(), GenesisOpenWorld::GetDepletedResourceNodeCount());
+            if (!CheckQualification(bLabRecharge && bDepotRecharge, TEXT("CORE-006-D energy recharges at Lab 01 and at the surveyed Rocket Fuel Depot by spending energy cells"))) return;
+            if (!CheckQualification(bVitalsRoundTrip && bSurvival2 && bSurvival1Defaults, TEXT("CORE-006-D survival version 2 persists stamina and energy and survival version 1 loads full defaults"))) return;
+            if (!CheckQualification(bResetVitals, TEXT("CORE-006-D reset restores stamina and energy without deleting inventory progress"))) return;
+            Next();
+        }
+        break;
+    case 87:
         SetInventoryOpen(false);
+
         SetAtmospherePreset(0);
 
 
@@ -1532,7 +1676,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 86:
+    case 88:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

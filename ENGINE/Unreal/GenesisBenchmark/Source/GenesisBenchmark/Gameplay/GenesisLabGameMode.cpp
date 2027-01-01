@@ -169,6 +169,14 @@ void AGenesisLabGameMode::Tick(float DeltaSeconds)
     {
         if (APawn* Pawn = Player->GetPawn())
         {
+            // CORE-006-D: stamina and energy freeze while the simulation is paused or the pause menu is open.
+            // Reset restores both to full and does not delete inventory, dropped items or depleted nodes.
+            auto* LabPawn = Cast<AGenesisLabCharacter>(Pawn);
+            const bool bSprinting = LabPawn && LabPawn->IsSprintHeld();
+            const bool bMoving = Pawn->GetVelocity().SizeSquared2D() > 25.0;
+            const bool bFrozen = IsPaused() || IsMenuOpen();
+            GenesisOpenWorld::UpdateStaminaAndEnergy(DeltaSeconds, bSprinting, bMoving, Pawn->GetActorLocation(), bFrozen);
+            if (LabPawn) LabPawn->ApplySurvivalMovementSpeed();
             GenesisOpenWorld::UpdateTerrainStreaming(GetWorld(), Pawn->GetActorLocation());
             FString SurveyNote;
             GenesisOpenWorld::UpdateDiscovery(Pawn->GetActorLocation(), SurveyNote);
@@ -256,6 +264,7 @@ bool AGenesisLabGameMode::ResetExperiment()
         {
             Pawn->GetCharacterMovement()->StopMovementImmediately();
             Pawn->SprintReleased();
+            GenesisOpenWorld::RestoreVitalsToFull();
             Pawn->TeleportTo(StartView().GetLocation(), StartView().Rotator(), false, false);
             Player->SetControlRotation(StartView().Rotator());
         }
