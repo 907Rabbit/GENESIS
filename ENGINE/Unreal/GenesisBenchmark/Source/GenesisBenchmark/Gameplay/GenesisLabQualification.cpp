@@ -1,4 +1,4 @@
-#include "GenesisLabGameMode.h"
+﻿#include "GenesisLabGameMode.h"
 #include "GenesisOpenWorldBuilder.h"
 #include "GenesisLabCharacter.h"
 #include "Components/StaticMeshComponent.h"
@@ -1427,7 +1427,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             const bool bSaved = SaveExplorationProgress();
             FString SavedText;
             FFileHelper::LoadFileToString(SavedText, *ExplorationSavePath);
-            const bool bVersioned = SavedText.Contains(TEXT("v2 ")) && (SavedText.Contains(TEXT("survival 1")) || SavedText.Contains(TEXT("survival 2")));
+            const bool bVersioned = SavedText.Contains(TEXT("v2 ")) && (SavedText.Contains(TEXT("survival 1")) || SavedText.Contains(TEXT("survival 2")) || SavedText.Contains(TEXT("survival 3")));
 
             FString DropDetail;
             const bool bMutated = GenesisOpenWorld::DropSelectedInventoryResource(Pawn->GetActorLocation(), DropDetail);
@@ -1610,7 +1610,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             const FString ExplorationSavePath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("GenesisExplorationProgress.sav"));
             FString SavedText;
             FFileHelper::LoadFileToString(SavedText, *ExplorationSavePath);
-            const bool bSurvival2 = SavedText.Contains(TEXT("survival 2"));
+            const bool bSurvival2 = SavedText.Contains(TEXT("survival 2")) || SavedText.Contains(TEXT("survival 3"));
             const FVector Here = Pawn->GetActorLocation();
             FString Survival1 = FString::Printf(TEXT("v2 %.3f %.3f %.3f %.3f %d %d %u %u %u %d survival 1 %d %d %d %d 0 0\n"),
                 Here.X, Here.Y, Here.Z, Player->GetControlRotation().Yaw, 0, 0,
@@ -1658,6 +1658,202 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         }
         break;
     case 87:
+        {
+            const FVector Polar(-2200.0, 30750.0, 580.0);
+            const FVector Lab(-335.0, -180.0, 94.0);
+            const FVector FieldShelter(-3600.0, -7200.0, -80.0);
+            const FVector Stream(8000.0, -40000.0, 400.0);
+            const FVector Outdoor(-44000.0, 0.0, 200.0);
+
+            GenesisOpenWorld::SetSurvivalClockSeconds(0.0);
+            GenesisOpenWorld::SetWarmth(100.0);
+            GenesisOpenWorld::SetHydration(100.0);
+
+            Pawn->SetActorLocation(Polar, false, nullptr, ETeleportType::TeleportPhysics);
+            const bool bPolarZone = GenesisOpenWorld::IsPolarColdZone(Pawn->GetActorLocation());
+            const bool bPolarNotShelter = !GenesisOpenWorld::IsInsideSelectedShelter(Pawn->GetActorLocation());
+            for (int32 i = 0; i < 20; ++i) GenesisOpenWorld::UpdateEnvironment(0.25, Pawn->GetActorLocation(), false);
+            const double WarmthExposed = GenesisOpenWorld::GetWarmth();
+            const double ClockExposed = GenesisOpenWorld::GetSurvivalClockSeconds();
+            const FString StateExposed = GenesisOpenWorld::GetEnvironmentStateName(Pawn->GetActorLocation());
+            const bool bExposed = bPolarZone && bPolarNotShelter && WarmthExposed < 90.0 && StateExposed == TEXT("EXPOSED");
+
+            GenesisOpenWorld::SetWarmth(100.0);
+            GenesisOpenWorld::SetSurvivalClockSeconds(0.0);
+            for (int32 i = 0; i < 10; ++i) GenesisOpenWorld::UpdateEnvironment(0.10, Pawn->GetActorLocation(), false);
+            const double WarmthFine = GenesisOpenWorld::GetWarmth();
+            const double ClockFine = GenesisOpenWorld::GetSurvivalClockSeconds();
+            GenesisOpenWorld::SetWarmth(100.0);
+            GenesisOpenWorld::SetSurvivalClockSeconds(0.0);
+            for (int32 i = 0; i < 4; ++i) GenesisOpenWorld::UpdateEnvironment(0.25, Pawn->GetActorLocation(), false);
+            const double WarmthCoarse = GenesisOpenWorld::GetWarmth();
+            const double ClockCoarse = GenesisOpenWorld::GetSurvivalClockSeconds();
+            const bool bFrameIndependent = FMath::Abs(WarmthFine - WarmthCoarse) < 0.05 && FMath::Abs(ClockFine - ClockCoarse) < 0.05 && ClockFine > 0.5;
+
+            const double ClockBeforePause = GenesisOpenWorld::GetSurvivalClockSeconds();
+            const double WarmthBeforePause = GenesisOpenWorld::GetWarmth();
+            GenesisOpenWorld::UpdateEnvironment(1.0, Pawn->GetActorLocation(), true);
+            const bool bPauseFrozen = FMath::Abs(GenesisOpenWorld::GetSurvivalClockSeconds() - ClockBeforePause) < 0.001
+                && FMath::Abs(GenesisOpenWorld::GetWarmth() - WarmthBeforePause) < 0.001;
+
+            const double ClockBeforeSun = GenesisOpenWorld::GetSurvivalClockSeconds();
+            const bool bSunBefore = IsSunCycleEnabled();
+            SetSunCycleEnabled(!bSunBefore);
+            GenesisOpenWorld::UpdateEnvironment(0.25, Pawn->GetActorLocation(), false);
+            const bool bSunVisualOnly = GenesisOpenWorld::GetSurvivalClockSeconds() > ClockBeforeSun + 0.2;
+            SetSunCycleEnabled(bSunBefore);
+
+            GenesisOpenWorld::SetWarmth(0.0);
+            GenesisOpenWorld::SetHydration(0.0);
+            for (int32 i = 0; i < 8; ++i) GenesisOpenWorld::UpdateEnvironment(0.25, Pawn->GetActorLocation(), false);
+            const bool bLowerBound = GenesisOpenWorld::GetWarmth() >= 0.0 && GenesisOpenWorld::GetHydration() >= 0.0;
+
+            Pawn->SetActorLocation(Lab, false, nullptr, ETeleportType::TeleportPhysics);
+            const bool bLabShelter = GenesisOpenWorld::IsInsideSelectedShelter(Pawn->GetActorLocation());
+            GenesisOpenWorld::SetWarmth(40.0);
+            for (int32 i = 0; i < 4; ++i) GenesisOpenWorld::UpdateEnvironment(0.25, Lab, false);
+            const double WarmthLab = GenesisOpenWorld::GetWarmth();
+            const FString StateLab = GenesisOpenWorld::GetEnvironmentStateName(Lab);
+            const bool bSheltered = bLabShelter && WarmthLab > 40.0 && StateLab == TEXT("SHELTERED");
+
+            Pawn->SetActorLocation(FieldShelter, false, nullptr, ETeleportType::TeleportPhysics);
+            const bool bFieldShelter = GenesisOpenWorld::IsInsideSelectedShelter(Pawn->GetActorLocation());
+            GenesisOpenWorld::SetWarmth(30.0);
+            for (int32 i = 0; i < 40; ++i) GenesisOpenWorld::UpdateEnvironment(0.25, FieldShelter, false);
+            const double WarmthField = GenesisOpenWorld::GetWarmth();
+            const bool bFieldRecoveredInside = bFieldShelter && WarmthField >= 99.5;
+
+            Pawn->SetActorLocation(Outdoor, false, nullptr, ETeleportType::TeleportPhysics);
+            const FString StateRecovered = GenesisOpenWorld::GetEnvironmentStateName(Pawn->GetActorLocation());
+            const bool bRecovered = GenesisOpenWorld::GetWarmth() >= 99.5 && StateRecovered == TEXT("RECOVERED")
+                && !GenesisOpenWorld::IsInsideSelectedShelter(Pawn->GetActorLocation())
+                && !GenesisOpenWorld::IsPolarColdZone(Pawn->GetActorLocation());
+
+            GenesisOpenWorld::SetHydration(20.0);
+            Pawn->SetActorLocation(Outdoor, false, nullptr, ETeleportType::TeleportPhysics);
+            for (int32 i = 0; i < 8; ++i) GenesisOpenWorld::UpdateEnvironment(0.25, Outdoor, false);
+            const double HydrationAway = GenesisOpenWorld::GetHydration();
+            Pawn->SetActorLocation(Stream, false, nullptr, ETeleportType::TeleportPhysics);
+            const bool bAtStream = GenesisOpenWorld::IsMountainStreamWater(Pawn->GetActorLocation());
+            for (int32 i = 0; i < 12; ++i) GenesisOpenWorld::UpdateEnvironment(0.25, Stream, false);
+            const double HydrationStream = GenesisOpenWorld::GetHydration();
+            const bool bHydration = HydrationAway < 20.0 && bAtStream && HydrationStream > HydrationAway
+                && HydrationStream <= 100.0 && GenesisOpenWorld::GetWarmth() <= 100.0;
+
+            GenesisOpenWorld::SetSurvivalClockSeconds(12.0);
+            GenesisOpenWorld::SetWarmth(55.0);
+            GenesisOpenWorld::SetHydration(44.0);
+            const bool bSaved = SaveExplorationProgress();
+            GenesisOpenWorld::SetSurvivalClockSeconds(1.0);
+            GenesisOpenWorld::SetWarmth(90.0);
+            GenesisOpenWorld::SetHydration(90.0);
+            const bool bLoaded = LoadExplorationProgress();
+            const bool bEnvRoundTrip = bSaved && bLoaded
+                && FMath::Abs(GenesisOpenWorld::GetSurvivalClockSeconds() - 12.0) < 0.05
+                && FMath::Abs(GenesisOpenWorld::GetWarmth() - 55.0) < 0.05
+                && FMath::Abs(GenesisOpenWorld::GetHydration() - 44.0) < 0.05;
+
+            const FString ExplorationSavePath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("GenesisExplorationProgress.sav"));
+            FString SavedText;
+            FFileHelper::LoadFileToString(SavedText, *ExplorationSavePath);
+            const bool bSurvival3 = SavedText.Contains(TEXT("survival 3"));
+
+            const FVector Here = Pawn->GetActorLocation();
+            const FString Prefix = FString::Printf(TEXT("v2 %.3f %.3f %.3f %.3f %d %d %u %u %u %d"),
+                Here.X, Here.Y, Here.Z, Player->GetControlRotation().Yaw, 0, 0,
+                GenesisOpenWorld::GetDiscoveredSitesMask(), GenesisOpenWorld::GetLoggedTerminalsMask(),
+                GenesisOpenWorld::GetCollectedSpecimensMask(), GenesisOpenWorld::GetCarriedSpecimenIndex());
+            const FString Survival2 = Prefix + FString::Printf(TEXT(" survival 2 %d %d %d %d 0 0 42.000 37.000\n"),
+                GenesisOpenWorld::GetInventoryCount(0), GenesisOpenWorld::GetInventoryCount(1), GenesisOpenWorld::GetInventoryCount(2),
+                GenesisOpenWorld::GetSelectedInventoryKind());
+            GenesisOpenWorld::SetWarmth(10.0);
+            GenesisOpenWorld::SetHydration(10.0);
+            GenesisOpenWorld::SetSurvivalClockSeconds(99.0);
+            const bool bSurvival2Written = FFileHelper::SaveStringToFile(Survival2, *ExplorationSavePath);
+            const bool bSurvival2Loaded = LoadExplorationProgress();
+            const bool bSurvival2Defaults = bSurvival2Written && bSurvival2Loaded
+                && FMath::Abs(GenesisOpenWorld::GetStamina() - 42.0) < 0.05
+                && FMath::Abs(GenesisOpenWorld::GetEnergyReserve() - 37.0) < 0.05
+                && FMath::Abs(GenesisOpenWorld::GetSurvivalClockSeconds()) < 0.05
+                && FMath::Abs(GenesisOpenWorld::GetWarmth() - 100.0) < 0.05
+                && FMath::Abs(GenesisOpenWorld::GetHydration() - 100.0) < 0.05;
+
+            const FString Survival1 = Prefix + FString::Printf(TEXT(" survival 1 %d %d %d %d 0 0\n"),
+                GenesisOpenWorld::GetInventoryCount(0), GenesisOpenWorld::GetInventoryCount(1), GenesisOpenWorld::GetInventoryCount(2),
+                GenesisOpenWorld::GetSelectedInventoryKind());
+            const bool bSurvival1Written = FFileHelper::SaveStringToFile(Survival1, *ExplorationSavePath);
+            const bool bSurvival1Loaded = LoadExplorationProgress();
+            const bool bSurvival1Defaults = bSurvival1Written && bSurvival1Loaded
+                && FMath::Abs(GenesisOpenWorld::GetWarmth() - 100.0) < 0.05
+                && FMath::Abs(GenesisOpenWorld::GetHydration() - 100.0) < 0.05
+                && FMath::Abs(GenesisOpenWorld::GetSurvivalClockSeconds()) < 0.05;
+
+            FString PileDetail;
+            bool bPileVisible = GenesisOpenWorld::DescribeDroppedPileVisual(0, PileDetail);
+            if (!bPileVisible && GenesisOpenWorld::GetDroppedPileCount() == 0)
+            {
+                FString DropDetail;
+                if (GenesisOpenWorld::GetInventoryCount(0) > 0 || GenesisOpenWorld::GetInventoryCount(1) > 0 || GenesisOpenWorld::GetInventoryCount(2) > 0)
+                {
+                    GenesisOpenWorld::DropSelectedInventoryResource(Pawn->GetActorLocation(), DropDetail);
+                }
+                bPileVisible = GenesisOpenWorld::DescribeDroppedPileVisual(0, PileDetail);
+            }
+
+            SetInventoryOpen(false);
+            Pawn->SetActorLocation(Polar, false, nullptr, ETeleportType::TeleportPhysics);
+            GenesisOpenWorld::SetWarmth(28.0);
+            GenesisOpenWorld::SetHydration(22.0);
+            Capture(TEXT("45-world-environment"));
+
+            QualificationTrace += FString::Printf(TEXT("Environment exposed=%d state=%s warmth=%.2f clock=%.2f frame=%d pause=%d sun_visual=%d bounded=%d sheltered=%d lab_warmth=%.2f field=%d field_warmth=%.2f recovered=%d state_recovered=%s hydration=%d away=%.2f stream=%.2f round_trip=%d survival3=%d survival2_defaults=%d survival1_defaults=%d pile=%d %s\n"),
+                bExposed ? 1 : 0, *StateExposed, WarmthExposed, ClockExposed, bFrameIndependent ? 1 : 0, bPauseFrozen ? 1 : 0, bSunVisualOnly ? 1 : 0, bLowerBound ? 1 : 0,
+                bSheltered ? 1 : 0, WarmthLab, bFieldRecoveredInside ? 1 : 0, WarmthField, bRecovered ? 1 : 0, *StateRecovered,
+                bHydration ? 1 : 0, HydrationAway, HydrationStream, bEnvRoundTrip ? 1 : 0, bSurvival3 ? 1 : 0, bSurvival2Defaults ? 1 : 0, bSurvival1Defaults ? 1 : 0,
+                bPileVisible ? 1 : 0, *PileDetail);
+            if (!CheckQualification(bExposed && bFrameIndependent && bPauseFrozen && bSunVisualOnly && bLowerBound, TEXT("CORE-006-E polar cold exposure is deterministic, bounded, and the survival clock is independent of the visual sun"))) return;
+            if (!CheckQualification(bSheltered && bFieldRecoveredInside && bRecovered, TEXT("CORE-006-E selected shelters restore warmth and the recovered state is distinct"))) return;
+            if (!CheckQualification(bHydration, TEXT("CORE-006-E hydration falls away from water and recovers at Mountain Stream Crossing"))) return;
+            if (!CheckQualification(bEnvRoundTrip && bSurvival3 && bSurvival2Defaults && bSurvival1Defaults, TEXT("CORE-006-E survival version 3 persists clock, warmth and hydration and older survival saves still load"))) return;
+            if (!CheckQualification(bPileVisible, TEXT("CORE-006-E dropped resource piles use a static lit graphite material"))) return;
+            Next();
+        }
+        break;
+    case 88:
+        {
+            const int32 CellsBefore = GenesisOpenWorld::GetInventoryCount(2);
+            if (CellsBefore <= 0)
+            {
+                FString Fragment = GenesisOpenWorld::ExportSurvivalSaveFragment();
+                TArray<FString> Tokens;
+                Fragment.ParseIntoArrayWS(Tokens);
+                if (Tokens.Num() > 4) Tokens[4] = TEXT("1");
+                Fragment = FString::Join(Tokens, TEXT(" "));
+                Tokens.Reset();
+                Fragment.ParseIntoArrayWS(Tokens);
+                int32 Consumed = 0;
+                FString Error;
+                if (GenesisOpenWorld::ValidateSurvivalSaveFragment(Tokens, 0, Consumed, Error))
+                {
+                    GenesisOpenWorld::ApplySurvivalSaveFragment(Tokens, 0);
+                }
+            }
+            const int32 CellsReady = GenesisOpenWorld::GetInventoryCount(2);
+            GenesisOpenWorld::SetEnergyReserve(20.0);
+            const FVector Polar(-2200.0, 30750.0, 580.0);
+            Pawn->SetActorLocation(Polar, false, nullptr, ETeleportType::TeleportPhysics);
+            const bool bPolarSurveyed = GenesisOpenWorld::IsSiteDiscovered(9);
+            for (int32 i = 0; i < 12; ++i) GenesisOpenWorld::UpdateStaminaAndEnergy(0.25, false, false, Pawn->GetActorLocation(), false);
+            const double EnergyAfterPolar = GenesisOpenWorld::GetEnergyReserve();
+            const int32 CellsAfter = GenesisOpenWorld::GetInventoryCount(2);
+            const bool bPolarRecharge = bPolarSurveyed && CellsReady > 0 && EnergyAfterPolar > 20.0 && CellsAfter < CellsReady;
+            QualificationTrace += FString::Printf(TEXT("PolarRecharge surveyed=%d cells=%d->%d energy=%.2f recharged=%d\n"),
+                bPolarSurveyed ? 1 : 0, CellsReady, CellsAfter, EnergyAfterPolar, bPolarRecharge ? 1 : 0);
+            if (!CheckQualification(bPolarRecharge, TEXT("CORE-006-E surveyed North Polar Relay Tower recharges energy by spending energy cells"))) return;
+            Next();
+        }
+        break;
+    case 89:
         SetInventoryOpen(false);
 
         SetAtmospherePreset(0);
@@ -1676,7 +1872,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 88:
+    case 90:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

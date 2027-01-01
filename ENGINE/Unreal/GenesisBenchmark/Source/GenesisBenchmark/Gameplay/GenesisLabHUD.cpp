@@ -1,4 +1,4 @@
-#include "GenesisLabHUD.h"
+﻿#include "GenesisLabHUD.h"
 #include "GenesisLabGameMode.h"
 #include "GenesisOpenWorldBuilder.h"
 #include "Engine/Canvas.h"
@@ -123,6 +123,15 @@ void AGenesisLabHUD::DrawHUD()
     Ink(L, Bottom, 1040, 59, .015f, .94f);
     Text(Mode->GetMessage(), L + 13 * S, Bottom + 8 * S, 1.f, .96f, Regular);
     Text(GenesisOpenWorld::GetVitalsSummary(), L + 620 * S, Bottom + 8 * S, .82f, .90f, Regular);
+    if (PlayerOwner)
+    {
+        if (APawn* EnvPawn = PlayerOwner->GetPawn())
+        {
+            const FString Env = GenesisOpenWorld::GetEnvironmentSummary(EnvPawn->GetActorLocation());
+            Ink(L, Bottom - 28 * S, 760, 24, .015f, .90f);
+            Text(Env, L + 13 * S, Bottom - 24 * S, .82f, .92f, Regular);
+        }
+    }
     if (Mode->IsDiscoveryToastVisible() && !Mode->IsMenuOpen())
     {
         const float Tw = 620.f, Th = 46.f;

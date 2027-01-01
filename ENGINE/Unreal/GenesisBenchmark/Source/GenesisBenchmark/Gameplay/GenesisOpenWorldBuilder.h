@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "CoreMinimal.h"
 
@@ -137,6 +137,21 @@ FString GetNearestUncollectedSpecimenSummary(const FVector& LocationCm);
     double GetMovementSpeedScale();
     bool CanSprint();
     FString GetVitalsSummary();
+
+    // CORE-006-E: survival clock, cold exposure, shelter recovery and hydration.
+    double GetSurvivalClockSeconds();
+    double GetWarmth();
+    double GetHydration();
+    void SetSurvivalClockSeconds(double Value);
+    void SetWarmth(double Value);
+    void SetHydration(double Value);
+    bool IsInsideSelectedShelter(const FVector& PlayerLocationCm);
+    bool IsPolarColdZone(const FVector& PlayerLocationCm);
+    bool IsMountainStreamWater(const FVector& PlayerLocationCm);
+    FString GetEnvironmentStateName(const FVector& PlayerLocationCm);
+    void UpdateEnvironment(double DeltaSeconds, const FVector& PlayerLocationCm, bool bFrozen);
+    FString GetEnvironmentSummary(const FVector& PlayerLocationCm);
+    bool DescribeDroppedPileVisual(int32 Index, FString& OutDetail);
 }
 
 

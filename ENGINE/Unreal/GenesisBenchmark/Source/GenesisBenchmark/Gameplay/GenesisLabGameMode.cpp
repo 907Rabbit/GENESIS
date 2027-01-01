@@ -176,6 +176,8 @@ void AGenesisLabGameMode::Tick(float DeltaSeconds)
             const bool bMoving = Pawn->GetVelocity().SizeSquared2D() > 25.0;
             const bool bFrozen = IsPaused() || IsMenuOpen();
             GenesisOpenWorld::UpdateStaminaAndEnergy(DeltaSeconds, bSprinting, bMoving, Pawn->GetActorLocation(), bFrozen);
+            // CORE-006-E: explicit survival clock. [L] only changes the visual sun and does not drive this clock.
+            GenesisOpenWorld::UpdateEnvironment(DeltaSeconds, Pawn->GetActorLocation(), bFrozen);
             if (LabPawn) LabPawn->ApplySurvivalMovementSpeed();
             GenesisOpenWorld::UpdateTerrainStreaming(GetWorld(), Pawn->GetActorLocation());
             FString SurveyNote;

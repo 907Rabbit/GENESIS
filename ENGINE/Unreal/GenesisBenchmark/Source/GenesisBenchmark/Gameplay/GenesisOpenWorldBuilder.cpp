@@ -110,6 +110,11 @@ struct FStreamState
     double Stamina = 100.0;
     double EnergyReserve = 100.0;
     double CellRechargeCredit = 0.0;
+    // CORE-006-E
+    double SurvivalClockSeconds = 0.0;
+    double Warmth = 100.0;
+    double Hydration = 100.0;
+    bool bColdExperienced = false;
 };
 
 FStreamState GStream;
@@ -621,6 +626,10 @@ void ResetStreamingState()
     GStream.Stamina = 100.0;
     GStream.EnergyReserve = 100.0;
     GStream.CellRechargeCredit = 0.0;
+    GStream.SurvivalClockSeconds = 0.0;
+    GStream.Warmth = 100.0;
+    GStream.Hydration = 100.0;
+    GStream.bColdExperienced = false;
     for (FStreamState::FDroppedResourcePile& Pile : GStream.DroppedPiles)
     {
         if (AActor* Visual = Pile.Visual.Get()) Visual->Destroy();
@@ -2295,16 +2304,26 @@ void RefreshDroppedVisual(FStreamState::FDroppedResourcePile& Pile)
     if (AActor* Existing = Pile.Visual.Get()) Existing->Destroy();
     Pile.Visual.Reset();
     const double Height = 28.0 + 10.0 * FMath::Clamp(Pile.Count, 1, 6);
-    const FVector Centre(Pile.Location.X, Pile.Location.Y, Pile.Location.Z + Height * 0.5);
-    auto* Actor = World->SpawnActor<AStaticMeshActor>(Centre, FRotator::ZeroRotator);
+    const double PileHeight = FMath::Max(Height, 46.0);
+    const FVector Centre(Pile.Location.X, Pile.Location.Y, Pile.Location.Z + PileHeight * 0.5);
+    // CORE-006-E: spawn deferred and keep Static mobility, matching the lit graphite world boxes.
+    // Concrete is the lighter existing graphite material so a dropped pile reads as grayscale.
+    const FTransform PileTransform(FRotator::ZeroRotator, Centre);
+    auto* Actor = World->SpawnActorDeferred<AStaticMeshActor>(AStaticMeshActor::StaticClass(), PileTransform);
     if (!Actor) return;
     auto* Mesh = Actor->GetStaticMeshComponent();
-    Mesh->SetMobility(EComponentMobility::Movable);
+    Mesh->SetMobility(EComponentMobility::Static);
     Mesh->SetStaticMesh(Cube);
-    Mesh->SetWorldScale3D(FVector(0.55, 0.45, Height / 100.0));
-    if (UMaterialInterface* Mat = (Pile.Kind == 1 ? GStream.Stone.Get() : GStream.Steel.Get())) Mesh->SetMaterial(0, Mat);
+    Mesh->SetWorldScale3D(FVector(0.90, 0.72, PileHeight / 100.0));
+    UMaterialInterface* Mat = GStream.Concrete.Get();
+    if (!Mat) Mat = (Pile.Kind == 1 ? GStream.Stone.Get() : GStream.Steel.Get());
+    if (Mat) Mesh->SetMaterial(0, Mat);
     Mesh->SetCastShadow(false);
+    Mesh->bCastContactShadow = false;
+    Mesh->bAffectDistanceFieldLighting = false;
+    Mesh->bAffectDynamicIndirectLighting = false;
     Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Actor->FinishSpawning(PileTransform);
     Pile.Visual = Actor;
 }
 
@@ -2580,7 +2599,7 @@ FString ExportSurvivalSaveFragment()
     {
         if (GStream.DepletedResourceNodes.Contains(i)) Mask |= (1u << i);
     }
-    Out = FString::Printf(TEXT("survival 2 %d %d %d %d %u %d"),
+    Out = FString::Printf(TEXT("survival 3 %d %d %d %d %u %d"),
         GStream.ScrapMetalCount, GStream.StoneResourceCount, GStream.EnergyCellCount,
         GStream.SelectedInventoryKind, Mask, GStream.DroppedPiles.Num());
     for (const FStreamState::FDroppedResourcePile& Pile : GStream.DroppedPiles)
@@ -2588,6 +2607,7 @@ FString ExportSurvivalSaveFragment()
         Out += FString::Printf(TEXT(" %d %d %.3f %.3f %.3f"), Pile.Kind, Pile.Count, Pile.Location.X, Pile.Location.Y, Pile.Location.Z);
     }
     Out += FString::Printf(TEXT(" %.3f %.3f"), GStream.Stamina, GStream.EnergyReserve);
+    Out += FString::Printf(TEXT(" %.3f %.3f %.3f"), GStream.SurvivalClockSeconds, GStream.Warmth, GStream.Hydration);
     return Out;
 }
 
@@ -2600,7 +2620,7 @@ bool ValidateSurvivalSaveFragment(const TArray<FString>& Tokens, int32 StartInde
         return false;
     }
     int64 Version = 0, Scrap = 0, Stone = 0, Cells = 0, Selected = 0, Mask = 0, Piles = 0;
-    if (!ParseStrictInt64(Tokens[StartIndex + 1], Version) || (Version != 1 && Version != 2))
+    if (!ParseStrictInt64(Tokens[StartIndex + 1], Version) || (Version != 1 && Version != 2 && Version != 3))
     {
         OutError = TEXT("unsupported survival version");
         return false;
@@ -2682,6 +2702,43 @@ bool ValidateSurvivalSaveFragment(const TArray<FString>& Tokens, int32 StartInde
         }
         Cursor += 2;
     }
+    if (Version == 3)
+    {
+        if (Cursor + 1 >= Tokens.Num())
+        {
+            OutError = TEXT("stamina and energy missing");
+            return false;
+        }
+        double Stamina = 0.0, Energy = 0.0;
+        if (!ParseStrictDouble(Tokens[Cursor], Stamina) || !ParseStrictDouble(Tokens[Cursor + 1], Energy))
+        {
+            OutError = TEXT("stamina or energy is malformed");
+            return false;
+        }
+        if (Stamina < 0.0 || Stamina > 100.0 || Energy < 0.0 || Energy > 100.0)
+        {
+            OutError = TEXT("stamina or energy out of range");
+            return false;
+        }
+        Cursor += 2;
+        if (Cursor + 2 >= Tokens.Num())
+        {
+            OutError = TEXT("survival clock, warmth or hydration missing");
+            return false;
+        }
+        double Clock = 0.0, Warmth = 0.0, Hydration = 0.0;
+        if (!ParseStrictDouble(Tokens[Cursor], Clock) || !ParseStrictDouble(Tokens[Cursor + 1], Warmth) || !ParseStrictDouble(Tokens[Cursor + 2], Hydration))
+        {
+            OutError = TEXT("survival clock, warmth or hydration is malformed");
+            return false;
+        }
+        if (Clock < 0.0 || Warmth < 0.0 || Warmth > 100.0 || Hydration < 0.0 || Hydration > 100.0)
+        {
+            OutError = TEXT("survival clock, warmth or hydration out of range");
+            return false;
+        }
+        Cursor += 3;
+    }
     if (Cursor != Tokens.Num())
     {
         OutError = TEXT("unexpected trailing survival data");
@@ -2717,15 +2774,30 @@ void ApplySurvivalSaveFragment(const TArray<FString>& Tokens, int32 StartIndex)
         Cursor += 5;
     }
     const int64 Version = FCString::Atoi64(*Tokens[StartIndex + 1]);
-    if (Version == 2 && Cursor + 1 < Tokens.Num())
+    if ((Version == 2 || Version == 3) && Cursor + 1 < Tokens.Num())
     {
         GStream.Stamina = FMath::Clamp(FCString::Atod(*Tokens[Cursor]), 0.0, 100.0);
         GStream.EnergyReserve = FMath::Clamp(FCString::Atod(*Tokens[Cursor + 1]), 0.0, 100.0);
+        Cursor += 2;
     }
     else
     {
         GStream.Stamina = 100.0;
         GStream.EnergyReserve = 100.0;
+    }
+    if (Version == 3 && Cursor + 2 < Tokens.Num())
+    {
+        GStream.SurvivalClockSeconds = FMath::Max(0.0, FCString::Atod(*Tokens[Cursor]));
+        GStream.Warmth = FMath::Clamp(FCString::Atod(*Tokens[Cursor + 1]), 0.0, 100.0);
+        GStream.Hydration = FMath::Clamp(FCString::Atod(*Tokens[Cursor + 2]), 0.0, 100.0);
+        GStream.bColdExperienced = GStream.Warmth < 99.5;
+    }
+    else
+    {
+        GStream.SurvivalClockSeconds = 0.0;
+        GStream.Warmth = 100.0;
+        GStream.Hydration = 100.0;
+        GStream.bColdExperienced = false;
     }
     GStream.CellRechargeCredit = 0.0;
 }
@@ -2741,6 +2813,10 @@ void ApplyDefaultSurvivalState()
     GStream.Stamina = 100.0;
     GStream.EnergyReserve = 100.0;
     GStream.CellRechargeCredit = 0.0;
+    GStream.SurvivalClockSeconds = 0.0;
+    GStream.Warmth = 100.0;
+    GStream.Hydration = 100.0;
+    GStream.bColdExperienced = false;
 }
 
 
@@ -2769,6 +2845,10 @@ void RestoreVitalsToFull()
     GStream.Stamina = MaxStaminaValue;
     GStream.EnergyReserve = MaxEnergyValue;
     GStream.CellRechargeCredit = 0.0;
+    GStream.SurvivalClockSeconds = 0.0;
+    GStream.Warmth = 100.0;
+    GStream.Hydration = 100.0;
+    GStream.bColdExperienced = false;
 }
 
 bool CanSprint() { return GStream.Stamina > 0.001 && GStream.EnergyReserve > 0.001; }
@@ -2825,6 +2905,112 @@ FString GetVitalsSummary()
     return FString::Printf(TEXT("STAMINA %.0f/%.0f   ENERGY %.0f/%.0f%s"),
         GStream.Stamina, MaxStaminaValue, GStream.EnergyReserve, MaxEnergyValue,
         IsEnergyDepleted() ? TEXT("   ENERGY DEPLETED - SLOWED") : TEXT(""));
+}
+
+constexpr double MaxEnvironmentValue = 100.0;
+constexpr double HydrationDrainPerSecond = 0.35;
+constexpr double StreamDrinkPerSecond = 10.0;
+constexpr double PolarColdPerSecond = 4.0;
+constexpr double ShelterWarmthPerSecond = 8.0;
+
+bool IsInsideSelectedShelter(const FVector& LocationCm)
+{
+    if (!IsOutdoors(LocationCm)) return true;
+    return LocationCm.X >= -4080.0 && LocationCm.X <= -3120.0
+        && LocationCm.Y >= -7480.0 && LocationCm.Y <= -6920.0;
+}
+
+bool IsPolarColdZone(const FVector& LocationCm)
+{
+    return FVector2D::Distance(FVector2D(LocationCm.X, LocationCm.Y), FVector2D(-2200.0, 32000.0)) <= 2800.0;
+}
+
+bool IsMountainStreamWater(const FVector& LocationCm)
+{
+    return FVector2D::Distance(FVector2D(LocationCm.X, LocationCm.Y), FVector2D(8000.0, -40000.0)) <= 2400.0;
+}
+
+double GetSurvivalClockSeconds() { return GStream.SurvivalClockSeconds; }
+double GetWarmth() { return GStream.Warmth; }
+double GetHydration() { return GStream.Hydration; }
+
+void SetSurvivalClockSeconds(double Value) { GStream.SurvivalClockSeconds = FMath::Max(0.0, Value); }
+void SetWarmth(double Value) { GStream.Warmth = FMath::Clamp(Value, 0.0, MaxEnvironmentValue); }
+void SetHydration(double Value) { GStream.Hydration = FMath::Clamp(Value, 0.0, MaxEnvironmentValue); }
+
+FString GetEnvironmentStateName(const FVector& PlayerLocationCm)
+{
+    if (IsInsideSelectedShelter(PlayerLocationCm)) return TEXT("SHELTERED");
+    if (IsPolarColdZone(PlayerLocationCm)) return TEXT("EXPOSED");
+    if (GStream.bColdExperienced && GStream.Warmth >= 99.5) return TEXT("RECOVERED");
+    return TEXT("STABLE");
+}
+
+void UpdateEnvironment(double DeltaSeconds, const FVector& PlayerLocationCm, bool bFrozen)
+{
+    if (bFrozen || DeltaSeconds <= 0.0) return;
+    const double Dt = FMath::Min(DeltaSeconds, 0.25);
+    GStream.SurvivalClockSeconds += Dt;
+
+    if (IsMountainStreamWater(PlayerLocationCm))
+    {
+        GStream.Hydration = FMath::Min(MaxEnvironmentValue, GStream.Hydration + StreamDrinkPerSecond * Dt);
+    }
+    else
+    {
+        GStream.Hydration = FMath::Max(0.0, GStream.Hydration - HydrationDrainPerSecond * Dt);
+    }
+
+    if (IsInsideSelectedShelter(PlayerLocationCm))
+    {
+        GStream.Warmth = FMath::Min(MaxEnvironmentValue, GStream.Warmth + ShelterWarmthPerSecond * Dt);
+    }
+    else if (IsPolarColdZone(PlayerLocationCm))
+    {
+        GStream.Warmth = FMath::Max(0.0, GStream.Warmth - PolarColdPerSecond * Dt);
+        GStream.bColdExperienced = true;
+    }
+    GStream.Warmth = FMath::Clamp(GStream.Warmth, 0.0, MaxEnvironmentValue);
+    GStream.Hydration = FMath::Clamp(GStream.Hydration, 0.0, MaxEnvironmentValue);
+}
+
+FString GetEnvironmentSummary(const FVector& PlayerLocationCm)
+{
+    const FString State = GetEnvironmentStateName(PlayerLocationCm);
+    FString Warning;
+    if (GStream.Warmth < 40.0) Warning += TEXT("   COLD");
+    if (GStream.Hydration < 30.0) Warning += TEXT("   LOW WATER");
+    return FString::Printf(TEXT("CLOCK %.0fs   WARMTH %.0f   WATER %.0f   %s%s"),
+        GStream.SurvivalClockSeconds, GStream.Warmth, GStream.Hydration, *State, *Warning);
+}
+
+bool DescribeDroppedPileVisual(int32 Index, FString& OutDetail)
+{
+    if (!GStream.DroppedPiles.IsValidIndex(Index))
+    {
+        OutDetail = TEXT("no dropped pile");
+        return false;
+    }
+    AActor* Actor = GStream.DroppedPiles[Index].Visual.Get();
+    if (!Actor)
+    {
+        OutDetail = TEXT("dropped pile visual missing");
+        return false;
+    }
+    auto* MeshActor = Cast<AStaticMeshActor>(Actor);
+    auto* Mesh = MeshActor ? MeshActor->GetStaticMeshComponent() : nullptr;
+    if (!Mesh)
+    {
+        OutDetail = TEXT("dropped pile visual missing");
+        return false;
+    }
+    UMaterialInterface* Mat = Mesh->GetMaterial(0);
+    const FString MatName = Mat ? Mat->GetPathName() : TEXT("none");
+    const bool bStatic = Mesh->Mobility == EComponentMobility::Static;
+    const bool bGraphite = MatName.Contains(TEXT("Graphite"));
+    OutDetail = FString::Printf(TEXT("mobility=%s material=%s graphite=%d"),
+        bStatic ? TEXT("Static") : TEXT("Movable"), *MatName, bGraphite ? 1 : 0);
+    return bStatic && bGraphite;
 }
 
 } // namespace GenesisOpenWorld
