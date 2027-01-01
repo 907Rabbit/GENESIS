@@ -49,6 +49,7 @@ constexpr FLandmark Landmarks[] = {
     { TEXT("SUBTERRANEAN CATWALK CONCOURSE"), 19500.0, 25500.0, 3000.0 },
     { TEXT("GANTRY DRYDOCK SLIP"), 33000.0, 9000.0, 3000.0 },
     { TEXT("GRAPHITE GEARWORKS HALL"), -36000.0, 21000.0, 3000.0 },
+    { TEXT("VAULTED ARCHIVE READING ROOM"), 8000.0, 36000.0, 3000.0 },
 };
 
 struct FStreamState
@@ -474,6 +475,8 @@ double SampleTerrainHeightCm(double X, double Y)
         Z = FMath::Lerp(300.0, Z, SmoothStep(1800.0, 3400.0, DryD));
         const double GearD = FVector2D::Distance(FVector2D(X, Y), FVector2D(-36000.0, 21000.0));
         Z = FMath::Lerp(800.0, Z, SmoothStep(1800.0, 3400.0, GearD));
+        const double ReadD = FVector2D::Distance(FVector2D(X, Y), FVector2D(8000.0, 36000.0));
+        Z = FMath::Lerp(500.0, Z, SmoothStep(1800.0, 3400.0, ReadD));
         if (Y > 19600.0 && Y < 31200.0)
         {
             const double CondDx = FMath::Abs(X - (-2200.0));
@@ -1495,6 +1498,52 @@ void BuildOpenWorld(
         SpawnLabel(World, {Gx - 900.0, Gy - 900.0, Gz + 280.0}, {0, -90, 0}, TEXT("GRAPHITE GEARWORKS HALL  /  +8.0 M"), 20.f);
     }
 
+
+    // 8f12. CORE-005-U: Site #21 VAULTED ARCHIVE READING ROOM (+8000, +36000, Z = +500 cm) - Arched stacks and reading tables (HISM-batched)
+    {
+        const double Rx = 8000.0, Ry = 36000.0, Rz = 500.0;
+        // Long reading-room floor, open toward the south entrance
+        SpawnBox(World, Cube, {Rx, Ry, Rz - 22.0}, {2200, 4200, 44}, Concrete);
+        // Side walls with tall archive stacks
+        for (int32 Side = -1; Side <= 1; Side += 2)
+        {
+            const double Sx = Rx + Side * 900.0;
+            SpawnBox(World, Cube, {Sx, Ry + 200.0, Rz + 520.0}, {70, 3400, 1040}, Stone);
+            for (int32 Bay = -3; Bay <= 3; ++Bay)
+            {
+                const double By = Ry + 200.0 + Bay * 420.0;
+                SpawnBox(World, Cube, {Rx + Side * 760.0, By, Rz + 480.0}, {180, 300, 900}, Concrete);
+                for (int32 Shelf = 0; Shelf < 4; ++Shelf)
+                {
+                    SpawnBox(World, Cube, {Rx + Side * 680.0, By, Rz + 160.0 + Shelf * 200.0}, {160, 280, 18}, Steel);
+                }
+            }
+        }
+        // Repeated vault ribs over the aisle, open at the south end
+        for (int32 i = -3; i <= 3; ++i)
+        {
+            const double Ay = Ry + i * 480.0;
+            SpawnBox(World, Cube, {Rx - 620.0, Ay, Rz + 980.0}, {80, 70, 520}, Steel, true, FRotator(0, 0, 28.0));
+            SpawnBox(World, Cube, {Rx + 620.0, Ay, Rz + 980.0}, {80, 70, 520}, Steel, true, FRotator(0, 0, -28.0));
+            SpawnBox(World, Cube, {Rx, Ay, Rz + 1280.0}, {900, 70, 70}, Steel);
+        }
+        // Reading tables down the aisle
+        for (int32 T = -1; T <= 1; ++T)
+        {
+            SpawnBox(World, Cube, {Rx, Ry + T * 700.0, Rz + 42.0}, {280, 140, 84}, Concrete);
+        }
+        // North end arch frame
+        SpawnBox(World, Cube, {Rx - 520.0, Ry + 1750.0, Rz + 620.0}, {90, 90, 1240}, Stone);
+        SpawnBox(World, Cube, {Rx + 520.0, Ry + 1750.0, Rz + 620.0}, {90, 90, 1240}, Stone);
+        SpawnBox(World, Cube, {Rx, Ry + 1750.0, Rz + 1280.0}, {1130, 90, 90}, Stone);
+        // Specimen #13 plinth near the south entrance
+        SpawnBox(World, Cube, {Rx + 260.0, Ry - 1450.0, Rz + 42.0}, {60, 60, 84}, Steel);
+        SpawnBox(World, Cube, {Rx + 260.0, Ry - 1450.0, Rz + 100.0}, {36, 36, 36}, Concrete, true, FRotator(0, 45.0, 0));
+        SpawnLabel(World, {Rx + 260.0, Ry - 1450.0, Rz + 145.0}, {0, -90, 0}, TEXT("SPECIMEN 13: READING ROOM FOLIO (1 KG) [K]"), 10.f);
+        SpawnLamp(World, {Rx, Ry, Rz + 1050.0}, 2400.f, 2.6f);
+        SpawnLabel(World, {Rx - 500.0, Ry - 1600.0, Rz + 280.0}, {0, -90, 0}, TEXT("VAULTED ARCHIVE READING ROOM  /  +5.0 M"), 18.f);
+    }
+
     // 8g. CORE-005-I: 10 Discoverable Scientific Survey Terminals (all HISM-batched) & Ambient Graphite Dust Weather
     {
         for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
@@ -1671,6 +1720,7 @@ FVector GetFastTravelLocationCm(int32 SiteIndex)
     case 17: return FVector(18800.0, 25500.0, -600.0 + 100.0); // SUBTERRANEAN CATWALK CONCOURSE
     case 18: return FVector(33000.0, 7900.0, 300.0 + 100.0); // GANTRY DRYDOCK SLIP
     case 19: return FVector(-36000.0, 19850.0, 800.0 + 100.0); // GRAPHITE GEARWORKS HALL
+    case 20: return FVector(8000.0, 34450.0, 500.0 + 100.0); // VAULTED ARCHIVE READING ROOM
     default: return FVector(-335.0, -180.0, 94.0);
     }
 }
@@ -1698,6 +1748,7 @@ constexpr const TCHAR* SurveyLogBodies[] = {
     TEXT("LOG 18 / SUBTERRANEAN CATWALK CONCOURSE: Sunken NE concourse with twin parallel elevated steel catwalks beneath rhythmic overhead acoustic ribs and a 2 kg inertial slug."),
     TEXT("LOG 19 / GANTRY DRYDOCK SLIP: East shipyard drydock with a stepped hull cradle, twin lattice gantry towers and an overhead crane beam carrying a 2 kg keel block."),
     TEXT("LOG 20 / GRAPHITE GEARWORKS HALL: Northwest machine hall with a large drive gear, a meshing pinion, overhead pipe runs and a 1 kg gearworks pinion."),
+    TEXT("LOG 21 / VAULTED ARCHIVE READING ROOM: North reading room with arched ribs, tall archive stacks on both sides of the aisle, reading tables and a 1 kg folio."),
 };
 } // namespace
 
@@ -1792,6 +1843,7 @@ constexpr FFieldSpecimen FieldSpecimens[] = {
     { TEXT("CONCOURSE INERTIAL SLUG"), 19200.0, 25500.0, 2.0 },
     { TEXT("DRYDOCK KEEL BLOCK"), 32700.0, 10000.0, 2.0 },
     { TEXT("GEARWORKS PINION"), -35720.0, 20300.0, 1.0 },
+    { TEXT("READING ROOM FOLIO"), 8260.0, 34550.0, 1.0 },
 };
 } // namespace
 

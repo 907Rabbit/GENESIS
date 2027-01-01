@@ -98,6 +98,14 @@ void AGenesisLabHUD::DrawHUD()
     const float Bottom = H - 86 * S;
     Ink(L, Bottom, 1040, 59, .015f, .94f);
     Text(Mode->GetMessage(), L + 13 * S, Bottom + 8 * S, 1.f, .96f, Regular);
+    if (Mode->IsDiscoveryToastVisible() && !Mode->IsMenuOpen())
+    {
+        const float Tw = 620.f, Th = 46.f;
+        const float Tx = (W - Tw * S) * 0.5f, Ty = 118.f * S;
+        Ink(Tx, Ty, Tw, Th, .02f, .92f);
+        Ink(Tx, Ty, Tw, 2, .92f);
+        Text(Mode->GetDiscoveryToast(), Tx + 16 * S, Ty + 12 * S, .92f, .96f, Regular);
+    }
     Text(TEXT("Q Spawn   M Mass   E/R2 Select   F/R1 Impulse   P/Start Pause   [L] Sun Cycle   [B] Progress   Esc/Select Controls"),
         L + 13 * S, Bottom + 34 * S, .87f, .72f, Regular);
 
@@ -219,6 +227,7 @@ void AGenesisLabHUD::DrawHUD()
             if (Mode->GetTotalSiteCount() >= 18) DrawRoute(14, 17);
             if (Mode->GetTotalSiteCount() >= 19) DrawRoute(6, 18);
             if (Mode->GetTotalSiteCount() >= 20) DrawRoute(12, 19);
+            if (Mode->GetTotalSiteCount() >= 21) DrawRoute(9, 20);
         }
         const int32 TotalSites = Mode->GetTotalSiteCount();
         const int32 WpIdx = Mode->GetActiveWaypointIndex();

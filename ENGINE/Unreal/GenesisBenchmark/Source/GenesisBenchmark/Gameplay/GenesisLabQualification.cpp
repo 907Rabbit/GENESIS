@@ -1002,12 +1002,46 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             Capture(TEXT("32-world-gearworks-hall"));
             QualificationTrace += FString::Printf(TEXT("GearworksHall pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d\n"),
                 Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount());
-            if (!CheckQualification(Region == TEXT("GRAPHITE GEARWORKS HALL") && GetDiscoveredSiteCount() == GetTotalSiteCount() && bSpec12,
+            if (!CheckQualification(Region == TEXT("GRAPHITE GEARWORKS HALL") && GetDiscoveredSiteCount() >= 20 && bSpec12,
                 TEXT("CORE-005-T Graphite Gearworks Hall (20/20 sites) & Specimen #12"))) return;
             Next();
         }
         break;
     case 62:
+        // CORE-005-U: Site #21 VAULTED ARCHIVE READING ROOM, Specimen #13, discovery toast
+        SetWaypointIndex(19);
+        {
+            const bool bNextUndisc = SelectNextUndiscoveredWaypoint();
+            if (!CheckQualification(bNextUndisc && GetActiveWaypointIndex() == 20,
+                TEXT("CORE-005-U [U] next-undiscovered waypoint selects VAULTED ARCHIVE READING ROOM"))) return;
+        }
+        SetWaypointIndex(20);
+        Pawn->SetActorLocation(FVector(8000.0, 34380.0, 500.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(4.0, 90.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 63:
+        if (StageTime < 0.85)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Region = GetPlayerRegion(Pos);
+            const bool bSpec13 = CollectOrLoadSpecimen();
+            const bool bToast = IsDiscoveryToastVisible() && GetDiscoveryToast().Contains(TEXT("VAULTED ARCHIVE READING ROOM"));
+            Capture(TEXT("33-world-reading-room"));
+            QualificationTrace += FString::Printf(TEXT("ReadingRoom pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d toast=%d [%s]\n"),
+                Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount(),
+                bToast ? 1 : 0, *GetDiscoveryToast());
+            if (!CheckQualification(Region == TEXT("VAULTED ARCHIVE READING ROOM") && GetDiscoveredSiteCount() == GetTotalSiteCount() && bSpec13 && bToast,
+                TEXT("CORE-005-U Vaulted Archive Reading Room (21/21 sites), Specimen #13 & discovery toast"))) return;
+            Next();
+        }
+        break;
+    case 64:
         SetAtmospherePreset(0);
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
@@ -1022,7 +1056,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 63:
+    case 65:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

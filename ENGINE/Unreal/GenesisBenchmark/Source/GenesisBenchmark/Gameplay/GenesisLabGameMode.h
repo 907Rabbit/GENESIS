@@ -44,6 +44,8 @@ public:
     double GetSpawnMass() const { return SpawnMass; }
     uint64 GetSelection() const { return Selection; }
     const FString& GetMessage() const { return Message; }
+    bool IsDiscoveryToastVisible() const;
+    const FString& GetDiscoveryToast() const { return DiscoveryToast; }
     AGenesisSimulationHost::FLabReading Read() const;
     FString GetPlayerRegion(const FVector& Location) const;
     FString GetNearestLandmark(const FVector& Location) const;
@@ -146,6 +148,8 @@ private:
     bool bPausedBeforeMenu = false;
     bool bPreviousScreenMessages = true;
     FString Message = TEXT("Follow the instrument rail to begin.");
+    FString DiscoveryToast;
+    double DiscoveryToastUntil = -1.0;
     FString SavePath;
 
     bool Reply(bool bAccepted, const TCHAR* Accepted, const TCHAR* Rejected);

@@ -172,12 +172,22 @@ void AGenesisLabGameMode::Tick(float DeltaSeconds)
             GenesisOpenWorld::UpdateTerrainStreaming(GetWorld(), Pawn->GetActorLocation());
             FString SurveyNote;
             GenesisOpenWorld::UpdateDiscovery(Pawn->GetActorLocation(), SurveyNote);
-            if (!SurveyNote.IsEmpty()) Message = SurveyNote;
+            if (!SurveyNote.IsEmpty())
+            {
+                Message = SurveyNote;
+                DiscoveryToast = SurveyNote;
+                DiscoveryToastUntil = GetWorld()->GetTimeSeconds() + 4.5;
+            }
         }
     }
     SyncFieldProxy();
         if (!EvidencePath.IsEmpty()) TickQualification(DeltaSeconds);
     GenesisLabPollDualShock3();
+}
+
+bool AGenesisLabGameMode::IsDiscoveryToastVisible() const
+{
+    return !DiscoveryToast.IsEmpty() && GetWorld() && GetWorld()->GetTimeSeconds() <= DiscoveryToastUntil;
 }
 
 AGenesisSimulationHost::FLabReading AGenesisLabGameMode::Read() const
