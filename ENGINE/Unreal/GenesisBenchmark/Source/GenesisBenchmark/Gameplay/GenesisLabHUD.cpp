@@ -82,6 +82,30 @@ void AGenesisLabHUD::DrawHUD()
         Chunk.X, Chunk.Y, Mode->GetActiveChunkCount(), Mode->GetLoggedTerminalCount(), Mode->GetTotalTerminalCount(), Mode->GetCollectedSpecimenCount(), Mode->GetTotalSpecimenCount(), *Nearest),
         CompX + 12 * S, T + 68 * S, .80f, .62f, Regular);
 
+    // CORE-005-V: route breadcrumb. A trail of achromatic markers runs from the player
+    // toward the active waypoint so the route can be followed without opening the survey map.
+    if (Mode->IsLocationOutdoors(PlayerPos) && PlayerOwner)
+    {
+        const FVector Wp = Mode->GetActiveWaypointLocation();
+        const FVector From = PlayerPos + FVector(0.0, 0.0, 40.0);
+        const FVector To(Wp.X, Wp.Y, Wp.Z + 40.0);
+        if (FVector::Dist2D(From, To) > 600.0)
+        {
+            for (int32 Step = 1; Step <= 7; ++Step)
+            {
+                const double Alpha = 0.10 + (Step - 1) * 0.11;
+                const FVector Mark = FMath::Lerp(From, To, Alpha);
+                FVector2D Spot;
+                if (PlayerOwner->ProjectWorldLocationToScreen(Mark, Spot) &&
+                    Spot.X > 24 * S && Spot.X < W - 24 * S && Spot.Y > 110 * S && Spot.Y < H - 96 * S)
+                {
+                    const float Size = FMath::Lerp(7.f, 4.f, float(Step - 1) / 6.f);
+                    Ink(Spot.X - Size * 0.5f * S, Spot.Y - Size * 0.5f * S, Size, Size, .90f, .82f);
+                }
+            }
+        }
+    }
+
     // Subtle achromatic 3D waypoint beacon when outdoors
     if (Mode->IsLocationOutdoors(PlayerPos) && PlayerOwner)
     {

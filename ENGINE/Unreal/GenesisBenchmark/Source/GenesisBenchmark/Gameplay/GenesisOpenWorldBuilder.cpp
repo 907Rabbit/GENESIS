@@ -50,6 +50,7 @@ constexpr FLandmark Landmarks[] = {
     { TEXT("GANTRY DRYDOCK SLIP"), 33000.0, 9000.0, 3000.0 },
     { TEXT("GRAPHITE GEARWORKS HALL"), -36000.0, 21000.0, 3000.0 },
     { TEXT("VAULTED ARCHIVE READING ROOM"), 8000.0, 36000.0, 3000.0 },
+    { TEXT("ANNULAR CONTROL GALLERY"), 42000.0, -22000.0, 3000.0 },
 };
 
 struct FStreamState
@@ -477,6 +478,8 @@ double SampleTerrainHeightCm(double X, double Y)
         Z = FMath::Lerp(800.0, Z, SmoothStep(1800.0, 3400.0, GearD));
         const double ReadD = FVector2D::Distance(FVector2D(X, Y), FVector2D(8000.0, 36000.0));
         Z = FMath::Lerp(500.0, Z, SmoothStep(1800.0, 3400.0, ReadD));
+        const double CtrlD = FVector2D::Distance(FVector2D(X, Y), FVector2D(42000.0, -22000.0));
+        Z = FMath::Lerp(400.0, Z, SmoothStep(1800.0, 3400.0, CtrlD));
         if (Y > 19600.0 && Y < 31200.0)
         {
             const double CondDx = FMath::Abs(X - (-2200.0));
@@ -1544,6 +1547,54 @@ void BuildOpenWorld(
         SpawnLabel(World, {Rx - 500.0, Ry - 1600.0, Rz + 280.0}, {0, -90, 0}, TEXT("VAULTED ARCHIVE READING ROOM  /  +5.0 M"), 18.f);
     }
 
+
+    // 8f13. CORE-005-V: Site #22 ANNULAR CONTROL GALLERY (+42000, -22000, Z = +400 cm) - Circular control room (HISM-batched)
+    {
+        const double Cx = 42000.0, Cy = -22000.0, Cz = 400.0;
+        // Circular floor slab, open toward the south entrance
+        SpawnBox(World, Cube, {Cx, Cy, Cz - 22.0}, {3400, 3400, 44}, Concrete);
+        // Outer drum wall, south entrance left open
+        for (int32 i = 0; i < 16; ++i)
+        {
+            const double Deg = i * 22.5;
+            if (i == 12) continue; // south gap (270 deg)
+            const double Rad = FMath::DegreesToRadians(Deg);
+            const double Wx = Cx + FMath::Cos(Rad) * 1550.0;
+            const double Wy = Cy + FMath::Sin(Rad) * 1550.0;
+            SpawnBox(World, Cube, {Wx, Wy, Cz + 420.0}, {120, 640, 840}, Stone, true, FRotator(0.0, Deg + 90.0, 0.0));
+        }
+        // Upper gallery ring
+        for (int32 i = 0; i < 16; ++i)
+        {
+            const double Deg = i * 22.5 + 11.25;
+            const double Rad = FMath::DegreesToRadians(Deg);
+            const double Wx = Cx + FMath::Cos(Rad) * 1280.0;
+            const double Wy = Cy + FMath::Sin(Rad) * 1280.0;
+            SpawnBox(World, Cube, {Wx, Wy, Cz + 520.0}, {180, 520, 28}, Steel, true, FRotator(0.0, Deg + 90.0, 0.0));
+        }
+        // Ring of operator consoles facing the core
+        for (int32 i = 0; i < 8; ++i)
+        {
+            const double Deg = i * 45.0 + 22.5;
+            const double Rad = FMath::DegreesToRadians(Deg);
+            const double Wx = Cx + FMath::Cos(Rad) * 780.0;
+            const double Wy = Cy + FMath::Sin(Rad) * 780.0;
+            SpawnBox(World, Cube, {Wx, Wy, Cz + 48.0}, {90, 220, 96}, Concrete, true, FRotator(0.0, Deg + 90.0, 0.0));
+            SpawnBox(World, Cube, {Wx, Wy, Cz + 108.0}, {70, 180, 16}, Steel, true, FRotator(-18.0, Deg + 90.0, 0.0));
+        }
+        // Central suspended core and ceiling ring
+        SpawnBox(World, Cube, {Cx, Cy, Cz + 180.0}, {220, 220, 360}, Steel);
+        SpawnBox(World, Cube, {Cx, Cy, Cz + 420.0}, {340, 340, 80}, Concrete);
+        SpawnBox(World, Cube, {Cx, Cy, Cz + 980.0}, {520, 520, 40}, Steel);
+        SpawnBox(World, Cube, {Cx, Cy, Cz + 760.0}, {70, 70, 420}, Steel);
+        // Specimen #14 plinth near the south entrance
+        SpawnBox(World, Cube, {Cx + 260.0, Cy - 1450.0, Cz + 42.0}, {60, 60, 84}, Steel);
+        SpawnBox(World, Cube, {Cx + 260.0, Cy - 1450.0, Cz + 100.0}, {36, 36, 36}, Concrete, true, FRotator(0, 45.0, 0));
+        SpawnLabel(World, {Cx + 260.0, Cy - 1450.0, Cz + 145.0}, {0, -90, 0}, TEXT("SPECIMEN 14: CONTROL GALLERY CORE SAMPLE (1 KG) [K]"), 10.f);
+        SpawnLamp(World, {Cx, Cy, Cz + 900.0}, 2400.f, 2.6f);
+        SpawnLabel(World, {Cx - 520.0, Cy - 1600.0, Cz + 280.0}, {0, -90, 0}, TEXT("ANNULAR CONTROL GALLERY  /  +4.0 M"), 18.f);
+    }
+
     // 8g. CORE-005-I: 10 Discoverable Scientific Survey Terminals (all HISM-batched) & Ambient Graphite Dust Weather
     {
         for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
@@ -1721,6 +1772,7 @@ FVector GetFastTravelLocationCm(int32 SiteIndex)
     case 18: return FVector(33000.0, 7900.0, 300.0 + 100.0); // GANTRY DRYDOCK SLIP
     case 19: return FVector(-36000.0, 19850.0, 800.0 + 100.0); // GRAPHITE GEARWORKS HALL
     case 20: return FVector(8000.0, 34450.0, 500.0 + 100.0); // VAULTED ARCHIVE READING ROOM
+    case 21: return FVector(42000.0, -23550.0, 400.0 + 100.0); // ANNULAR CONTROL GALLERY
     default: return FVector(-335.0, -180.0, 94.0);
     }
 }
@@ -1749,6 +1801,7 @@ constexpr const TCHAR* SurveyLogBodies[] = {
     TEXT("LOG 19 / GANTRY DRYDOCK SLIP: East shipyard drydock with a stepped hull cradle, twin lattice gantry towers and an overhead crane beam carrying a 2 kg keel block."),
     TEXT("LOG 20 / GRAPHITE GEARWORKS HALL: Northwest machine hall with a large drive gear, a meshing pinion, overhead pipe runs and a 1 kg gearworks pinion."),
     TEXT("LOG 21 / VAULTED ARCHIVE READING ROOM: North reading room with arched ribs, tall archive stacks on both sides of the aisle, reading tables and a 1 kg folio."),
+    TEXT("LOG 22 / ANNULAR CONTROL GALLERY: Southeast circular control room with a ring of operator consoles, an upper gallery, a suspended central core and a 1 kg core sample."),
 };
 } // namespace
 
@@ -1844,6 +1897,7 @@ constexpr FFieldSpecimen FieldSpecimens[] = {
     { TEXT("DRYDOCK KEEL BLOCK"), 32700.0, 10000.0, 2.0 },
     { TEXT("GEARWORKS PINION"), -35720.0, 20300.0, 1.0 },
     { TEXT("READING ROOM FOLIO"), 8260.0, 34550.0, 1.0 },
+    { TEXT("CONTROL GALLERY CORE SAMPLE"), 42260.0, -23450.0, 1.0 },
 };
 } // namespace
 

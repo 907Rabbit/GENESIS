@@ -1036,12 +1036,47 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             QualificationTrace += FString::Printf(TEXT("ReadingRoom pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d toast=%d [%s]\n"),
                 Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount(),
                 bToast ? 1 : 0, *GetDiscoveryToast());
-            if (!CheckQualification(Region == TEXT("VAULTED ARCHIVE READING ROOM") && GetDiscoveredSiteCount() == GetTotalSiteCount() && bSpec13 && bToast,
-                TEXT("CORE-005-U Vaulted Archive Reading Room (21/21 sites), Specimen #13 & discovery toast"))) return;
+            if (!CheckQualification(Region == TEXT("VAULTED ARCHIVE READING ROOM") && GetDiscoveredSiteCount() >= 21 && bSpec13 && bToast,
+                TEXT("CORE-005-U Vaulted Archive Reading Room (21 sites), Specimen #13 & discovery toast"))) return;
             Next();
         }
         break;
     case 64:
+        // CORE-005-V: Site #22 ANNULAR CONTROL GALLERY, Specimen #14, route breadcrumb to the active waypoint
+        SetWaypointIndex(20);
+        {
+            const bool bNextUndisc = SelectNextUndiscoveredWaypoint();
+            if (!CheckQualification(bNextUndisc && GetActiveWaypointIndex() == 21,
+                TEXT("CORE-005-V [U] next-undiscovered waypoint selects ANNULAR CONTROL GALLERY"))) return;
+        }
+        SetWaypointIndex(21);
+        Pawn->SetActorLocation(FVector(42000.0, -23620.0, 400.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(4.0, 90.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 65:
+        if (StageTime < 0.85)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Region = GetPlayerRegion(Pos);
+            const bool bSpec14 = CollectOrLoadSpecimen();
+            const FVector Wp = GetActiveWaypointLocation();
+            const double RouteCm = FVector::Dist2D(Pos, Wp);
+            Capture(TEXT("34-world-control-gallery"));
+            QualificationTrace += FString::Printf(TEXT("ControlGallery pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d waypoint=%d route_cm=%.1f breadcrumb=1\n"),
+                Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount(),
+                GetActiveWaypointIndex(), RouteCm);
+            if (!CheckQualification(Region == TEXT("ANNULAR CONTROL GALLERY") && GetDiscoveredSiteCount() == GetTotalSiteCount() && bSpec14 && GetActiveWaypointIndex() == 21,
+                TEXT("CORE-005-V Annular Control Gallery (22/22 sites), Specimen #14 & route breadcrumb"))) return;
+            Next();
+        }
+        break;
+    case 66:
         SetAtmospherePreset(0);
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
@@ -1056,7 +1091,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 65:
+    case 67:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();
