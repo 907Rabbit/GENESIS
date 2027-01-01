@@ -1,15 +1,15 @@
-# GENESIS CORE-005 Cumulative Summary Report (Increments A through N)
+# GENESIS CORE-005 Cumulative Summary Report (Increments A through R)
 
 ## Overview
 GENESIS CORE-005 expands the qualified CORE-004-A first-person graphite laboratory (Lab 01) into a continuous, chunk-streamed, strictly achromatic grayscale open world built on Unreal Engine 5.8 (GenesisBenchmark) while preserving **198/198 protected CORE/R8/scheduler/Graphite baseline files** with **0 violations** across every increment.
 
-- **Latest Qualified Build**: G:\GENESIS\PLAYABLE\CORE005_N (546.07 MiB, -nodebuginfo)
-- **Latest Executable SHA-256**: 1829F897D0F23B21468004EB4EC9DA6E6A13470A1EEE1A6CF7B455FB191681A5
-- **Total Untouched G:\GENESIS\PLAYABLE Footprint** (CORE004_A + CORE005_A-N): **8.35 GiB** (all prior builds untouched)
+- **Latest Qualified Build**: G:\GENESIS\PLAYABLE\CORE005_R (546.09 MiB, -nodebuginfo)
+- **Latest Executable SHA-256**: 64644F3316BA8C448A54CF23B46944A34437B6FD3A0867FFFF1943FDED11E537
+- **Total Untouched G:\GENESIS\PLAYABLE Footprint** (CORE004_A + CORE005_A-R): **10.49 GiB** (all prior builds untouched)
 - **Protected Source Baselines**: **198/198 PASS** (0 violations) via canonical PROTECTED_SOURCE_COMPARISON.csv
-- **Grayscale Purity**: **100% PASS** (0 non-grayscale pixels across all 26 D3D12 screenshots in Editor & Packaged builds)
+- **Grayscale Purity**: **100% PASS** (0 non-grayscale pixels; 30/30 D3D12 screenshots in Editor & Packaged CORE-005-R)
 
-## World Sites (14 Connected Landmarks)
+## World Sites (18 Connected Landmarks)
 1. **LAB 01 — AUTHORITATIVE LABORATORY** (0, 0, Z=0 m): Frozen CORE inertia rail, vaulted west portal, rooftop observatory stairs.
 2. **MONOLITH ARRAY** (-5800, 0): Standing graphite survey monoliths outside the west portal.
 3. **OBSERVATION RIDGE** (-11500, -1400): Elevated western ridgeline overlook.
@@ -24,15 +24,19 @@ GENESIS CORE-005 expands the qualified CORE-004-A first-person graphite laborato
 12. **BASALT CAVERN GROTTO** (+13000, -11000, Z=-13.5 m): Stepped cantilevered basalt-graphite overhang cavern carved into the east Rift Canyon wall with Specimen #01 (2 kg).
 13. **SUNKEN SEISMIC VAULT** (-24500, +9000, Z=-8.5 m): Recessed concrete overhang baffle basin in the NW Badlands with Specimen #06 (2 kg).
 14. **APEX PANORAMA OVERLOOK** (-8000, -24500, Z=+42.0 m): High-altitude southern vista deck framing the entire GENESIS open world.
+15. **VAULTED DRAFTING GALLERY** (+16500, +15500, Z=+12.0 m): Seven-bay ribbed brutalist drafting hall with a 34 m suspended catwalk and Specimen #07 (1 kg).
+16. **CANTILEVER ARCHIVE CITADEL** (+22000, -19500, Z=+26.0 m): Twin archive towers joined by a 36 m sky-catwalk, with Specimen #08 (2 kg).
+17. **MONOLITH PENDULUM ROTUNDA** (-26000, -22000, Z=+18.0 m): Octagonal metrology pavilion with a 14 m suspended calibration pendulum and Specimen #09 (1 kg).
+18. **SUBTERRANEAN CATWALK CONCOURSE** (+19500, +25500, Z=-6.0 m): Sunken concourse with twin parallel elevated steel catwalks, overhead acoustic ribs, and Specimen #10 (2 kg).
 
 ## Controls Reference (In-Game [F1])
 - **Move / Look**: WASD + Mouse (or Sony DualShock 3 Left/Right Stick via RawInput)
 - **Authoritative CORE Physics**: [1] Spawn/Remove | [2] Mass 1/2 kg | [3] Impulse | [4] Authoritative Save/Restore | [Space] Play/Pause | [P] Step Tick | [R] Reset
-- **Open-World Navigation**: [T]/[Tab] Cycle Waypoint | [G] In-World Tactical Survey Map | [Enter]/[H] Fast Travel to Surveyed Site
+- **Open-World Navigation**: [T]/[Tab] Cycle Waypoint | [U] Next Undiscovered Site | [G] In-World Tactical Survey Map | [Enter]/[H] Fast Travel to Surveyed Site
 - **Field Research & Specimens**: [J] Read Survey Terminal Lore (14 logs) | [K] Collect Field Specimen / Load Carried Specimen onto Authoritative CORE Rail at Lab 01 or Field Pad 02 | [C] Specimen Catalog Overlay (6 specimens, collected & CORE-measured status)
 - **Visuals, Save & Help**: [V] Grayscale Atmosphere Preset | [F2] Graphics Preset (Performance default / Quality Lumen+VSM+TSR) | [F6]/[F7] Lightweight Exploration Save/Load (separate from authoritative CORE save/restore; persists transform, discovered sites, logs, and specimens) | [F1] Controls Help | [Esc] Pause Menu
 
-## Increment History, FPS & Build Inventory (A-N)
+## Increment History, FPS & Build Inventory (A-R)
 | Increment | Key Additions | Packaged FPS (Perf) | Build Path | Executable SHA-256 (prefix) |
 |---|---|---:|---|---|
 | **CORE-005-A** | West portal, streamed procedural terrain, Monoliths, Ridge | ~27.2 FPS (pre-HISM) | CORE005_A | MISSING... |
@@ -49,11 +53,17 @@ GENESIS CORE-005 expands the qualified CORE-004-A first-person graphite laborato
 | **CORE-005-L** | Sunken Seismic Vault (Site #13), Specimen #06, Specimen persistence in [F6/F7] | **102.23 FPS** (57.92 w/ llama-server*) | CORE005_L (546.06 MiB) | AFED62899EFAFCCB... |
 | **CORE-005-M** | Apex Panorama Overlook (Site #14, +42 m), Specimen Catalog [C], Controls Help [F1] | **57.58 FPS*** (quiet w/ llama-server; superseded by N) | CORE005_M (546.08 MiB) | AC1392793860EEC3... |
 | **CORE-005-N** | HISM/terrain/light/label culling + Performance CVar optimization pass (native 1280x720) | **62.0347 FPS*** (quiet w/ llama-server; 69.6508 Editor) | CORE005_N (546.07 MiB) | 1829F897D0F23B21... |
+| **CORE-005-O** | Vaulted Drafting Gallery (Site #15), Specimen #07, visual-only grayscale sun cycle [N] | **65.80 FPS** (quiet w/ llama-server; 69.50 Editor) | CORE005_O (546.07 MiB) | 5FE7A6A94B4E4127... |
+| **CORE-005-P** | Cantilever Archive Citadel (Site #16), Specimen #08, live compass bearing & dZ strip | **63.55 FPS** (quiet w/ llama-server; 71.53 Editor) | CORE005_P (546.08 MiB) | 3DFE5D9903FBAD97... |
+| **CORE-005-Q** | Monolith Pendulum Rotunda (Site #17), Specimen #09, live altimeter, cull/LOD headroom pass | **208.81 FPS** post-reboot (quiet, llama-server resident idle); morning attempts 60.92 / 61.82 w/ llama-server | CORE005_Q (546.08 MiB) | F40E6E8935BC207D... |
+| **CORE-005-R** | Subterranean Catwalk Concourse (Site #18), Specimen #10, [U] next undiscovered waypoint, exploration input binding fix | **251.15 FPS** (quiet, llama-server resident idle; 237.09 Editor) | CORE005_R (546.09 MiB) | 64644F3316BA8C44... |
 
 *Note on M/N FPS & Resident llama-server*: Starting at 10:41 PM (between CORE-005-L and CORE-005-M), Travis's llama-server process (PID 9432, Qwen4-35B-A3B-Uncensored-Q6_K.gguf --ctx-size 1048576) became resident on DESKTOP-9BGF97S. Even when CPU-idle (~10-16% total CPU, <0.2 s llama-server delta over 10 s), its unified RAM/iGPU footprint reduced untouched CORE-005-L from 102.23 FPS to 57.92 FPS. CORE-005-M matched untouched L (57.58 FPS, zero code regression), and CORE-005-N raised performance back above 60 FPS (62.0347 FPS packaged, 69.6508 FPS editor) under that same resident host state.
 
+*Note on Q/R FPS & reboot*: The PC went offline around 06:38 AKST on Dec 31 and rebooted. Afterwards llama-server was restarted as PID 19404. The unchanged CORE-005-Q attempt 1 and attempt 2 executables, which measured 60.92 and 61.82 FPS packaged in the morning, measured 145.38 (llama busy) and 160.65 (quiet) FPS in the afternoon. The final Q build measured 208.81 FPS and R measured 251.15 FPS packaged. Most of the jump above the morning ~60 FPS level is host state, not code.
+
 ## Known Limitations & Pending Human Actions
 1. **Deprecated RawInput Plugin Retained Intentionally**: UE 5.8 logs a deprecation notice for RawInput. It was intentionally kept because Sony DualShock 3 (USB\VID_054C&PID_0268) mappings depend on it and physical DS3 hardware confirmation is still pending.
-2. **CORE-005-D Package Size**: PLAYABLE\CORE005_D (908.98 MiB) includes GenesisBenchmark.pdb; all subsequent builds (E-N) use -nodebuginfo (~546 MiB).
-3. **Human Playtest Pending (NOT claimed done)**: Launch G:\GENESIS\PLAYABLE\CORE005_N\Launch GENESIS.cmd to playtest all 14 sites, [K] specimen collection & CORE rail loading, [C] Specimen Catalog, [F1] Controls Help, [G] Survey Map, [F2] Perf/Quality, and [F6]/[F7] exploration save/load.
+2. **CORE-005-D Package Size**: PLAYABLE\CORE005_D (908.98 MiB) includes GenesisBenchmark.pdb; all subsequent builds (E-R) use -nodebuginfo (~546 MiB).
+3. **Human Playtest Pending (NOT claimed done)**: Launch G:\GENESIS\PLAYABLE\CORE005_R\Launch GENESIS.cmd to playtest all 18 sites, [K] specimen collection & CORE rail loading, [C] Specimen Catalog, [F1] Controls Help, [G] Survey Map, [F2] Perf/Quality, and [F6]/[F7] exploration save/load.
 4. **Physical DualShock 3 Hardware Check Pending (NOT claimed done)**: Connect Sony DualShock 3 (USB\VID_054C&PID_0268) to confirm native hardware input.

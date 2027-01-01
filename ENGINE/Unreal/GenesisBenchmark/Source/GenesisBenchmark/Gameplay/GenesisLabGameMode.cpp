@@ -554,6 +554,24 @@ void AGenesisLabGameMode::CycleWaypoint()
     SetWaypointIndex((ActiveWaypointIndex + 1) % GenesisOpenWorld::GetWaypointCount());
 }
 
+bool AGenesisLabGameMode::SelectNextUndiscoveredWaypoint()
+{
+    const int32 Count = GenesisOpenWorld::GetWaypointCount();
+    for (int32 Step = 1; Step <= Count; ++Step)
+    {
+        const int32 Idx = (ActiveWaypointIndex + Step) % Count;
+        if (!GenesisOpenWorld::IsSiteDiscovered(Idx))
+        {
+            SetWaypointIndex(Idx);
+            Message = FString::Printf(TEXT("[U] Next undiscovered site: %s (%d/%d surveyed)"),
+                *GenesisOpenWorld::GetWaypointName(Idx), GenesisOpenWorld::GetDiscoveredSiteCount(), Count);
+            return true;
+        }
+    }
+    Message = FString::Printf(TEXT("[U] All %d sites surveyed"), Count);
+    return false;
+}
+
 void AGenesisLabGameMode::SetWaypointIndex(int32 Index)
 {
     const int32 Count = GenesisOpenWorld::GetWaypointCount();

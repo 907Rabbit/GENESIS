@@ -63,6 +63,7 @@ public:
     FString GetBiomeAt(const FVector& Location) const;
     void CycleWaypoint();
     void SetWaypointIndex(int32 Index);
+    bool SelectNextUndiscoveredWaypoint();
     FString GetWaypointSummary(const FVector& Location) const;
     FVector GetActiveWaypointLocation() const;
     void CycleAtmosphere();

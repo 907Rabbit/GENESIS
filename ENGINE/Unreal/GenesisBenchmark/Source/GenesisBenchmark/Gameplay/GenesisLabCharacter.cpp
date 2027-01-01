@@ -58,6 +58,20 @@ void AGenesisLabCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindAction(TEXT("LabSensitivityDown"), IE_Pressed, this, &AGenesisLabCharacter::SensitivityDown);
     Input->BindAction(TEXT("LabSensitivityUp"), IE_Pressed, this, &AGenesisLabCharacter::SensitivityUp);
     Input->BindAction(TEXT("LabExit"), IE_Pressed, this, &AGenesisLabCharacter::Exit);
+    // CORE-005-R: bind exploration actions that were mapped in DefaultInput.ini but never bound
+    Input->BindAction(TEXT("LabWaypoint"), IE_Pressed, this, &AGenesisLabCharacter::CycleWaypoint);
+    Input->BindAction(TEXT("LabAtmosphere"), IE_Pressed, this, &AGenesisLabCharacter::CycleAtmosphere);
+    Input->BindAction(TEXT("LabMap"), IE_Pressed, this, &AGenesisLabCharacter::ToggleSurveyMap);
+    Input->BindAction(TEXT("LabGraphicsPreset"), IE_Pressed, this, &AGenesisLabCharacter::ToggleGraphicsPreset);
+    Input->BindAction(TEXT("LabFastTravel"), IE_Pressed, this, &AGenesisLabCharacter::FastTravelToWaypoint);
+    Input->BindAction(TEXT("LabSurveyLog"), IE_Pressed, this, &AGenesisLabCharacter::ToggleSurveyLog);
+    Input->BindAction(TEXT("LabSaveExploration"), IE_Pressed, this, &AGenesisLabCharacter::SaveExplorationProgress);
+    Input->BindAction(TEXT("LabLoadExploration"), IE_Pressed, this, &AGenesisLabCharacter::LoadExplorationProgress);
+    Input->BindAction(TEXT("LabCollectSpecimen"), IE_Pressed, this, &AGenesisLabCharacter::CollectOrLoadSpecimen);
+    Input->BindAction(TEXT("LabSpecimenCatalog"), IE_Pressed, this, &AGenesisLabCharacter::ToggleSpecimenCatalog);
+    Input->BindAction(TEXT("LabHelp"), IE_Pressed, this, &AGenesisLabCharacter::ToggleControlsHelp);
+    Input->BindAction(TEXT("LabSunCycle"), IE_Pressed, this, &AGenesisLabCharacter::ToggleSunCycle);
+    Input->BindAction(TEXT("LabNextUndiscovered"), IE_Pressed, this, &AGenesisLabCharacter::NextUndiscoveredWaypoint);
 }
 
 AGenesisLabGameMode* AGenesisLabCharacter::Lab() const { return GetWorld()->GetAuthGameMode<AGenesisLabGameMode>(); }
@@ -108,3 +122,5 @@ void AGenesisLabCharacter::ToggleSpecimenCatalog() { if (CanNavigate()) Lab()->T
 void AGenesisLabCharacter::ToggleControlsHelp() { if (CanNavigate()) Lab()->ToggleControlsHelp(); }
 
 void AGenesisLabCharacter::ToggleSunCycle() { if (CanNavigate()) Lab()->ToggleSunCycle(); }
+
+void AGenesisLabCharacter::NextUndiscoveredWaypoint() { if (CanNavigate()) Lab()->SelectNextUndiscoveredWaypoint(); }

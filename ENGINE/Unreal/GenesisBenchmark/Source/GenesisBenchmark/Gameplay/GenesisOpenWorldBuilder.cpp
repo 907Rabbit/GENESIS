@@ -46,6 +46,7 @@ constexpr FLandmark Landmarks[] = {
     { TEXT("VAULTED DRAFTING GALLERY"), 16500.0, 15500.0, 3000.0 },
     { TEXT("CANTILEVER ARCHIVE CITADEL"), 22000.0, -19500.0, 3200.0 },
     { TEXT("MONOLITH PENDULUM ROTUNDA"), -26000.0, -22000.0, 3000.0 },
+    { TEXT("SUBTERRANEAN CATWALK CONCOURSE"), 19500.0, 25500.0, 3000.0 },
 };
 
 struct FStreamState
@@ -465,6 +466,8 @@ double SampleTerrainHeightCm(double X, double Y)
         Z = FMath::Lerp(2600.0, Z, SmoothStep(1500.0, 3000.0, CitD));
         const double PendD = FVector2D::Distance(FVector2D(X, Y), FVector2D(-26000.0, -22000.0));
         Z = FMath::Lerp(1800.0, Z, SmoothStep(1400.0, 2800.0, PendD));
+        const double ConcD = FVector2D::Distance(FVector2D(X, Y), FVector2D(19500.0, 25500.0));
+        Z = FMath::Lerp(-600.0, Z, SmoothStep(1600.0, 3200.0, ConcD));
         if (Y > 19600.0 && Y < 31200.0)
         {
             const double CondDx = FMath::Abs(X - (-2200.0));
@@ -1360,6 +1363,40 @@ void BuildOpenWorld(
         SpawnLabel(World, {Px + 950.0, Py, Pz + 360.0}, {0, 180, 0}, TEXT("MONOLITH PENDULUM ROTUNDA  /  +18.0 M"), 20.f);
     }
 
+    // 8f9. CORE-005-R: Site #18 SUBTERRANEAN CATWALK CONCOURSE (+19500, +25500, Z = -600 cm) - Sunken brutalist concourse (HISM-batched)
+    {
+        const double Kx = 19500.0, Ky = 25500.0, Kz = -600.0;
+        SpawnBox(World, Cube, {Kx, Ky, Kz - 22}, {4200, 2600, 44}, Concrete);
+        SpawnBox(World, Cube, {Kx, Ky - 1300.0, Kz + 450.0}, {4200, 120, 900}, Stone);
+        SpawnBox(World, Cube, {Kx, Ky + 1300.0, Kz + 450.0}, {4200, 120, 900}, Stone);
+        for (int32 Side = -1; Side <= 1; Side += 2)
+        {
+            const double Dy = Ky + Side * 520.0;
+            SpawnBox(World, Cube, {Kx, Dy, Kz + 320.0}, {3800, 220, 24}, Steel);
+            SpawnBox(World, Cube, {Kx, Dy - 105.0, Kz + 372.0}, {3800, 12, 80}, Steel);
+            SpawnBox(World, Cube, {Kx, Dy + 105.0, Kz + 372.0}, {3800, 12, 80}, Steel);
+            for (int32 i = -4; i <= 4; ++i)
+            {
+                SpawnBox(World, Cube, {Kx + i * 450.0, Dy, Kz + 160.0}, {40, 40, 320}, Steel);
+            }
+        }
+        for (int32 i = -5; i <= 5; ++i)
+        {
+            SpawnBox(World, Cube, {Kx + i * 360.0, Ky, Kz + 900.0}, {70, 2500, 90}, Concrete);
+        }
+        SpawnBox(World, Cube, {Kx - 1700.0, Ky, Kz + 320.0}, {200, 1040, 24}, Steel);
+        SpawnBox(World, Cube, {Kx + 1700.0, Ky, Kz + 320.0}, {200, 1040, 24}, Steel);
+        for (int32 s = 0; s < 8; ++s)
+        {
+            SpawnBox(World, Cube, {Kx - 2300.0 + s * 75.0, Ky, Kz + 20.0 + s * 40.0}, {75, 200, 40.0 + s * 40.0}, Concrete, true);
+        }
+        SpawnBox(World, Cube, {Kx - 300.0, Ky, Kz + 42.0}, {60, 60, 84}, Steel);
+        SpawnBox(World, Cube, {Kx - 300.0, Ky, Kz + 100.0}, {36, 36, 36}, Stone, true, FRotator(0, 45.0, 0));
+        SpawnLabel(World, {Kx - 300.0, Ky, Kz + 145.0}, {0, 180, 0}, TEXT("SPECIMEN 10: CONCOURSE SLUG (2 KG) [K]"), 10.f);
+        SpawnLamp(World, {Kx, Ky, Kz + 760.0}, 2400.f, 3.0f);
+        SpawnLabel(World, {Kx + 900.0, Ky, Kz + 520.0}, {0, 180, 0}, TEXT("SUBTERRANEAN CATWALK CONCOURSE  /  -6.0 M"), 20.f);
+    }
+
     // 8g. CORE-005-I: 10 Discoverable Scientific Survey Terminals (all HISM-batched) & Ambient Graphite Dust Weather
     {
         for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
@@ -1533,6 +1570,7 @@ FVector GetFastTravelLocationCm(int32 SiteIndex)
     case 14: return FVector(15400.0, 15500.0, 1200.0 + 100.0); // VAULTED DRAFTING GALLERY
     case 15: return FVector(21200.0, -19500.0, 2600.0 + 100.0); // CANTILEVER ARCHIVE CITADEL
     case 16: return FVector(-26750.0, -22000.0, 1800.0 + 100.0); // MONOLITH PENDULUM ROTUNDA
+    case 17: return FVector(18800.0, 25500.0, -600.0 + 100.0); // SUBTERRANEAN CATWALK CONCOURSE
     default: return FVector(-335.0, -180.0, 94.0);
     }
 }
@@ -1557,6 +1595,7 @@ constexpr const TCHAR* SurveyLogBodies[] = {
     TEXT("LOG 15 / VAULTED DRAFTING GALLERY: Seven-bay cathedral-scale brutalist drafting hall with suspended steel inspection catwalk and 1 kg prism."),
     TEXT("LOG 16 / CANTILEVER ARCHIVE CITADEL: Twin-tower SE brutalist megastructure joined by a 36 m suspended steel sky-catwalk and 2 kg calibration weight."),
     TEXT("LOG 17 / MONOLITH PENDULUM ROTUNDA: Octagonal SW metrology pavilion housing a 14 m suspended steel calibration pendulum and 1 kg reference mass."),
+    TEXT("LOG 18 / SUBTERRANEAN CATWALK CONCOURSE: Sunken NE concourse with twin parallel elevated steel catwalks beneath rhythmic overhead acoustic ribs and a 2 kg inertial slug."),
 };
 } // namespace
 
@@ -1648,6 +1687,7 @@ constexpr FFieldSpecimen FieldSpecimens[] = {
     { TEXT("GRAPHITE DRAFTING PRISM"), 16950.0, 15500.0, 1.0 },
     { TEXT("CITADEL CALIBRATION WEIGHT"), 22350.0, -19500.0, 2.0 },
     { TEXT("PENDULUM CALIBRATION MASS"), -26420.0, -22000.0, 1.0 },
+    { TEXT("CONCOURSE INERTIAL SLUG"), 19200.0, 25500.0, 2.0 },
 };
 } // namespace
 

@@ -216,6 +216,7 @@ void AGenesisLabHUD::DrawHUD()
             if (Mode->GetTotalSiteCount() >= 15) DrawRoute(6, 14);
             if (Mode->GetTotalSiteCount() >= 16) DrawRoute(11, 15);
             if (Mode->GetTotalSiteCount() >= 17) DrawRoute(8, 16);
+            if (Mode->GetTotalSiteCount() >= 18) DrawRoute(14, 17);
         }
         const int32 TotalSites = Mode->GetTotalSiteCount();
         const int32 WpIdx = Mode->GetActiveWaypointIndex();
@@ -289,7 +290,7 @@ void AGenesisLabHUD::DrawHUD()
             TEXT("MOVE / LOOK        : WASD + Mouse (or DualShock 3 Left/Right Stick)"),
             TEXT("LAB PHYSICS (CORE) : [1] Spawn/Remove  [2] Mass 1/2kg  [3] Impulse  [4] Save/Restore"),
             TEXT("SIM TIME CONTROL   : [Space] Play/Pause  [P] Step Tick  [R] Reset"),
-            TEXT("OPEN WORLD NAV     : [T/Tab] Waypoint  [G] Survey Map  [Enter/H] Fast Travel"),
+            TEXT("OPEN WORLD NAV     : [T/Tab] Waypoint  [U] Next Undiscovered  [G] Survey Map  [Enter/H] Fast Travel"),
             TEXT("FIELD RESEARCH     : [J] Survey Log  [K] Collect/Load Specimen  [C] Specimen Catalog"),
             TEXT("VISUALS & SAVE     : [V] Atmosphere  [N] Sun Cycle  [F2] Perf/Quality  [F6/F7] Save/Load"),
             TEXT("MENU / HELP        : [Esc] Pause Menu  [F1] Controls Reference"),

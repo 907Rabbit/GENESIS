@@ -51,4 +51,5 @@ private:
     void ToggleSpecimenCatalog();
     void ToggleControlsHelp();
     void ToggleSunCycle();
+    void NextUndiscoveredWaypoint();
 };

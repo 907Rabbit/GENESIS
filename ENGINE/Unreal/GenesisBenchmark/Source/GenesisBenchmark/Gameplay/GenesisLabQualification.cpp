@@ -823,12 +823,45 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             Capture(TEXT("29-world-pendulum-rotunda"));
             QualificationTrace += FString::Printf(TEXT("PendulumRotunda pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d\n"),
                 Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount());
-            if (!CheckQualification(Region == TEXT("MONOLITH PENDULUM ROTUNDA") && GetDiscoveredSiteCount() == GetTotalSiteCount() && bSpec9,
+            if (!CheckQualification(Region == TEXT("MONOLITH PENDULUM ROTUNDA") && GetDiscoveredSiteCount() >= 17 && bSpec9,
                 TEXT("CORE-005-Q Monolith Pendulum Rotunda (17/17 sites), Specimen #09 & FPS headroom culling pass"))) return;
             Next();
         }
         break;
     case 56:
+        // CORE-005-R: Site #18 SUBTERRANEAN CATWALK CONCOURSE, Specimen #10 & [U] next undiscovered waypoint
+        SetWaypointIndex(16);
+        {
+            const bool bNextUndisc = SelectNextUndiscoveredWaypoint();
+            QualificationTrace += FString::Printf(TEXT("NextUndiscovered selected=%d ok=%d\n"), GetActiveWaypointIndex(), bNextUndisc ? 1 : 0);
+            if (!CheckQualification(bNextUndisc && GetActiveWaypointIndex() == 17,
+                TEXT("CORE-005-R [U] next-undiscovered waypoint selects SUBTERRANEAN CATWALK CONCOURSE"))) return;
+        }
+        SetWaypointIndex(17);
+        Pawn->SetActorLocation(FVector(18700.0, 25500.0, -600.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(4.0, 0.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 57:
+        if (StageTime < 0.85)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Region = GetPlayerRegion(Pos);
+            const bool bSpec10 = CollectOrLoadSpecimen();
+            Capture(TEXT("30-world-catwalk-concourse"));
+            QualificationTrace += FString::Printf(TEXT("CatwalkConcourse pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d\n"),
+                Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount());
+            if (!CheckQualification(Region == TEXT("SUBTERRANEAN CATWALK CONCOURSE") && GetDiscoveredSiteCount() == GetTotalSiteCount() && bSpec10,
+                TEXT("CORE-005-R Subterranean Catwalk Concourse (18/18 sites), Specimen #10 & [U] next undiscovered waypoint"))) return;
+            Next();
+        }
+        break;
+    case 58:
         SetAtmospherePreset(0);
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
@@ -843,7 +876,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 57:
+    case 59:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();
