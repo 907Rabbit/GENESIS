@@ -3,11 +3,11 @@
 ## Overview
 GENESIS CORE-005 expands the qualified CORE-004-A first-person graphite laboratory (Lab 01) into a continuous, chunk-streamed, strictly achromatic grayscale open world built on Unreal Engine 5.8 (GenesisBenchmark) while preserving **198/198 protected CORE/R8/scheduler/Graphite baseline files** with **0 violations** across every increment.
 
-- **Latest Qualified Build**: G:\GENESIS\PLAYABLE\CORE005_V (546.12 MiB, -nodebuginfo)
-- **Latest Executable SHA-256**: 131D2F834F5F11F9F639E34629CF367DFEF5E31DF29B38FA09C2E3A1AE73BDC5
-- **Total Untouched G:\GENESIS\PLAYABLE Footprint** (CORE004_A + CORE005_A-V): **13.15 GiB** (all prior builds untouched; includes the superseded CORE005_S_obstructed_view package)
+- **Latest Qualified Build**: G:\GENESIS\PLAYABLE\CORE005_W (546.12 MiB, -nodebuginfo)
+- **Latest Executable SHA-256**: AB0A88E9BFB0708AD173348B43229903B3CB6370CC3087A788D75742147D5558
+- **Total Untouched G:\GENESIS\PLAYABLE Footprint** (CORE004_A + CORE005_A-W): **13.69 GiB** (all prior builds untouched; includes the superseded CORE005_S_obstructed_view package)
 - **Protected Source Baselines**: **198/198 PASS** (0 violations) via canonical PROTECTED_SOURCE_COMPARISON.csv
-- **Grayscale Purity**: **100% PASS** (0 non-grayscale pixels; 34/34 D3D12 screenshots in Editor & Packaged CORE-005-V)
+- **Grayscale Purity**: **100% PASS** (0 non-grayscale pixels; 35/35 D3D12 screenshots in Editor & Packaged CORE-005-W)
 
 ## World Sites (21 Connected Landmarks)
 1. **LAB 01 — AUTHORITATIVE LABORATORY** (0, 0, Z=0 m): Frozen CORE inertia rail, vaulted west portal, rooftop observatory stairs.
@@ -32,15 +32,16 @@ GENESIS CORE-005 expands the qualified CORE-004-A first-person graphite laborato
 20. **GRAPHITE GEARWORKS HALL** (-36000, +21000, Z=+8.0 m): Northwest machine hall with a large drive gear, a meshing pinion, pipe runs, and Specimen #12 GEARWORKS PINION (1 kg).
 21. **VAULTED ARCHIVE READING ROOM** (+8000, +36000, Z=+5.0 m): North reading room with arched ribs, tall archive stacks, reading tables, and Specimen #13 READING ROOM FOLIO (1 kg).
 22. **ANNULAR CONTROL GALLERY** (+42000, -22000, Z=+4.0 m): Southeast circular control room with a ring of operator consoles, an upper gallery, a suspended central core, and Specimen #14 CONTROL GALLERY CORE SAMPLE (1 kg).
+23. **TERRACED SPECIMEN LABORATORY** (-46000, -14000, Z=+6.0 m): Southwest laboratory with a central stair, side work benches, bookshelf stacks, and Specimen #15 LABORATORY SAMPLE SLIDE (1 kg).
 
 ## Controls Reference (In-Game [F1])
 - **Move / Look**: WASD + Mouse (or Sony DualShock 3 Left/Right Stick via RawInput)
 - **Authoritative CORE Physics**: [1] Spawn/Remove | [2] Mass 1/2 kg | [3] Impulse | [4] Authoritative Save/Restore | [Space] Play/Pause | [P] Step Tick | [N] Single-step (kept on N) | [R] Reset
 - **Open-World Navigation**: [T]/[Tab] Cycle Waypoint | [U] Next Undiscovered Site | [G] In-World Tactical Survey Map | [Enter]/[H] Fast Travel to Surveyed Site
-- **Field Research & Specimens**: [J] Read Survey Terminal Lore (22 logs) | [K] Collect Field Specimen / Load Carried Specimen onto Authoritative CORE Rail at Lab 01 or Field Pad 02 | [C] Specimen Catalog Overlay (6 specimens, collected & CORE-measured status) | [B] Survey Progress summary (sites and specimens)
+- **Field Research & Specimens**: [J] Read Survey Terminal Lore (23 logs) | [K] Collect Field Specimen / Load Carried Specimen onto Authoritative CORE Rail at Lab 01 or Field Pad 02 | [C] Specimen Catalog Overlay (6 specimens, collected & CORE-measured status) | [B] Survey Progress summary (sites and specimens)
 - **Visuals, Save & Help**: [V] Grayscale Atmosphere Preset | [L] Visual-only grayscale sun cycle (moved from [N] in CORE-005-S) | [F2] Graphics Preset (Performance default / Quality Lumen+VSM+TSR) | [F6]/[F7] Lightweight Exploration Save/Load (separate from authoritative CORE save/restore; persists transform, discovered sites, logs, and specimens) | [F1] Controls Help | [Esc] Pause Menu
 
-## Increment History, FPS & Build Inventory (A-V)
+## Increment History, FPS & Build Inventory (A-W)
 | Increment | Key Additions | Packaged FPS (Perf) | Build Path | Executable SHA-256 (prefix) |
 |---|---|---:|---|---|
 | **CORE-005-A** | West portal, streamed procedural terrain, Monoliths, Ridge | ~27.2 FPS (pre-HISM) | CORE005_A | not recorded |
@@ -65,6 +66,7 @@ GENESIS CORE-005 expands the qualified CORE-004-A first-person graphite laborato
 | **CORE-005-T** | Graphite Gearworks Hall (Site #20), Specimen #12, [B] survey progress summary | **199.71 FPS** (quiet by mean CPU 29.56%; llama-server delta 34.141 s; Editor 211.59 quiet) | CORE005_T (546.11 MiB) | D0CC51A9EE017F44... |
 | **CORE-005-U** | Vaulted Archive Reading Room (Site #21), Specimen #13, discovery toast on first site entry | **260.46 FPS** (quiet, llama-server resident idle; Editor 224.71 CONTAMINATED) | CORE005_U (546.11 MiB) | 49C6916B70AA6227... |
 | **CORE-005-V** | Annular Control Gallery (Site #22), Specimen #14, route breadcrumb to the active waypoint | **225.61 FPS** (CONTAMINATED, llama-server busy; mean CPU 83.63%, max 85.43%, llama delta 127.875 s; Editor 217.67 CONTAMINATED) | CORE005_V (546.12 MiB) | 131D2F834F5F11F9... |
+| **CORE-005-W** | Terraced Specimen Laboratory (Site #23), Specimen #15, nearest unsurveyed site on the [B] survey progress summary | **186.24 FPS** (CONTAMINATED, llama-server busy; mean CPU 80.24%, max 88.12%, llama delta 118.625 s; Editor 170.24 quiet) | CORE005_W (546.12 MiB) | AB0A88E9BFB0708A... |
 
 *Note on M/N FPS & Resident llama-server*: Starting at 10:41 PM (between CORE-005-L and CORE-005-M), Travis's llama-server process (PID 9432, Qwen4-35B-A3B-Uncensored-Q6_K.gguf --ctx-size 1048576) became resident on DESKTOP-9BGF97S. Even when CPU-idle (~10-16% total CPU, <0.2 s llama-server delta over 10 s), its unified RAM/iGPU footprint reduced untouched CORE-005-L from 102.23 FPS to 57.92 FPS. CORE-005-M matched untouched L (57.58 FPS, zero code regression), and CORE-005-N raised performance back above 60 FPS (62.0347 FPS packaged, 69.6508 FPS editor) under that same resident host state.
 
@@ -72,7 +74,7 @@ GENESIS CORE-005 expands the qualified CORE-004-A first-person graphite laborato
 
 ## Known Limitations & Pending Human Actions
 1. **Deprecated RawInput Plugin Retained Intentionally**: UE 5.8 logs a deprecation notice for RawInput. It was intentionally kept because Sony DualShock 3 (USB\VID_054C&PID_0268) mappings depend on it and physical DS3 hardware confirmation is still pending.
-2. **CORE-005-D Package Size**: PLAYABLE\CORE005_D (908.98 MiB) includes GenesisBenchmark.pdb; all subsequent builds (E-V) use -nodebuginfo (~546 MiB).
-3. **Human Playtest Pending (NOT claimed done)**: Launch G:\GENESIS\PLAYABLE\CORE005_V\Launch GENESIS.cmd to playtest all 22 sites, [K] specimen collection & CORE rail loading, [C] Specimen Catalog, [F1] Controls Help, [G] Survey Map, [F2] Perf/Quality, and [F6]/[F7] exploration save/load.
+2. **CORE-005-D Package Size**: PLAYABLE\CORE005_D (908.98 MiB) includes GenesisBenchmark.pdb; all subsequent builds (E-W) use -nodebuginfo (~546 MiB).
+3. **Human Playtest Pending (NOT claimed done)**: Launch G:\GENESIS\PLAYABLE\CORE005_W\Launch GENESIS.cmd to playtest all 23 sites, [K] specimen collection & CORE rail loading, [C] Specimen Catalog, [F1] Controls Help, [G] Survey Map, [F2] Perf/Quality, and [F6]/[F7] exploration save/load.
 4. **Physical DualShock 3 Hardware Check Pending (NOT claimed done)**: Connect Sony DualShock 3 (USB\VID_054C&PID_0268) to confirm native hardware input.
 5. **PLAYABLE\CORE005_S_obstructed_view is a discarded 546 MB package from the first CORE-005-S camera. It is left on disk and is not a shipped build.**

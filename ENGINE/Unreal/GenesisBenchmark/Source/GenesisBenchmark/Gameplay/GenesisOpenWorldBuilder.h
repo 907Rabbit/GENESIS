@@ -58,6 +58,7 @@ namespace GenesisOpenWorld
     void ApplyAtmospherePreset(int32 PresetIndex, class UDirectionalLightComponent* Sun);
     const TCHAR* GetAtmosphereName(int32 PresetIndex);
     bool IsSiteDiscovered(int32 Index);
+FString GetNearestUnsurveyedSummary(const FVector& LocationCm);
     int32 GetInstancedBatchCount();
     int32 GetTotalStaticInstances();
     FVector GetFastTravelLocationCm(int32 SiteIndex);

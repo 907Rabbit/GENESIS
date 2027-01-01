@@ -316,7 +316,7 @@ void AGenesisLabHUD::DrawHUD()
     // CORE-005-T: Survey progress summary [B]
     if (Mode->IsSurveyProgressOpen() && !Mode->IsMenuOpen())
     {
-        const float Pw = 760.f, Ph = 560.f;
+        const float Pw = 1100.f, Ph = 560.f;
         const float Px = (W - Pw * S) * 0.5f, Py = (H - Ph * S) * 0.5f;
         Ink(Px, Py, Pw, Ph, .02f, .94f);
         Ink(Px, Py, Pw, 2, .90f);
@@ -330,6 +330,9 @@ void AGenesisLabHUD::DrawHUD()
             Px + 16 * S, Py + 12 * S, .82f, .96f, Regular);
         Text(bComplete ? TEXT("SURVEY COMPLETE") : TEXT("SURVEY IN PROGRESS"),
             Px + 16 * S, Py + 36 * S, .78f, bComplete ? .96f : .70f, Regular);
+        // CORE-005-W: nearest unsurveyed site on the existing [B] survey progress summary
+        Text(GenesisOpenWorld::GetNearestUnsurveyedSummary(PlayerPos),
+            Px + 280 * S, Py + 36 * S, .74f, .86f, Regular);
         for (int32 i = 0; i < SiteTotal; ++i)
         {
             const bool bFound = Mode->IsSiteDiscovered(i);

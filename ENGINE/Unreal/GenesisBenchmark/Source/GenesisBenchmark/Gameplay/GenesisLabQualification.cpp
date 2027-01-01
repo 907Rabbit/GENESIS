@@ -1,4 +1,5 @@
 #include "GenesisLabGameMode.h"
+#include "GenesisOpenWorldBuilder.h"
 #include "GenesisLabCharacter.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -1071,12 +1072,51 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             QualificationTrace += FString::Printf(TEXT("ControlGallery pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d waypoint=%d route_cm=%.1f breadcrumb=1\n"),
                 Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount(),
                 GetActiveWaypointIndex(), RouteCm);
-            if (!CheckQualification(Region == TEXT("ANNULAR CONTROL GALLERY") && GetDiscoveredSiteCount() == GetTotalSiteCount() && bSpec14 && GetActiveWaypointIndex() == 21,
-                TEXT("CORE-005-V Annular Control Gallery (22/22 sites), Specimen #14 & route breadcrumb"))) return;
+            if (!CheckQualification(Region == TEXT("ANNULAR CONTROL GALLERY") && GetDiscoveredSiteCount() >= 22 && bSpec14 && GetActiveWaypointIndex() == 21,
+                TEXT("CORE-005-V Annular Control Gallery (22 sites), Specimen #14 & route breadcrumb"))) return;
             Next();
         }
         break;
     case 66:
+        // CORE-005-W: Site #23 TERRACED SPECIMEN LABORATORY, Specimen #15, nearest unsurveyed site on [B]
+        SetWaypointIndex(21);
+        {
+            const bool bNextUndisc = SelectNextUndiscoveredWaypoint();
+            if (!CheckQualification(bNextUndisc && GetActiveWaypointIndex() == 22,
+                TEXT("CORE-005-W [U] next-undiscovered waypoint selects TERRACED SPECIMEN LABORATORY"))) return;
+        }
+        {
+            const FString Nearest = GenesisOpenWorld::GetNearestUnsurveyedSummary(Pawn->GetActorLocation());
+            QualificationTrace += FString::Printf(TEXT("NearestUnsurveyed before site 23: %s\n"), *Nearest);
+            if (!CheckQualification(Nearest.Contains(TEXT("TERRACED SPECIMEN LABORATORY")),
+                TEXT("CORE-005-W nearest unsurveyed site on the survey progress summary is TERRACED SPECIMEN LABORATORY"))) return;
+        }
+        SetWaypointIndex(22);
+        Pawn->SetActorLocation(FVector(-46000.0, -15620.0, 600.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(6.0, 90.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 67:
+        if (StageTime < 0.85)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Region = GetPlayerRegion(Pos);
+            const bool bSpec15 = CollectOrLoadSpecimen();
+            const FString Nearest = GenesisOpenWorld::GetNearestUnsurveyedSummary(Pos);
+            Capture(TEXT("35-world-specimen-laboratory"));
+            QualificationTrace += FString::Printf(TEXT("SpecimenLaboratory pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d nearest=[%s]\n"),
+                Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount(), *Nearest);
+            if (!CheckQualification(Region == TEXT("TERRACED SPECIMEN LABORATORY") && GetDiscoveredSiteCount() == GetTotalSiteCount() && bSpec15 && Nearest.Contains(TEXT("NONE")),
+                TEXT("CORE-005-W Terraced Specimen Laboratory (23/23 sites), Specimen #15 & nearest unsurveyed summary"))) return;
+            Next();
+        }
+        break;
+    case 68:
         SetAtmospherePreset(0);
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
@@ -1091,7 +1131,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 67:
+    case 69:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

@@ -51,6 +51,7 @@ constexpr FLandmark Landmarks[] = {
     { TEXT("GRAPHITE GEARWORKS HALL"), -36000.0, 21000.0, 3000.0 },
     { TEXT("VAULTED ARCHIVE READING ROOM"), 8000.0, 36000.0, 3000.0 },
     { TEXT("ANNULAR CONTROL GALLERY"), 42000.0, -22000.0, 3000.0 },
+    { TEXT("TERRACED SPECIMEN LABORATORY"), -46000.0, -14000.0, 3000.0 },
 };
 
 struct FStreamState
@@ -480,6 +481,8 @@ double SampleTerrainHeightCm(double X, double Y)
         Z = FMath::Lerp(500.0, Z, SmoothStep(1800.0, 3400.0, ReadD));
         const double CtrlD = FVector2D::Distance(FVector2D(X, Y), FVector2D(42000.0, -22000.0));
         Z = FMath::Lerp(400.0, Z, SmoothStep(1800.0, 3400.0, CtrlD));
+        const double LabD = FVector2D::Distance(FVector2D(X, Y), FVector2D(-46000.0, -14000.0));
+        Z = FMath::Lerp(600.0, Z, SmoothStep(1800.0, 3400.0, LabD));
         if (Y > 19600.0 && Y < 31200.0)
         {
             const double CondDx = FMath::Abs(X - (-2200.0));
@@ -1595,6 +1598,47 @@ void BuildOpenWorld(
         SpawnLabel(World, {Cx - 520.0, Cy - 1600.0, Cz + 280.0}, {0, -90, 0}, TEXT("ANNULAR CONTROL GALLERY  /  +4.0 M"), 18.f);
     }
 
+
+    // 8f14. CORE-005-W: Site #23 TERRACED SPECIMEN LABORATORY (-46000, -14000, Z = +600 cm) - Laboratory sketch with stairs, benches and shelves (HISM-batched)
+    {
+        const double Lx = -46000.0, Ly = -14000.0, Lz = 600.0;
+        SpawnBox(World, Cube, {Lx, Ly, Lz - 22.0}, {2800, 3600, 44}, Concrete);
+        SpawnBox(World, Cube, {Lx - 1300.0, Ly + 100.0, Lz + 480.0}, {70, 3200, 960}, Stone);
+        SpawnBox(World, Cube, {Lx + 1300.0, Ly + 100.0, Lz + 480.0}, {70, 3200, 960}, Stone);
+        SpawnBox(World, Cube, {Lx, Ly + 1650.0, Lz + 480.0}, {2670, 70, 960}, Stone);
+        for (int32 Step = 0; Step < 8; ++Step)
+        {
+            const double Sy = Ly - 200.0 + Step * 140.0;
+            const double Sz = Lz + 18.0 + Step * 36.0;
+            SpawnBox(World, Cube, {Lx, Sy, Sz}, {420, 140, 36}, Concrete);
+        }
+        SpawnBox(World, Cube, {Lx, Ly + 1100.0, Lz + 300.0}, {900, 420, 36}, Steel);
+        for (int32 Side = -1; Side <= 1; Side += 2)
+        {
+            for (int32 Bench = -1; Bench <= 1; ++Bench)
+            {
+                const double Bx = Lx + Side * 820.0;
+                const double By = Ly - 400.0 + Bench * 700.0;
+                SpawnBox(World, Cube, {Bx, By, Lz + 42.0}, {220, 520, 84}, Concrete);
+                SpawnBox(World, Cube, {Bx, By, Lz + 92.0}, {240, 540, 16}, Steel);
+            }
+            for (int32 Bay = -2; Bay <= 2; ++Bay)
+            {
+                const double By = Ly + 200.0 + Bay * 480.0;
+                SpawnBox(World, Cube, {Lx + Side * 1120.0, By, Lz + 420.0}, {160, 360, 840}, Concrete);
+                for (int32 Shelf = 0; Shelf < 4; ++Shelf)
+                {
+                    SpawnBox(World, Cube, {Lx + Side * 1040.0, By, Lz + 140.0 + Shelf * 180.0}, {140, 340, 16}, Steel);
+                }
+            }
+        }
+        SpawnBox(World, Cube, {Lx + 260.0, Ly - 1450.0, Lz + 42.0}, {60, 60, 84}, Steel);
+        SpawnBox(World, Cube, {Lx + 260.0, Ly - 1450.0, Lz + 100.0}, {36, 36, 36}, Concrete, true, FRotator(0, 45.0, 0));
+        SpawnLabel(World, {Lx + 260.0, Ly - 1450.0, Lz + 145.0}, {0, -90, 0}, TEXT("SPECIMEN 15: LABORATORY SAMPLE SLIDE (1 KG) [K]"), 10.f);
+        SpawnLamp(World, {Lx, Ly, Lz + 860.0}, 2400.f, 2.6f);
+        SpawnLabel(World, {Lx - 520.0, Ly - 1600.0, Lz + 280.0}, {0, -90, 0}, TEXT("TERRACED SPECIMEN LABORATORY  /  +6.0 M"), 18.f);
+    }
+
     // 8g. CORE-005-I: 10 Discoverable Scientific Survey Terminals (all HISM-batched) & Ambient Graphite Dust Weather
     {
         for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
@@ -1743,6 +1787,24 @@ bool IsSiteDiscovered(int32 Index)
     return GStream.DiscoveredSites.Contains(Index);
 }
 
+FString GetNearestUnsurveyedSummary(const FVector& LocationCm)
+{
+    int32 Best = -1;
+    double BestDist = TNumericLimits<double>::Max();
+    for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
+    {
+        if (IsSiteDiscovered(i)) continue;
+        const double Dist = FVector2D::Distance(FVector2D(LocationCm.X, LocationCm.Y), FVector2D(Landmarks[i].X, Landmarks[i].Y));
+        if (Dist < BestDist)
+        {
+            BestDist = Dist;
+            Best = i;
+        }
+    }
+    if (Best < 0) return TEXT("NEAREST UNSURVEYED: NONE");
+    return FString::Printf(TEXT("NEAREST UNSURVEYED: %s  %.0f m"), Landmarks[Best].Name, BestDist * 0.01);
+}
+
 int32 GetInstancedBatchCount() { return GStream.StaticBatches.Num(); }
 int32 GetTotalStaticInstances() { return GStream.TotalStaticInstances; }
 
@@ -1773,6 +1835,7 @@ FVector GetFastTravelLocationCm(int32 SiteIndex)
     case 19: return FVector(-36000.0, 19850.0, 800.0 + 100.0); // GRAPHITE GEARWORKS HALL
     case 20: return FVector(8000.0, 34450.0, 500.0 + 100.0); // VAULTED ARCHIVE READING ROOM
     case 21: return FVector(42000.0, -23550.0, 400.0 + 100.0); // ANNULAR CONTROL GALLERY
+    case 22: return FVector(-46000.0, -15550.0, 600.0 + 100.0); // TERRACED SPECIMEN LABORATORY
     default: return FVector(-335.0, -180.0, 94.0);
     }
 }
@@ -1802,6 +1865,7 @@ constexpr const TCHAR* SurveyLogBodies[] = {
     TEXT("LOG 20 / GRAPHITE GEARWORKS HALL: Northwest machine hall with a large drive gear, a meshing pinion, overhead pipe runs and a 1 kg gearworks pinion."),
     TEXT("LOG 21 / VAULTED ARCHIVE READING ROOM: North reading room with arched ribs, tall archive stacks on both sides of the aisle, reading tables and a 1 kg folio."),
     TEXT("LOG 22 / ANNULAR CONTROL GALLERY: Southeast circular control room with a ring of operator consoles, an upper gallery, a suspended central core and a 1 kg core sample."),
+    TEXT("LOG 23 / TERRACED SPECIMEN LABORATORY: Southwest laboratory with a central stair, side work benches, bookshelf stacks and a 1 kg sample slide."),
 };
 } // namespace
 
@@ -1898,6 +1962,7 @@ constexpr FFieldSpecimen FieldSpecimens[] = {
     { TEXT("GEARWORKS PINION"), -35720.0, 20300.0, 1.0 },
     { TEXT("READING ROOM FOLIO"), 8260.0, 34550.0, 1.0 },
     { TEXT("CONTROL GALLERY CORE SAMPLE"), 42260.0, -23450.0, 1.0 },
+    { TEXT("LABORATORY SAMPLE SLIDE"), -45740.0, -15450.0, 1.0 },
 };
 } // namespace
 
