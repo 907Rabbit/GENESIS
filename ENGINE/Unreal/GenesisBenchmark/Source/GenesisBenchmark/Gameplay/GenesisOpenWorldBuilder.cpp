@@ -54,6 +54,7 @@ constexpr FLandmark Landmarks[] = {
     { TEXT("TERRACED SPECIMEN LABORATORY"), -46000.0, -14000.0, 3000.0 },
     { TEXT("COLLAPSED STACK ALLEY"), 46000.0, 24000.0, 3000.0 },
     { TEXT("MOUNTAIN STREAM CROSSING"), 8000.0, -40000.0, 3200.0 },
+    { TEXT("ROCKET FUEL DEPOT"), -28000.0, 40000.0, 3000.0 },
 };
 
 struct FStreamState
@@ -489,6 +490,8 @@ double SampleTerrainHeightCm(double X, double Y)
         Z = FMath::Lerp(200.0, Z, SmoothStep(1800.0, 3400.0, AlleyD));
         const double StreamD = FVector2D::Distance(FVector2D(X, Y), FVector2D(8000.0, -40000.0));
         Z = FMath::Lerp(300.0, Z, SmoothStep(1800.0, 3400.0, StreamD));
+        const double DepotD = FVector2D::Distance(FVector2D(X, Y), FVector2D(-28000.0, 40000.0));
+        Z = FMath::Lerp(400.0, Z, SmoothStep(1800.0, 3400.0, DepotD));
         if (Y > 19600.0 && Y < 31200.0)
         {
             const double CondDx = FMath::Abs(X - (-2200.0));
@@ -1704,6 +1707,38 @@ void BuildOpenWorld(
         SpawnLabel(World, {Sx - 500.0, Sy - 1750.0, Sz + 280.0}, {0, -90, 0}, TEXT("MOUNTAIN STREAM CROSSING  /  +3.0 M"), 18.f);
     }
 
+
+    // 8f17. CORE-005-Z: Site #26 ROCKET FUEL DEPOT (-28000, +40000, Z = +400 cm) - Roadside rocket fuel station (HISM-batched)
+    {
+        const double Dx = -28000.0, Dy = 40000.0, Dz = 400.0;
+        SpawnBox(World, Cube, {Dx, Dy, Dz - 22.0}, {3200, 2800, 44}, Concrete);
+        // Canopy over the pumps
+        for (int32 i = -1; i <= 1; ++i)
+        {
+            SpawnBox(World, Cube, {Dx + i * 700.0, Dy + 200.0, Dz + 520.0}, {70, 70, 1040}, Steel);
+        }
+        SpawnBox(World, Cube, {Dx, Dy + 200.0, Dz + 1060.0}, {2200, 1400, 36}, Concrete);
+        // Fuel pumps
+        for (int32 i = -1; i <= 1; ++i)
+        {
+            SpawnBox(World, Cube, {Dx + i * 620.0, Dy + 200.0, Dz + 70.0}, {90, 70, 140}, Steel);
+            SpawnBox(World, Cube, {Dx + i * 620.0, Dy + 200.0, Dz + 150.0}, {110, 50, 28}, Concrete);
+        }
+        // Station building behind the canopy
+        SpawnBox(World, Cube, {Dx, Dy + 1100.0, Dz + 280.0}, {1800, 520, 560}, Stone);
+        SpawnBox(World, Cube, {Dx, Dy + 820.0, Dz + 220.0}, {420, 40, 360}, Steel);
+        // Upright rocket display beside the station
+        SpawnBox(World, Cube, {Dx + 1200.0, Dy - 200.0, Dz + 420.0}, {140, 140, 840}, Steel);
+        SpawnBox(World, Cube, {Dx + 1200.0, Dy - 200.0, Dz + 900.0}, {90, 90, 180}, Concrete, true, FRotator(0, 45.0, 0));
+        SpawnBox(World, Cube, {Dx + 1200.0, Dy - 200.0, Dz + 40.0}, {260, 260, 80}, Concrete);
+        // Specimen #18 near the south approach
+        SpawnBox(World, Cube, {Dx + 260.0, Dy - 1150.0, Dz + 42.0}, {60, 60, 84}, Steel);
+        SpawnBox(World, Cube, {Dx + 260.0, Dy - 1150.0, Dz + 100.0}, {36, 36, 36}, Concrete, true, FRotator(0, 45.0, 0));
+        SpawnLabel(World, {Dx + 260.0, Dy - 1150.0, Dz + 145.0}, {0, -90, 0}, TEXT("SPECIMEN 18: ROCKET FUEL COUPLING (1 KG) [K]"), 10.f);
+        SpawnLamp(World, {Dx, Dy + 200.0, Dz + 900.0}, 2400.f, 2.6f);
+        SpawnLabel(World, {Dx - 700.0, Dy - 1200.0, Dz + 280.0}, {0, -90, 0}, TEXT("ROCKET FUEL DEPOT  /  +4.0 M"), 18.f);
+    }
+
     // 8g. CORE-005-I: 10 Discoverable Scientific Survey Terminals (all HISM-batched) & Ambient Graphite Dust Weather
     {
         for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
@@ -1903,6 +1938,7 @@ FVector GetFastTravelLocationCm(int32 SiteIndex)
     case 22: return FVector(-46000.0, -15550.0, 600.0 + 100.0); // TERRACED SPECIMEN LABORATORY
     case 23: return FVector(46000.0, 22450.0, 200.0 + 100.0); // COLLAPSED STACK ALLEY
     case 24: return FVector(8000.0, -41550.0, 300.0 + 100.0); // MOUNTAIN STREAM CROSSING
+    case 25: return FVector(-28000.0, 38650.0, 400.0 + 100.0); // ROCKET FUEL DEPOT
     default: return FVector(-335.0, -180.0, 94.0);
     }
 }
@@ -1935,6 +1971,7 @@ constexpr const TCHAR* SurveyLogBodies[] = {
     TEXT("LOG 23 / TERRACED SPECIMEN LABORATORY: Southwest laboratory with a central stair, side work benches, bookshelf stacks and a 1 kg sample slide."),
     TEXT("LOG 24 / COLLAPSED STACK ALLEY: Northeast ruined street with stacked broken floors, fallen slabs and a 1 kg stack fragment."),
     TEXT("LOG 25 / MOUNTAIN STREAM CROSSING: Southern rocky stream with stepped stones, raised banks, a low crossing bridge and a 1 kg stream stone."),
+    TEXT("LOG 26 / ROCKET FUEL DEPOT: Northern roadside fuel station with a pump canopy, a station building, an upright rocket display and a 1 kg fuel coupling."),
 };
 } // namespace
 
@@ -2034,6 +2071,7 @@ constexpr FFieldSpecimen FieldSpecimens[] = {
     { TEXT("LABORATORY SAMPLE SLIDE"), -45740.0, -15450.0, 1.0 },
     { TEXT("COLLAPSED STACK FRAGMENT"), 46260.0, 22550.0, 1.0 },
     { TEXT("STREAM STONE"), 7380.0, -41450.0, 1.0 },
+    { TEXT("ROCKET FUEL COUPLING"), -27740.0, 38850.0, 1.0 },
 };
 } // namespace
 

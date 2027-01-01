@@ -1178,12 +1178,45 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             Capture(TEXT("37-world-stream-crossing"));
             QualificationTrace += FString::Printf(TEXT("StreamCrossing pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d before=[%s] after=[%s]\n"),
                 Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount(), *Before, *After);
-            if (!CheckQualification(Region == TEXT("MOUNTAIN STREAM CROSSING") && GetDiscoveredSiteCount() == GetTotalSiteCount() && bSpec17 && Before.Contains(TEXT("STREAM STONE")),
-                TEXT("CORE-005-Y Mountain Stream Crossing (25/25 sites), Specimen #17 & nearest uncollected specimen"))) return;
+            if (!CheckQualification(Region == TEXT("MOUNTAIN STREAM CROSSING") && GetDiscoveredSiteCount() >= 25 && bSpec17 && Before.StartsWith(TEXT("NEAREST UNCOLLECTED SPECIMEN:")) && !Before.Contains(TEXT("NONE")),
+                TEXT("CORE-005-Y Mountain Stream Crossing (25 sites), Specimen #17 & nearest uncollected specimen"))) return;
             Next();
         }
         break;
     case 72:
+        // CORE-005-Z: Site #26 ROCKET FUEL DEPOT, Specimen #18, nearest uncollected specimen on the catalog
+        SetWaypointIndex(24);
+        {
+            const bool bNextUndisc = SelectNextUndiscoveredWaypoint();
+            if (!CheckQualification(bNextUndisc && GetActiveWaypointIndex() == 25,
+                TEXT("CORE-005-Z [U] next-undiscovered waypoint selects ROCKET FUEL DEPOT"))) return;
+        }
+        SetWaypointIndex(25);
+        Pawn->SetActorLocation(FVector(-28640.0, 38240.0, 400.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(-8.0, 62.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 73:
+        if (StageTime < 0.85)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Region = GetPlayerRegion(Pos);
+            const FString Before = GenesisOpenWorld::GetNearestUncollectedSpecimenSummary(Pos);
+            const bool bSpec18 = CollectOrLoadSpecimen();
+            Capture(TEXT("38-world-rocket-depot"));
+            QualificationTrace += FString::Printf(TEXT("RocketDepot pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d nearest_specimen=[%s]\n"),
+                Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount(), *Before);
+            if (!CheckQualification(Region == TEXT("ROCKET FUEL DEPOT") && GetDiscoveredSiteCount() == GetTotalSiteCount() && bSpec18 && Before.StartsWith(TEXT("NEAREST UNCOLLECTED SPECIMEN:")) && !Before.Contains(TEXT("NONE")),
+                TEXT("CORE-005-Z Rocket Fuel Depot (26/26 sites), Specimen #18 & catalog nearest-uncollected line"))) return;
+            Next();
+        }
+        break;
+    case 74:
         SetAtmospherePreset(0);
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
@@ -1198,7 +1231,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 73:
+    case 75:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

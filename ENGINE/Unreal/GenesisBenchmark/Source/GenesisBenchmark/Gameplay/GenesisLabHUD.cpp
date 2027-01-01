@@ -310,8 +310,8 @@ void AGenesisLabHUD::DrawHUD()
                 i + 1, *GenesisOpenWorld::GetSpecimenNameByIndex(i), GenesisOpenWorld::GetSpecimenMassByIndex(i), *Status),
                 Cx + 20 * S, Cy + (54.f + i * 34.f) * S, .82f, bMeas ? .96f : (bCol ? .78f : .48f), Regular);
         }
-        Text(TEXT("Bring collected specimens [K] to Lab 01 or Field Pad 02 to measure on the authoritative rail.  [B] Survey Progress"),
-            Cx + 16 * S, Cy + (Ch - 28.f) * S, .74f, .64f, Regular);
+        Text(GenesisOpenWorld::GetNearestUncollectedSpecimenSummary(PlayerPos),
+            Cx + 16 * S, Cy + (Ch - 28.f) * S, .74f, .86f, Regular);
     }
 
     // CORE-005-T: Survey progress summary [B]
