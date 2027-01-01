@@ -349,10 +349,51 @@ void AGenesisLabHUD::DrawHUD()
         Text(Mode->GetResourceCountSummary(), Px + 520 * S, Py + (Ph - 28.f) * S, .62f, .78f, Regular);
     }
 
+
+    // CORE-006-B: grayscale resource inventory. Research specimen status is shown separately and is not inventory mass.
+    if (Mode->IsInventoryOpen() && !Mode->IsMenuOpen())
+    {
+        const float Iw = 860.f, Ih = 430.f;
+        const float Ix = (W - Iw * S) * 0.5f, Iy = (H - Ih * S) * 0.5f;
+        Ink(Ix, Iy, Iw, Ih, .02f, .94f);
+        Ink(Ix, Iy, Iw, 2, .90f);
+        Text(TEXT("INVENTORY   |   STACKED RESOURCES   |   [I] CLOSE"), Ix + 18 * S, Iy + 14 * S, .88f, .96f, Regular);
+        Text(TEXT("STACK                 COUNT    UNIT KG    STACK KG"), Ix + 18 * S, Iy + 58 * S, .72f, .70f, Regular);
+        const int32 Selected = GenesisOpenWorld::GetSelectedInventoryKind();
+        for (int32 Kind = 0; Kind < GenesisOpenWorld::GetInventoryResourceKindCount(); ++Kind)
+        {
+            const int32 Count = GenesisOpenWorld::GetInventoryCount(Kind);
+            const double Unit = GenesisOpenWorld::GetResourceUnitMassKg(Kind);
+            const bool bSel = Kind == Selected;
+            Text(FString::Printf(TEXT("%s  %-16s   %5d    %6.1f    %7.1f"),
+                bSel ? TEXT(">") : TEXT(" "),
+                GenesisOpenWorld::GetInventoryResourceName(Kind),
+                Count, Unit, Unit * Count),
+                Ix + 18 * S, Iy + (92.f + Kind * 34.f) * S, .78f, bSel ? .98f : .78f, Regular);
+        }
+        Text(FString::Printf(TEXT("CARRYING MASS   %.1f / %.1f KG"),
+            GenesisOpenWorld::GetCarriedResourceMassKg(), GenesisOpenWorld::GetCarryCapacityKg()),
+            Ix + 18 * S, Iy + 210 * S, .80f, .94f, Regular);
+        Text(FString::Printf(TEXT("DROPPED PILES   %d      SCRAP %d    STONE %d    ENERGY CELLS %d"),
+            GenesisOpenWorld::GetDroppedPileCount(),
+            GenesisOpenWorld::GetDroppedResourceCount(0),
+            GenesisOpenWorld::GetDroppedResourceCount(1),
+            GenesisOpenWorld::GetDroppedResourceCount(2)),
+            Ix + 18 * S, Iy + 246 * S, .72f, .80f, Regular);
+        Text(TEXT("[Y] SELECT STACK    [O] DROP ONE OF SELECTED    [K] RECOVER NEARBY DROP"),
+            Ix + 18 * S, Iy + 282 * S, .70f, .74f, Regular);
+        Ink(Ix + 18 * S, Iy + 322 * S, Iw - 36.f, 1, .55f);
+        Text(TEXT("RESEARCH SPECIMENS  (separate from inventory)"), Ix + 18 * S, Iy + 338 * S, .74f, .88f, Regular);
+        Text(FString::Printf(TEXT("COLLECTED %d/%d     MEASURED %d     CARRIED %s"),
+            Mode->GetCollectedSpecimenCount(), Mode->GetTotalSpecimenCount(), Mode->GetMeasuredSpecimenCount(),
+            *Mode->GetCarriedSpecimenName()),
+            Ix + 18 * S, Iy + 370 * S, .72f, .76f, Regular);
+    }
+
     // Graphite Controls Reference Overlay [F1]
     if (Mode->IsControlsHelpOpen() && !Mode->IsMenuOpen())
     {
-        const float Hw = 640.f, Hh = 310.f;
+        const float Hw = 980.f, Hh = 348.f;
         const float Hx = (W - Hw * S) * 0.5f, Hy = (H - Hh * S) * 0.5f;
         Ink(Hx, Hy, Hw, Hh, .02f, .94f);
         Ink(Hx, Hy, Hw, 2, .90f);
@@ -363,6 +404,7 @@ void AGenesisLabHUD::DrawHUD()
             TEXT("SIM TIME CONTROL   : [Space] Play/Pause  [P] Step Tick  [R] Reset"),
             TEXT("OPEN WORLD NAV     : [T/Tab] Waypoint  [U] Next Undiscovered  [G] Survey Map  [Enter/H] Fast Travel"),
             TEXT("FIELD RESEARCH     : [J] Survey Log  [K] Collect/Load Specimen or Resource  [C] Catalog  [B] Survey Progress"),
+            TEXT("INVENTORY          : [I] Inventory  [Y] Select Stack  [O] Drop One  [K] Recover Dropped Resource"),
             TEXT("VISUALS & SAVE     : [V] Atmosphere  [L] Sun Cycle  [F2] Perf/Quality  [F6/F7] Save/Load"),
             TEXT("MENU / HELP        : [Esc] Pause Menu  [F1] Controls Reference"),
         };

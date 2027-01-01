@@ -113,6 +113,11 @@ public:
     int32 GetStoneResourceCount() const;
     int32 GetEnergyCellCount() const;
     FString GetResourceCountSummary() const;
+    void ToggleInventory();
+    void SetInventoryOpen(bool bOpen);
+    bool IsInventoryOpen() const { return bInventoryOpen; }
+    void CycleInventorySelection();
+    bool DropSelectedResource();
     void ToggleSunCycle();
     void SetSunCycleEnabled(bool bEnable);
     bool IsSunCycleEnabled() const { return bSunCycleEnabled; }
@@ -133,6 +138,7 @@ private:
     bool bSpecimenCatalogOpen = false;
     bool bControlsHelpOpen = false;
     bool bSurveyProgressOpen = false;
+    bool bInventoryOpen = false;
     bool bSunCycleEnabled = false;
     double SunCyclePhase = 0.0;
     double LastSunPitchDeg = -45.0;

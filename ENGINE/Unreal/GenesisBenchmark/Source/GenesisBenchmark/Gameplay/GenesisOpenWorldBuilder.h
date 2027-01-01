@@ -88,7 +88,7 @@ FString GetNearestUncollectedSpecimenSummary(const FVector& LocationCm);
     double UpdateVisualSunCycle(class UDirectionalLightComponent* Sun, double PhaseRad);
 
     // CORE-006-A: finite resource nodes. Session state only; persistence is CORE-006-C.
-    enum class EResourceCollectResult : uint8 { None, Granted, AlreadyDepleted };
+    enum class EResourceCollectResult : uint8 { None, Granted, AlreadyDepleted, OverCapacity };
     bool HasCollectibleSpecimenNearby(const FVector& PlayerLocationCm);
     EResourceCollectResult TryCollectNearestResourceNode(const FVector& PlayerLocationCm, FString& OutId, FString& OutResourceName, int32& OutYield);
     int32 GetResourceNodeCount();
@@ -100,4 +100,22 @@ FString GetNearestUncollectedSpecimenSummary(const FVector& LocationCm);
     int32 GetStoneResourceCount();
     int32 GetEnergyCellCount();
     FString GetResourceCountSummary();
+
+    // CORE-006-B: stacked resource inventory, carrying mass, drop and recover. Session state only.
+    int32 GetInventoryResourceKindCount();
+    int32 GetInventoryCount(int32 Kind);
+    int32 GetDroppedResourceCount(int32 Kind);
+    int32 GetDroppedPileCount();
+    int32 GetCollectedResourceQuantity(int32 Kind);
+    double GetResourceUnitMassKg(int32 Kind);
+    double GetCarriedResourceMassKg();
+    double GetCarryCapacityKg();
+    int32 GetSelectedInventoryKind();
+    void CycleInventorySelection();
+    const TCHAR* GetInventoryResourceName(int32 Kind);
+    bool HasRecoverableDropNearby(const FVector& PlayerLocationCm);
+    bool DropSelectedInventoryResource(const FVector& PlayerLocationCm, FString& OutDetail);
+    bool TryRecoverNearestDroppedResource(const FVector& PlayerLocationCm, FString& OutDetail);
+    FString GetInventoryStateSignature();
 }
+

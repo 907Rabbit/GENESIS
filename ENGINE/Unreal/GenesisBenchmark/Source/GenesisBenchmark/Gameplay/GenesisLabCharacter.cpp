@@ -73,7 +73,12 @@ void AGenesisLabCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindAction(TEXT("LabSunCycle"), IE_Pressed, this, &AGenesisLabCharacter::ToggleSunCycle);
     Input->BindAction(TEXT("LabNextUndiscovered"), IE_Pressed, this, &AGenesisLabCharacter::NextUndiscoveredWaypoint);
     Input->BindAction(TEXT("LabSurveyProgress"), IE_Pressed, this, &AGenesisLabCharacter::ToggleSurveyProgress);
+    // CORE-006-B: inventory, stack selection and drop
+    Input->BindAction(TEXT("LabInventory"), IE_Pressed, this, &AGenesisLabCharacter::ToggleInventory);
+    Input->BindAction(TEXT("LabInventorySelect"), IE_Pressed, this, &AGenesisLabCharacter::CycleInventorySelection);
+    Input->BindAction(TEXT("LabDropResource"), IE_Pressed, this, &AGenesisLabCharacter::DropSelectedResource);
 }
+
 
 AGenesisLabGameMode* AGenesisLabCharacter::Lab() const { return GetWorld()->GetAuthGameMode<AGenesisLabGameMode>(); }
 bool AGenesisLabCharacter::CanNavigate() const { const auto* Mode = Lab(); return Mode && !Mode->IsMenuOpen(); }
@@ -126,3 +131,6 @@ void AGenesisLabCharacter::ToggleSunCycle() { if (CanNavigate()) Lab()->ToggleSu
 
 void AGenesisLabCharacter::NextUndiscoveredWaypoint() { if (CanNavigate()) Lab()->SelectNextUndiscoveredWaypoint(); }
 void AGenesisLabCharacter::ToggleSurveyProgress() { if (CanNavigate()) Lab()->ToggleSurveyProgress(); }
+void AGenesisLabCharacter::ToggleInventory() { if (CanNavigate()) Lab()->ToggleInventory(); }
+void AGenesisLabCharacter::CycleInventorySelection() { if (CanNavigate()) Lab()->CycleInventorySelection(); }
+void AGenesisLabCharacter::DropSelectedResource() { if (CanNavigate()) Lab()->DropSelectedResource(); }

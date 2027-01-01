@@ -96,6 +96,16 @@ struct FStreamState
     int32 ScrapMetalCount = 0;
     int32 StoneResourceCount = 0;
     int32 EnergyCellCount = 0;
+    // CORE-006-B
+    int32 SelectedInventoryKind = 0;
+    struct FDroppedResourcePile
+    {
+        int32 Kind = 0;
+        int32 Count = 0;
+        FVector Location = FVector::ZeroVector;
+        TWeakObjectPtr<AActor> Visual;
+    };
+    TArray<FDroppedResourcePile> DroppedPiles;
 };
 
 FStreamState GStream;
@@ -603,6 +613,12 @@ void ResetStreamingState()
     GStream.ScrapMetalCount = 0;
     GStream.StoneResourceCount = 0;
     GStream.EnergyCellCount = 0;
+    GStream.SelectedInventoryKind = 0;
+    for (FStreamState::FDroppedResourcePile& Pile : GStream.DroppedPiles)
+    {
+        if (AActor* Visual = Pile.Visual.Get()) Visual->Destroy();
+    }
+    GStream.DroppedPiles.Empty();
 }
 
 void UpdateTerrainStreaming(UWorld* World, const FVector& PlayerLocationCm)
@@ -1755,6 +1771,7 @@ void BuildOpenWorld(
             { 46000.0, 25800.0, 200.0, 0, TEXT("RN-SCRAP-01  SCRAP METAL  [K]") },
             { 7220.0, -38200.0, 400.0, 1, TEXT("RN-STONE-01  STONE  [K]") },
             { -29300.0, 40600.0, 400.0, 2, TEXT("RN-CELL-01  ENERGY CELLS  [K]") },
+            { -44000.0, 0.0, SampleTerrainHeightCm(-44000.0, 0.0), 0, TEXT("RN-SCRAP-02  SCRAP METAL  [K]") },
         };
         for (const FNodeVisual& N : Nodes)
         {
@@ -2229,7 +2246,61 @@ constexpr FResourceNode ResourceNodes[] = {
     { TEXT("RN-SCRAP-01"), TEXT("SCRAP METAL"), ENodeResource::ScrapMetal, 46000.0, 25800.0, 1 },
     { TEXT("RN-STONE-01"), TEXT("STONE"), ENodeResource::Stone, 7220.0, -38200.0, 1 },
     { TEXT("RN-CELL-01"), TEXT("ENERGY CELLS"), ENodeResource::EnergyCell, -29300.0, 40600.0, 1 },
+    // CORE-006-B: extra scrap node at Far West Beacon so an over-capacity pickup can be rejected on a real node.
+    { TEXT("RN-SCRAP-02"), TEXT("SCRAP METAL"), ENodeResource::ScrapMetal, -44000.0, 0.0, 1 },
 };
+constexpr double ResourceUnitMassKg[] = { 2.0, 3.0, 1.0 }; // scrap, stone, energy cell
+constexpr double CarryCapacityKg = 6.0;
+constexpr double DropRecoverRadiusCm = 450.0;
+constexpr double DropMergeRadiusCm = 180.0;
+
+int32* InventorySlot(int32 Kind)
+{
+    switch (Kind)
+    {
+    case 0: return &GStream.ScrapMetalCount;
+    case 1: return &GStream.StoneResourceCount;
+    case 2: return &GStream.EnergyCellCount;
+    default: return nullptr;
+    }
+}
+
+int32 KindIndex(ENodeResource Kind) { return static_cast<int32>(Kind); }
+
+double CarriedMassKg()
+{
+    return GStream.ScrapMetalCount * ResourceUnitMassKg[0]
+        + GStream.StoneResourceCount * ResourceUnitMassKg[1]
+        + GStream.EnergyCellCount * ResourceUnitMassKg[2];
+}
+
+bool CanAddToInventory(int32 Kind, int32 Count)
+{
+    if (Kind < 0 || Kind > 2 || Count <= 0) return false;
+    return CarriedMassKg() + ResourceUnitMassKg[Kind] * Count <= CarryCapacityKg + 0.001;
+}
+
+void RefreshDroppedVisual(FStreamState::FDroppedResourcePile& Pile)
+{
+    UWorld* World = GStream.World.Get();
+    UStaticMesh* Cube = GStream.Cube.Get();
+    if (!World || !Cube) return;
+    if (AActor* Existing = Pile.Visual.Get()) Existing->Destroy();
+    Pile.Visual.Reset();
+    const double Height = 28.0 + 10.0 * FMath::Clamp(Pile.Count, 1, 6);
+    const FVector Centre(Pile.Location.X, Pile.Location.Y, Pile.Location.Z + Height * 0.5);
+    auto* Actor = World->SpawnActor<AStaticMeshActor>(Centre, FRotator::ZeroRotator);
+    if (!Actor) return;
+    auto* Mesh = Actor->GetStaticMeshComponent();
+    Mesh->SetMobility(EComponentMobility::Movable);
+    Mesh->SetStaticMesh(Cube);
+    Mesh->SetWorldScale3D(FVector(0.55, 0.45, Height / 100.0));
+    if (UMaterialInterface* Mat = (Pile.Kind == 1 ? GStream.Stone.Get() : GStream.Steel.Get())) Mesh->SetMaterial(0, Mat);
+    Mesh->SetCastShadow(false);
+    Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Pile.Visual = Actor;
+}
+
 constexpr double ResourceCollectRadiusCm = 900.0;
 constexpr double SpecimenCollectRadiusCm = 2200.0;
 }
@@ -2260,13 +2331,11 @@ EResourceCollectResult TryCollectNearestResourceNode(const FVector& PlayerLocati
     OutResourceName = ResourceNodes[Best].ResourceName;
     OutYield = ResourceNodes[Best].Yield;
     if (GStream.DepletedResourceNodes.Contains(Best)) return EResourceCollectResult::AlreadyDepleted;
+    const int32 Kind = KindIndex(ResourceNodes[Best].Kind);
+    // CORE-006-B: reject an over-capacity pickup before any state changes.
+    if (!CanAddToInventory(Kind, ResourceNodes[Best].Yield)) return EResourceCollectResult::OverCapacity;
     GStream.DepletedResourceNodes.Add(Best);
-    switch (ResourceNodes[Best].Kind)
-    {
-    case ENodeResource::ScrapMetal: GStream.ScrapMetalCount += ResourceNodes[Best].Yield; break;
-    case ENodeResource::Stone: GStream.StoneResourceCount += ResourceNodes[Best].Yield; break;
-    case ENodeResource::EnergyCell: GStream.EnergyCellCount += ResourceNodes[Best].Yield; break;
-    }
+    *InventorySlot(Kind) += ResourceNodes[Best].Yield;
     return EResourceCollectResult::Granted;
 }
 
@@ -2290,6 +2359,158 @@ FString GetResourceCountSummary()
     return FString::Printf(TEXT("RESOURCES  SCRAP %d   STONE %d   ENERGY CELLS %d   NODES DEPLETED %d/%d"),
         GStream.ScrapMetalCount, GStream.StoneResourceCount, GStream.EnergyCellCount,
         GStream.DepletedResourceNodes.Num(), static_cast<int32>(UE_ARRAY_COUNT(ResourceNodes)));
+}
+
+
+int32 GetInventoryResourceKindCount() { return 3; }
+
+int32 GetInventoryCount(int32 Kind)
+{
+    int32* Slot = InventorySlot(Kind);
+    return Slot ? *Slot : 0;
+}
+
+int32 GetDroppedResourceCount(int32 Kind)
+{
+    int32 Total = 0;
+    for (const FStreamState::FDroppedResourcePile& Pile : GStream.DroppedPiles)
+    {
+        if (Pile.Kind == Kind) Total += Pile.Count;
+    }
+    return Total;
+}
+
+int32 GetDroppedPileCount() { return GStream.DroppedPiles.Num(); }
+
+int32 GetCollectedResourceQuantity(int32 Kind)
+{
+    int32 Total = 0;
+    for (int32 i = 0; i < UE_ARRAY_COUNT(ResourceNodes); ++i)
+    {
+        if (GStream.DepletedResourceNodes.Contains(i) && KindIndex(ResourceNodes[i].Kind) == Kind)
+            Total += ResourceNodes[i].Yield;
+    }
+    return Total;
+}
+
+double GetResourceUnitMassKg(int32 Kind) { return (Kind >= 0 && Kind < 3) ? ResourceUnitMassKg[Kind] : 0.0; }
+double GetCarriedResourceMassKg() { return CarriedMassKg(); }
+double GetCarryCapacityKg() { return CarryCapacityKg; }
+int32 GetSelectedInventoryKind() { return GStream.SelectedInventoryKind; }
+
+void CycleInventorySelection()
+{
+    GStream.SelectedInventoryKind = (GStream.SelectedInventoryKind + 1) % 3;
+}
+
+const TCHAR* GetInventoryResourceName(int32 Kind)
+{
+    switch (Kind)
+    {
+    case 0: return TEXT("SCRAP METAL");
+    case 1: return TEXT("STONE");
+    case 2: return TEXT("ENERGY CELLS");
+    default: return TEXT("UNKNOWN");
+    }
+}
+
+bool HasRecoverableDropNearby(const FVector& PlayerLocationCm)
+{
+    for (const FStreamState::FDroppedResourcePile& Pile : GStream.DroppedPiles)
+    {
+        const double D = FVector2D::Distance(FVector2D(PlayerLocationCm.X, PlayerLocationCm.Y), FVector2D(Pile.Location.X, Pile.Location.Y));
+        if (D <= DropRecoverRadiusCm) return true;
+    }
+    return false;
+}
+
+bool DropSelectedInventoryResource(const FVector& PlayerLocationCm, FString& OutDetail)
+{
+    int32 Kind = GStream.SelectedInventoryKind;
+    int32* Slot = InventorySlot(Kind);
+    if (!Slot || *Slot <= 0)
+    {
+        Kind = -1;
+        for (int32 i = 0; i < 3; ++i)
+        {
+            const int32 Candidate = (GStream.SelectedInventoryKind + i) % 3;
+            if (GetInventoryCount(Candidate) > 0) { Kind = Candidate; break; }
+        }
+        if (Kind < 0)
+        {
+            OutDetail = TEXT("Nothing in the inventory to drop");
+            return false;
+        }
+        GStream.SelectedInventoryKind = Kind;
+        Slot = InventorySlot(Kind);
+    }
+    *Slot -= 1;
+    const FVector DropAt(PlayerLocationCm.X, PlayerLocationCm.Y, SampleTerrainHeightCm(PlayerLocationCm.X, PlayerLocationCm.Y));
+    int32 Merge = -1;
+    for (int32 i = 0; i < GStream.DroppedPiles.Num(); ++i)
+    {
+        const FStreamState::FDroppedResourcePile& Pile = GStream.DroppedPiles[i];
+        if (Pile.Kind != Kind) continue;
+        const double D = FVector2D::Distance(FVector2D(DropAt.X, DropAt.Y), FVector2D(Pile.Location.X, Pile.Location.Y));
+        if (D <= DropMergeRadiusCm) { Merge = i; break; }
+    }
+    if (Merge >= 0)
+    {
+        GStream.DroppedPiles[Merge].Count += 1;
+        RefreshDroppedVisual(GStream.DroppedPiles[Merge]);
+    }
+    else
+    {
+        FStreamState::FDroppedResourcePile Pile;
+        Pile.Kind = Kind;
+        Pile.Count = 1;
+        Pile.Location = DropAt;
+        GStream.DroppedPiles.Add(Pile);
+        RefreshDroppedVisual(GStream.DroppedPiles.Last());
+    }
+    OutDetail = FString::Printf(TEXT("Dropped 1 %s  |  carrying %.1f / %.1f kg"),
+        GetInventoryResourceName(Kind), CarriedMassKg(), CarryCapacityKg);
+    return true;
+}
+
+bool TryRecoverNearestDroppedResource(const FVector& PlayerLocationCm, FString& OutDetail)
+{
+    int32 Best = -1;
+    double BestDist = DropRecoverRadiusCm;
+    for (int32 i = 0; i < GStream.DroppedPiles.Num(); ++i)
+    {
+        const FStreamState::FDroppedResourcePile& Pile = GStream.DroppedPiles[i];
+        const double D = FVector2D::Distance(FVector2D(PlayerLocationCm.X, PlayerLocationCm.Y), FVector2D(Pile.Location.X, Pile.Location.Y));
+        if (D <= BestDist) { BestDist = D; Best = i; }
+    }
+    if (Best < 0)
+    {
+        OutDetail = TEXT("No dropped resource nearby");
+        return false;
+    }
+    FStreamState::FDroppedResourcePile& Pile = GStream.DroppedPiles[Best];
+    if (!CanAddToInventory(Pile.Kind, Pile.Count))
+    {
+        OutDetail = FString::Printf(TEXT("Cannot recover %s: carrying %.1f / %.1f kg"),
+            GetInventoryResourceName(Pile.Kind), CarriedMassKg(), CarryCapacityKg);
+        return false;
+    }
+    *InventorySlot(Pile.Kind) += Pile.Count;
+    const int32 Recovered = Pile.Count;
+    const int32 Kind = Pile.Kind;
+    if (AActor* Visual = Pile.Visual.Get()) Visual->Destroy();
+    GStream.DroppedPiles.RemoveAt(Best);
+    OutDetail = FString::Printf(TEXT("Recovered %d %s  |  carrying %.1f / %.1f kg"),
+        Recovered, GetInventoryResourceName(Kind), CarriedMassKg(), CarryCapacityKg);
+    return true;
+}
+
+FString GetInventoryStateSignature()
+{
+    return FString::Printf(TEXT("inv=%d/%d/%d drop=%d/%d/%d piles=%d depleted=%d mass=%.2f selected=%d"),
+        GStream.ScrapMetalCount, GStream.StoneResourceCount, GStream.EnergyCellCount,
+        GetDroppedResourceCount(0), GetDroppedResourceCount(1), GetDroppedResourceCount(2),
+        GStream.DroppedPiles.Num(), GStream.DepletedResourceNodes.Num(), CarriedMassKg(), GStream.SelectedInventoryKind);
 }
 
 } // namespace GenesisOpenWorld

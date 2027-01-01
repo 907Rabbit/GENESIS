@@ -624,6 +624,7 @@ void AGenesisLabGameMode::ToggleSurveyMap()
 void AGenesisLabGameMode::SetSurveyMapOpen(bool bOpen)
 {
     bSurveyMapOpen = bOpen;
+    if (bOpen) bInventoryOpen = false;
     Message = bSurveyMapOpen ? TEXT("Tactical Survey Map opened [G]") : TEXT("Tactical Survey Map closed");
 }
 
@@ -745,6 +746,7 @@ void AGenesisLabGameMode::SetSurveyLogOpen(bool bOpen)
         const FVector Loc = Pawn ? Pawn->GetActorLocation() : FVector::ZeroVector;
         GenesisOpenWorld::ReadNearestSurveyLog(Loc, ActiveSurveyLogTitle, ActiveSurveyLogBody);
         bSurveyLogOpen = true;
+        bInventoryOpen = false;
         Message = FString::Printf(TEXT("Archived %s (%d/%d)"), *ActiveSurveyLogTitle,
             GetLoggedTerminalCount(), GetTotalTerminalCount());
     }
@@ -839,22 +841,38 @@ bool AGenesisLabGameMode::CollectOrLoadSpecimen()
     // 2. Otherwise collect nearest field specimen within 22 m.
     // CORE-006-A: a specimen in range keeps the existing [K] specimen behavior.
     // Resource nodes are collected with [K] only when no specimen is within 22 m.
+    // CORE-006-B: a dropped resource pile within 4.5 m is recovered with [K] before a node is collected.
     FString SpecName;
     double SpecMass = 0.0;
     if (!GenesisOpenWorld::HasCollectibleSpecimenNearby(Loc))
     {
+        if (GenesisOpenWorld::HasRecoverableDropNearby(Loc))
+        {
+            FString Detail;
+            const bool bRecovered = GenesisOpenWorld::TryRecoverNearestDroppedResource(Loc, Detail);
+            Message = Detail + TEXT("  |  ") + GenesisOpenWorld::GetResourceCountSummary();
+            return bRecovered;
+        }
         FString NodeId, ResourceName;
         int32 Yield = 0;
         const auto Result = GenesisOpenWorld::TryCollectNearestResourceNode(Loc, NodeId, ResourceName, Yield);
         if (Result == GenesisOpenWorld::EResourceCollectResult::Granted)
         {
-            Message = FString::Printf(TEXT("Collected %s +%d from %s  |  %s"),
-                *ResourceName, Yield, *NodeId, *GenesisOpenWorld::GetResourceCountSummary());
+            Message = FString::Printf(TEXT("Collected %s +%d from %s  |  carrying %.1f / %.1f kg  |  %s"),
+                *ResourceName, Yield, *NodeId, GenesisOpenWorld::GetCarriedResourceMassKg(), GenesisOpenWorld::GetCarryCapacityKg(),
+                *GenesisOpenWorld::GetResourceCountSummary());
             return true;
         }
         if (Result == GenesisOpenWorld::EResourceCollectResult::AlreadyDepleted)
         {
             Message = FString::Printf(TEXT("%s is depleted  |  %s"), *NodeId, *GenesisOpenWorld::GetResourceCountSummary());
+            return false;
+        }
+        if (Result == GenesisOpenWorld::EResourceCollectResult::OverCapacity)
+        {
+            Message = FString::Printf(TEXT("Cannot carry %s from %s: carrying %.1f / %.1f kg  |  %s"),
+                *ResourceName, *NodeId, GenesisOpenWorld::GetCarriedResourceMassKg(), GenesisOpenWorld::GetCarryCapacityKg(),
+                *GenesisOpenWorld::GetResourceCountSummary());
             return false;
         }
     }
@@ -876,25 +894,55 @@ void AGenesisLabGameMode::ToggleSpecimenCatalog() { SetSpecimenCatalogOpen(!bSpe
 void AGenesisLabGameMode::SetSpecimenCatalogOpen(bool bOpen)
 {
     bSpecimenCatalogOpen = bOpen;
-    if (bOpen) { bControlsHelpOpen = false; bSurveyProgressOpen = false; bSurveyLogOpen = false; bSurveyMapOpen = false; }
+    if (bOpen) { bControlsHelpOpen = false; bSurveyProgressOpen = false; bSurveyLogOpen = false; bSurveyMapOpen = false; bInventoryOpen = false; }
 }
 void AGenesisLabGameMode::ToggleSurveyProgress() { SetSurveyProgressOpen(!bSurveyProgressOpen); }
 void AGenesisLabGameMode::SetSurveyProgressOpen(bool bOpen)
 {
     bSurveyProgressOpen = bOpen;
-    if (bOpen) { bSpecimenCatalogOpen = false; bControlsHelpOpen = false; bSurveyLogOpen = false; bSurveyMapOpen = false; }
+    if (bOpen) { bSpecimenCatalogOpen = false; bControlsHelpOpen = false; bSurveyLogOpen = false; bSurveyMapOpen = false; bInventoryOpen = false; }
 }
 void AGenesisLabGameMode::ToggleControlsHelp() { SetControlsHelpOpen(!bControlsHelpOpen); }
 void AGenesisLabGameMode::SetControlsHelpOpen(bool bOpen)
 {
     bControlsHelpOpen = bOpen;
-    if (bOpen) { bSpecimenCatalogOpen = false; bSurveyProgressOpen = false; bSurveyLogOpen = false; bSurveyMapOpen = false; }
+    if (bOpen) { bSpecimenCatalogOpen = false; bSurveyProgressOpen = false; bSurveyLogOpen = false; bSurveyMapOpen = false; bInventoryOpen = false; }
 }
 int32 AGenesisLabGameMode::GetMeasuredSpecimenCount() const { return GenesisOpenWorld::GetMeasuredSpecimenCount(); }
 int32 AGenesisLabGameMode::GetScrapMetalCount() const { return GenesisOpenWorld::GetScrapMetalCount(); }
 int32 AGenesisLabGameMode::GetStoneResourceCount() const { return GenesisOpenWorld::GetStoneResourceCount(); }
 int32 AGenesisLabGameMode::GetEnergyCellCount() const { return GenesisOpenWorld::GetEnergyCellCount(); }
 FString AGenesisLabGameMode::GetResourceCountSummary() const { return GenesisOpenWorld::GetResourceCountSummary(); }
+
+void AGenesisLabGameMode::ToggleInventory() { SetInventoryOpen(!bInventoryOpen); }
+void AGenesisLabGameMode::SetInventoryOpen(bool bOpen)
+{
+    bInventoryOpen = bOpen;
+    if (bOpen)
+    {
+        bSpecimenCatalogOpen = false;
+        bControlsHelpOpen = false;
+        bSurveyProgressOpen = false;
+        bSurveyLogOpen = false;
+        bSurveyMapOpen = false;
+    }
+    Message = bInventoryOpen ? TEXT("Inventory opened [I]") : TEXT("Inventory closed");
+}
+void AGenesisLabGameMode::CycleInventorySelection()
+{
+    GenesisOpenWorld::CycleInventorySelection();
+    Message = FString::Printf(TEXT("Selected inventory stack: %s"), GenesisOpenWorld::GetInventoryResourceName(GenesisOpenWorld::GetSelectedInventoryKind()));
+}
+bool AGenesisLabGameMode::DropSelectedResource()
+{
+    auto* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+    APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+    if (!Pawn) return false;
+    FString Detail;
+    const bool bDropped = GenesisOpenWorld::DropSelectedInventoryResource(Pawn->GetActorLocation(), Detail);
+    Message = Detail;
+    return bDropped;
+}
 
 void AGenesisLabGameMode::ToggleSunCycle() { SetSunCycleEnabled(!bSunCycleEnabled); }
 void AGenesisLabGameMode::SetSunCycleEnabled(bool bEnable)

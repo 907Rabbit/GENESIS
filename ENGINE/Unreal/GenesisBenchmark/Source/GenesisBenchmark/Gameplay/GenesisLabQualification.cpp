@@ -1308,7 +1308,117 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         }
         break;
     case 80:
+        // CORE-006-B: RN-SCRAP-02 at Far West Beacon, reached with a full inventory.
+        {
+            const double Z = GenesisOpenWorld::SampleTerrainHeightCm(-44000.0, -500.0) + 140.0;
+            Pawn->SetActorLocation(FVector(-44000.0, -500.0, Z), false, nullptr, ETeleportType::TeleportPhysics);
+            Player->SetControlRotation(FRotator(-12.0, 90.0, 0.0));
+            FirstPlayerPosition = Pawn->GetActorLocation();
+        }
+        Next();
+        break;
+    case 81:
+        if (StageTime < 0.85) break;
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const int32 SpecBefore = GetCollectedSpecimenCount();
+            const int32 MeasuredBefore = GetMeasuredSpecimenCount();
+            const bool bNearSpecimen = GenesisOpenWorld::HasCollectibleSpecimenNearby(Pos);
+            const FString BeforeReject = GenesisOpenWorld::GetInventoryStateSignature();
+            const double MassBefore = GenesisOpenWorld::GetCarriedResourceMassKg();
+            const bool bRejectCall = CollectOrLoadSpecimen();
+            const FString AfterReject = GenesisOpenWorld::GetInventoryStateSignature();
+            const bool bNodeStillFull = !GenesisOpenWorld::IsResourceNodeDepleted(3);
+            const bool bConservedBefore =
+                GenesisOpenWorld::GetCollectedResourceQuantity(0) == GenesisOpenWorld::GetInventoryCount(0) + GenesisOpenWorld::GetDroppedResourceCount(0) &&
+                GenesisOpenWorld::GetCollectedResourceQuantity(1) == GenesisOpenWorld::GetInventoryCount(1) + GenesisOpenWorld::GetDroppedResourceCount(1) &&
+                GenesisOpenWorld::GetCollectedResourceQuantity(2) == GenesisOpenWorld::GetInventoryCount(2) + GenesisOpenWorld::GetDroppedResourceCount(2);
+
+            SetInventoryOpen(true);
+            const bool bInventoryShown = IsInventoryOpen();
+            Capture(TEXT("42-world-inventory"));
+
+            QualificationTrace += FString::Printf(TEXT("InventoryReject pos=(%.1f,%.1f,%.1f) id=%s near_specimen=%d call=%d node_undepleted=%d mass=%.2f/%.2f before=[%s] after=[%s] conserved=%d inventory_open=%d specimens=%d/%d measured=%d\n"),
+                Pos.X, Pos.Y, Pos.Z, *GenesisOpenWorld::GetResourceNodeId(3), bNearSpecimen ? 1 : 0, bRejectCall ? 1 : 0, bNodeStillFull ? 1 : 0,
+                MassBefore, GenesisOpenWorld::GetCarryCapacityKg(), *BeforeReject, *AfterReject, bConservedBefore ? 1 : 0, bInventoryShown ? 1 : 0,
+                GetCollectedSpecimenCount(), GetTotalSpecimenCount(), GetMeasuredSpecimenCount());
+            if (!CheckQualification(!bNearSpecimen && !bRejectCall && bNodeStillFull && BeforeReject == AfterReject
+                && MassBefore >= GenesisOpenWorld::GetCarryCapacityKg() - 0.01
+                && GenesisOpenWorld::GetResourceNodeId(3) == TEXT("RN-SCRAP-02")
+                && bConservedBefore && bInventoryShown
+                && GetCollectedSpecimenCount() == SpecBefore && GetMeasuredSpecimenCount() == MeasuredBefore && GetTotalSpecimenCount() >= 18,
+                TEXT("CORE-006-B over-capacity pickup is rejected and changes nothing"))) return;
+            Next();
+        }
+        break;
+    case 82:
+        if (StageTime < 0.2) break;
+        {
+            // Drop the selected stone stack at the depot, away from RN-SCRAP-02, then recover it.
+            const int32 SpecBefore = GetCollectedSpecimenCount();
+            const int32 MeasuredBefore = GetMeasuredSpecimenCount();
+            GenesisOpenWorld::CycleInventorySelection(); // scrap -> stone when selection starts at scrap
+            if (GenesisOpenWorld::GetSelectedInventoryKind() != 1) GenesisOpenWorld::CycleInventorySelection();
+            const int32 StoneInvBeforeDrop = GenesisOpenWorld::GetInventoryCount(1);
+            const int32 StoneDropBefore = GenesisOpenWorld::GetDroppedResourceCount(1);
+            const FVector Depot(-29300.0, 41120.0, 520.0);
+            Pawn->SetActorLocation(Depot, false, nullptr, ETeleportType::TeleportPhysics);
+            const bool bDropped = DropSelectedResource();
+            const int32 StoneInvAfterDrop = GenesisOpenWorld::GetInventoryCount(1);
+            const int32 StoneDropAfter = GenesisOpenWorld::GetDroppedResourceCount(1);
+            const bool bDropConserved = StoneInvBeforeDrop == StoneInvAfterDrop + 1 && StoneDropAfter == StoneDropBefore + 1
+                && GenesisOpenWorld::GetCollectedResourceQuantity(1) == StoneInvAfterDrop + StoneDropAfter;
+
+            const bool bRecovered = CollectOrLoadSpecimen();
+            const int32 StoneInvAfterRecover = GenesisOpenWorld::GetInventoryCount(1);
+            const int32 StoneDropAfterRecover = GenesisOpenWorld::GetDroppedResourceCount(1);
+            const bool bRecoverConserved = bRecovered && StoneInvAfterRecover == StoneInvBeforeDrop && StoneDropAfterRecover == StoneDropBefore
+                && GenesisOpenWorld::GetCollectedResourceQuantity(1) == StoneInvAfterRecover + StoneDropAfterRecover;
+
+            // Free capacity, then collect RN-SCRAP-02.
+            GenesisOpenWorld::CycleInventorySelection();
+            if (GenesisOpenWorld::GetSelectedInventoryKind() != 1) GenesisOpenWorld::CycleInventorySelection();
+            const bool bDroppedAgain = DropSelectedResource();
+            const double Z = GenesisOpenWorld::SampleTerrainHeightCm(-44000.0, -500.0) + 140.0;
+            Pawn->SetActorLocation(FVector(-44000.0, -500.0, Z), false, nullptr, ETeleportType::TeleportPhysics);
+            const bool bPickup = CollectOrLoadSpecimen();
+            const bool bFourthDepleted = GenesisOpenWorld::IsResourceNodeDepleted(3);
+            const bool bAllConserved =
+                GenesisOpenWorld::GetCollectedResourceQuantity(0) == GenesisOpenWorld::GetInventoryCount(0) + GenesisOpenWorld::GetDroppedResourceCount(0) &&
+                GenesisOpenWorld::GetCollectedResourceQuantity(1) == GenesisOpenWorld::GetInventoryCount(1) + GenesisOpenWorld::GetDroppedResourceCount(1) &&
+                GenesisOpenWorld::GetCollectedResourceQuantity(2) == GenesisOpenWorld::GetInventoryCount(2) + GenesisOpenWorld::GetDroppedResourceCount(2);
+
+            FString Detail;
+            const bool bAudit = AuditInputBindings(Pawn, Detail);
+            bool bInvI = false, bSelY = false, bDropO = false;
+            for (const FInputActionKeyMapping& M : GetDefault<UInputSettings>()->GetActionMappings())
+            {
+                if (M.ActionName == FName(TEXT("LabInventory")) && M.Key == EKeys::I) bInvI = true;
+                if (M.ActionName == FName(TEXT("LabInventorySelect")) && M.Key == EKeys::Y) bSelY = true;
+                if (M.ActionName == FName(TEXT("LabDropResource")) && M.Key == EKeys::O) bDropO = true;
+            }
+            QualificationTrace += FString::Printf(TEXT("InventoryDropRecover drop=%d stone_inv=%d->%d stone_drop=%d->%d recover=%d stone_inv=%d stone_drop=%d drop_again=%d pickup=%d fourth_depleted=%d conserved=%d scrap=%d/%d stone=%d/%d cells=%d/%d mass=%.2f/%.2f specimens=%d/%d measured=%d\n"),
+                bDropped ? 1 : 0, StoneInvBeforeDrop, StoneInvAfterDrop, StoneDropBefore, StoneDropAfter,
+                bRecovered ? 1 : 0, StoneInvAfterRecover, StoneDropAfterRecover, bDroppedAgain ? 1 : 0, bPickup ? 1 : 0, bFourthDepleted ? 1 : 0, bAllConserved ? 1 : 0,
+                GenesisOpenWorld::GetInventoryCount(0), GenesisOpenWorld::GetDroppedResourceCount(0),
+                GenesisOpenWorld::GetInventoryCount(1), GenesisOpenWorld::GetDroppedResourceCount(1),
+                GenesisOpenWorld::GetInventoryCount(2), GenesisOpenWorld::GetDroppedResourceCount(2),
+                GenesisOpenWorld::GetCarriedResourceMassKg(), GenesisOpenWorld::GetCarryCapacityKg(),
+                GetCollectedSpecimenCount(), GetTotalSpecimenCount(), GetMeasuredSpecimenCount());
+            QualificationTrace += FString::Printf(TEXT("InputBindingAudit %s inventory_I=%d select_Y=%d drop_O=%d\n"), *Detail, bInvI ? 1 : 0, bSelY ? 1 : 0, bDropO ? 1 : 0);
+            SetInventoryOpen(false);
+            if (!CheckQualification(bDropped && bDropConserved && bRecoverConserved && bDroppedAgain && bPickup && bFourthDepleted && bAllConserved
+                && GetCollectedSpecimenCount() == SpecBefore && GetMeasuredSpecimenCount() == MeasuredBefore
+                && GetTotalSpecimenCount() >= 18,
+                TEXT("CORE-006-B pickup, drop and recovery conserve quantities"))) return;
+            if (!CheckQualification(bAudit && bInvI && bSelY && bDropO,
+                TEXT("CORE-006-B binding audit covers inventory [I], select [Y] and drop [O]"))) return;
+            Next();
+        }
+        break;
+    case 83:
         SetAtmospherePreset(0);
+
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
             TEXT("CORE-005-B reset returns player cleanly from >400 m open world to Lab 01"))) return;
@@ -1322,7 +1432,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 81:
+    case 84:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

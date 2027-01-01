@@ -53,4 +53,8 @@ private:
     void ToggleSunCycle();
     void NextUndiscoveredWaypoint();
     void ToggleSurveyProgress();
+    void ToggleInventory();
+    void CycleInventorySelection();
+    void DropSelectedResource();
 };
+
