@@ -1,0 +1,11 @@
+﻿{
+    "timestamp_utc":  "2027-01-01T01:15:45.5503252Z",
+    "attempt":  6,
+    "status":  "CONTAMINATED",
+    "total_cpu_mean_pct":  80.13,
+    "total_cpu_max_pct":  82.62,
+    "llama_server_pid":  19404,
+    "llama_server_present":  true,
+    "llama_server_cpu_delta_10s":  118.281,
+    "llama_server_ws_gib":  32.14
+}

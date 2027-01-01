@@ -634,6 +634,13 @@ void AGenesisLabGameMode::SetGraphicsPreset(bool bQuality)
         SetCVarInt(TEXT("r.Shadow.CSM.MaxCascades"), 4);
         SetCVarInt(TEXT("r.Shadow.MaxResolution"), 2048);
         SetCVarInt(TEXT("r.PostProcessAAQuality"), 4);
+        SetCVarInt(TEXT("r.DetailMode"), 2);
+        SetCVarInt(TEXT("r.MaterialQualityLevel"), 1);
+        SetCVarInt(TEXT("r.ShadowQuality"), 3);
+        SetCVarInt(TEXT("r.SeparateTranslucency"), 1);
+        SetCVarInt(TEXT("r.HZBOcclusion"), 1);
+        SetCVarInt(TEXT("r.Tonemapper.Quality"), 5);
+        SetCVarInt(TEXT("r.ScreenPercentage"), 100);
         Message = TEXT("Graphics Preset: QUALITY (Lumen GI + VSM + TSR)");
     }
     else
@@ -661,8 +668,19 @@ void AGenesisLabGameMode::SetGraphicsPreset(bool bQuality)
         SetCVarInt(TEXT("r.LightShaftQuality"), 0);
         SetCVarInt(TEXT("r.SceneColorFringeQuality"), 0);
         SetCVarInt(TEXT("r.EyeAdaptationQuality"), 0);
-        SetCVarInt(TEXT("r.TranslucencyLightingVolumeDim"), 16);
-        SetCVarInt(TEXT("r.PostProcessAAQuality"), 2);
+        SetCVarInt(TEXT("r.TranslucencyLightingVolume.Dim"), 16);
+        SetCVarInt(TEXT("r.PostProcessAAQuality"), 1);
+        SetCVarInt(TEXT("r.ShadowQuality"), 1);
+        SetCVarInt(TEXT("r.SeparateTranslucency"), 0);
+        SetCVarInt(TEXT("r.HZBOcclusion"), 0);
+        SetCVarInt(TEXT("r.Tonemapper.Quality"), 2);
+        SetCVarInt(TEXT("r.SkyAtmosphere.AerialPerspectiveLUT.FastApplyOnOpaque"), 1);
+        SetCVarInt(TEXT("r.SkyAtmosphere.AerialPerspectiveLUT.Width"), 16);
+        SetCVarInt(TEXT("r.ScreenPercentage"), 75);
+        SetCVarInt(TEXT("r.DetailMode"), 0);
+        SetCVarInt(TEXT("r.MaterialQualityLevel"), 0);
+        SetCVarInt(TEXT("r.RefractionQuality"), 0);
+        SetCVarInt(TEXT("r.ParticleLightQuality"), 0);
         Message = TEXT("Graphics Preset: PERFORMANCE (FXAA, High FPS)");
     }
 }

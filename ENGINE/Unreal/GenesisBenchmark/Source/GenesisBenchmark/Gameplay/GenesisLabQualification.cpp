@@ -797,12 +797,38 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             Capture(TEXT("28-world-archive-citadel"));
             QualificationTrace += FString::Printf(TEXT("ArchiveCitadel pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d\n"),
                 Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount());
-            if (!CheckQualification(Region == TEXT("CANTILEVER ARCHIVE CITADEL") && GetDiscoveredSiteCount() == GetTotalSiteCount() && bSpec8,
+            if (!CheckQualification(Region == TEXT("CANTILEVER ARCHIVE CITADEL") && GetDiscoveredSiteCount() >= 16 && bSpec8,
                 TEXT("CORE-005-P Cantilever Archive Citadel (16/16 sites), Specimen #08 & live compass dZ strip"))) return;
             Next();
         }
         break;
     case 54:
+        // CORE-005-Q: Site #17 MONOLITH PENDULUM ROTUNDA (+18 m octagonal metrology pavilion), Specimen #09 & Altimeter/Headroom Pass
+        SetWaypointIndex(16);
+        Pawn->SetActorLocation(FVector(-26650.0, -22000.0, 1800.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(6.0, 0.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 55:
+        if (StageTime < 0.85)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Region = GetPlayerRegion(Pos);
+            const bool bSpec9 = CollectOrLoadSpecimen();
+            Capture(TEXT("29-world-pendulum-rotunda"));
+            QualificationTrace += FString::Printf(TEXT("PendulumRotunda pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d\n"),
+                Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount());
+            if (!CheckQualification(Region == TEXT("MONOLITH PENDULUM ROTUNDA") && GetDiscoveredSiteCount() == GetTotalSiteCount() && bSpec9,
+                TEXT("CORE-005-Q Monolith Pendulum Rotunda (17/17 sites), Specimen #09 & FPS headroom culling pass"))) return;
+            Next();
+        }
+        break;
+    case 56:
         SetAtmospherePreset(0);
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
@@ -817,7 +843,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 55:
+    case 57:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

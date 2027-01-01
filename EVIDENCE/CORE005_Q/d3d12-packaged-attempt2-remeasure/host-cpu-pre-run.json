@@ -1,0 +1,11 @@
+﻿{
+    "timestamp_utc":  "2027-01-01T01:11:14.0391934Z",
+    "attempt":  6,
+    "status":  "QUIET",
+    "total_cpu_mean_pct":  7.67,
+    "total_cpu_max_pct":  14.22,
+    "llama_server_pid":  19404,
+    "llama_server_present":  true,
+    "llama_server_cpu_delta_10s":  0.062,
+    "llama_server_ws_gib":  30.93
+}

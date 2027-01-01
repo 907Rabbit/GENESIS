@@ -1,0 +1,9 @@
+﻿{
+    "timestamp_utc":  "2026-12-31T16:41:10.1658549Z",
+    "attempt":  1,
+    "status":  "QUIET",
+    "total_cpu_mean_pct":  10.63,
+    "total_cpu_max_pct":  14.14,
+    "llama_server_pid":  9432,
+    "llama_server_cpu_delta_10s":  0.047
+}

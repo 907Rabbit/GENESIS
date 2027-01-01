@@ -45,6 +45,7 @@ constexpr FLandmark Landmarks[] = {
     { TEXT("APEX PANORAMA OVERLOOK"), -8000.0, -24500.0, 3200.0 },
     { TEXT("VAULTED DRAFTING GALLERY"), 16500.0, 15500.0, 3000.0 },
     { TEXT("CANTILEVER ARCHIVE CITADEL"), 22000.0, -19500.0, 3200.0 },
+    { TEXT("MONOLITH PENDULUM ROTUNDA"), -26000.0, -22000.0, 3000.0 },
 };
 
 struct FStreamState
@@ -166,7 +167,7 @@ UHierarchicalInstancedStaticMeshComponent* GetOrCreateStaticBatch(UWorld* World,
     ISM->SetStaticMesh(Cube);
     if (Material) ISM->SetMaterial(0, Material);
     ISM->SetCastShadow(false);
-    ISM->SetCullDistances(0, 32000);
+    ISM->SetCullDistances(0, 18000);
     ISM->bAffectDistanceFieldLighting = false;
     ISM->bAffectDynamicIndirectLighting = false;
     ISM->SetSimulatePhysics(false);
@@ -194,7 +195,7 @@ void RebuildChunkPropBatches()
         ISM->SetStaticMesh(GStream.Cube.Get());
         if (Mat) ISM->SetMaterial(0, Mat);
         ISM->SetCastShadow(false);
-    ISM->SetCullDistances(0, 32000);
+    ISM->SetCullDistances(0, 10000);
     ISM->bAffectDistanceFieldLighting = false;
     ISM->bAffectDynamicIndirectLighting = false;
         ISM->SetSimulatePhysics(false);
@@ -240,7 +241,7 @@ void SpawnBox(UWorld* World, UStaticMesh* Cube, const FVector& Centre, const FVe
     if (Material) Mesh->SetMaterial(0, Material);
     Mesh->SetCastShadow(false);
     Mesh->bCastContactShadow = false;
-    Mesh->SetCachedMaxDrawDistance(32000.f);
+    Mesh->SetCachedMaxDrawDistance(18000.f);
     Mesh->bAffectDistanceFieldLighting = false;
     Mesh->bAffectDynamicIndirectLighting = false;
     Mesh->SetSimulatePhysics(false);
@@ -259,7 +260,7 @@ void SpawnLabel(UWorld* World, const FVector& Centre, const FRotator& Rotation, 
     Label->SetTextRenderColor(FColor(232, 232, 232));
     Label->SetHorizontalAlignment(EHTA_Center);
     Label->SetVerticalAlignment(EVRTA_TextCenter);
-    Label->SetCachedMaxDrawDistance(7500.f);
+    Label->SetCachedMaxDrawDistance(3800.f);
 }
 
 void SpawnLamp(UWorld* World, const FVector& Position, float Radius, float Intensity)
@@ -274,7 +275,7 @@ void SpawnLamp(UWorld* World, const FVector& Position, float Radius, float Inten
     Lamp->SetLightFalloffExponent(2.0f);
     Lamp->SetIntensity(Intensity);
     Lamp->SetCastShadows(false);
-    Lamp->MaxDrawDistance = 9000.f;
+    Lamp->MaxDrawDistance = 4500.f;
     Lamp->MaxDistanceFadeRange = 2000.f;
 }
 
@@ -307,7 +308,7 @@ void BuildChunk(const FIntPoint& Coord)
     Mesh->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
     Mesh->SetCastShadow(false);
     Mesh->bCastContactShadow = false;
-    Mesh->SetCachedMaxDrawDistance(32000.f);
+    Mesh->SetCachedMaxDrawDistance(18000.f);
     Mesh->bAffectDistanceFieldLighting = false;
     Mesh->bAffectDynamicIndirectLighting = false;
     Mesh->RegisterComponent();
@@ -462,6 +463,8 @@ double SampleTerrainHeightCm(double X, double Y)
         Z = FMath::Lerp(1200.0, Z, SmoothStep(1500.0, 2900.0, DraftD));
         const double CitD = FVector2D::Distance(FVector2D(X, Y), FVector2D(22000.0, -19500.0));
         Z = FMath::Lerp(2600.0, Z, SmoothStep(1500.0, 3000.0, CitD));
+        const double PendD = FVector2D::Distance(FVector2D(X, Y), FVector2D(-26000.0, -22000.0));
+        Z = FMath::Lerp(1800.0, Z, SmoothStep(1400.0, 2800.0, PendD));
         if (Y > 19600.0 && Y < 31200.0)
         {
             const double CondDx = FMath::Abs(X - (-2200.0));
@@ -1327,6 +1330,36 @@ void BuildOpenWorld(
         SpawnLabel(World, {Cx + 1100.0, Cy, Cz + 420.0}, {0, 180, 0}, TEXT("CANTILEVER ARCHIVE CITADEL  /  +26.0 M"), 20.f);
     }
 
+    // 8f8. CORE-005-Q: Site #17 MONOLITH PENDULUM ROTUNDA (-26000, -22000, Z = +1800 cm) — Brutalist Metrology Pavilion (HISM-batched)
+    {
+        const double Px = -26000.0, Py = -22000.0, Pz = 1800.0;
+        // Octagonal-stepped concrete metrology floor & recessed pendulum calibration well
+        SpawnBox(World, Cube, {Px, Py, Pz - 22}, {2800, 2800, 44}, Concrete);
+        // 8 monumental perimeter columns arranged on an 11 m radius ring
+        for (int32 i = 0; i < 8; ++i)
+        {
+            const double Rad = FMath::DegreesToRadians(i * 45.0);
+            const double Cx = Px + FMath::Cos(Rad) * 1100.0;
+            const double Cy = Py + FMath::Sin(Rad) * 1100.0;
+            SpawnBox(World, Cube, {Cx, Cy, Pz + 700.0}, {190, 190, 1400}, Stone);
+        }
+        // Coffered upper concrete ring lintels (4 orthogonal crown beams)
+        SpawnBox(World, Cube, {Px, Py - 1100.0, Pz + 1420.0}, {2200, 220, 180}, Concrete);
+        SpawnBox(World, Cube, {Px, Py + 1100.0, Pz + 1420.0}, {2200, 220, 180}, Concrete);
+        SpawnBox(World, Cube, {Px - 1100.0, Py, Pz + 1420.0}, {220, 2200, 180}, Concrete);
+        SpawnBox(World, Cube, {Px + 1100.0, Py, Pz + 1420.0}, {220, 2200, 180}, Concrete);
+        // Suspended central graphite-steel calibration pendulum shaft & bob descending from +14 m oculus
+        SpawnBox(World, Cube, {Px, Py, Pz + 1420.0}, {2200, 140, 120}, Steel);
+        SpawnBox(World, Cube, {Px, Py, Pz + 820.0}, {36, 36, 1180}, Steel);
+        SpawnBox(World, Cube, {Px, Py, Pz + 210.0}, {180, 180, 180}, Stone, true, FRotator(0, 45.0, 0));
+        // Specimen #09 plinth adjacent to pendulum well
+        SpawnBox(World, Cube, {Px - 420.0, Py, Pz + 42.0}, {60, 60, 84}, Steel);
+        SpawnBox(World, Cube, {Px - 420.0, Py, Pz + 98.0}, {32, 32, 32}, Concrete, true, FRotator(0, 45.0, 0));
+        SpawnLabel(World, {Px - 420.0, Py, Pz + 145.0}, {0, 180, 0}, TEXT("SPECIMEN 09: PENDULUM MASS (1 KG) [K]"), 10.f);
+        SpawnLamp(World, {Px, Py, Pz + 950.0}, 2200.f, 2.5f);
+        SpawnLabel(World, {Px + 950.0, Py, Pz + 360.0}, {0, 180, 0}, TEXT("MONOLITH PENDULUM ROTUNDA  /  +18.0 M"), 20.f);
+    }
+
     // 8g. CORE-005-I: 10 Discoverable Scientific Survey Terminals (all HISM-batched) & Ambient Graphite Dust Weather
     {
         for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
@@ -1347,7 +1380,7 @@ void BuildOpenWorld(
             Dust->SetStaticMesh(Cube);
             if (Concrete) Dust->SetMaterial(0, Concrete);
             Dust->SetCastShadow(false);
-        Dust->SetCullDistances(0, 6000);
+        Dust->SetCullDistances(0, 4500);
             Dust->bAffectDistanceFieldLighting = false;
             Dust->bAffectDynamicIndirectLighting = false;
             Dust->SetSimulatePhysics(false);
@@ -1499,6 +1532,7 @@ FVector GetFastTravelLocationCm(int32 SiteIndex)
     case 13: return FVector(-8000.0, -24200.0, 4200.0 + 100.0); // APEX PANORAMA OVERLOOK
     case 14: return FVector(15400.0, 15500.0, 1200.0 + 100.0); // VAULTED DRAFTING GALLERY
     case 15: return FVector(21200.0, -19500.0, 2600.0 + 100.0); // CANTILEVER ARCHIVE CITADEL
+    case 16: return FVector(-26750.0, -22000.0, 1800.0 + 100.0); // MONOLITH PENDULUM ROTUNDA
     default: return FVector(-335.0, -180.0, 94.0);
     }
 }
@@ -1522,6 +1556,7 @@ constexpr const TCHAR* SurveyLogBodies[] = {
     TEXT("LOG 14 / APEX PANORAMA OVERLOOK: +42 m southern high-altitude vista deck framing Lab 01, Rift Canyon, Badlands, and Polar Relay."),
     TEXT("LOG 15 / VAULTED DRAFTING GALLERY: Seven-bay cathedral-scale brutalist drafting hall with suspended steel inspection catwalk and 1 kg prism."),
     TEXT("LOG 16 / CANTILEVER ARCHIVE CITADEL: Twin-tower SE brutalist megastructure joined by a 36 m suspended steel sky-catwalk and 2 kg calibration weight."),
+    TEXT("LOG 17 / MONOLITH PENDULUM ROTUNDA: Octagonal SW metrology pavilion housing a 14 m suspended steel calibration pendulum and 1 kg reference mass."),
 };
 } // namespace
 
@@ -1612,6 +1647,7 @@ constexpr FFieldSpecimen FieldSpecimens[] = {
     { TEXT("SEISMIC RESONATOR CORE"), -24500.0,  9000.0, 2.0 },
     { TEXT("GRAPHITE DRAFTING PRISM"), 16950.0, 15500.0, 1.0 },
     { TEXT("CITADEL CALIBRATION WEIGHT"), 22350.0, -19500.0, 2.0 },
+    { TEXT("PENDULUM CALIBRATION MASS"), -26420.0, -22000.0, 1.0 },
 };
 } // namespace
 

@@ -154,12 +154,12 @@ void AGenesisLabHUD::DrawHUD()
         const int32 CIdx = FMath::RoundToInt(YawDeg / 45.f) % 8;
         const double DistM = FVector2D::Distance(FVector2D(PLoc.X, PLoc.Y), FVector2D(WLoc.X, WLoc.Y)) * 0.01;
         const double DeltaZM = (WLoc.Z - PLoc.Z) * 0.01;
-        const float Bw = 430.f, Bh = 26.f;
+        const float Bw = 520.f, Bh = 26.f;
         const float Bx = (W - Bw * S) * 0.5f, By = 12.f * S;
         Ink(Bx, By, Bw, Bh, .03f, .82f);
         Ink(Bx, By, Bw, 2.f, .78f);
-        Text(FString::Printf(TEXT("HDG %03d (%s)  |  WP %d/%d: %.0f m  |  dZ %+.1f m"),
-            FMath::RoundToInt(YawDeg), Card[CIdx], Mode->GetActiveWaypointIndex() + 1, Mode->GetTotalSiteCount(), DistM, DeltaZM),
+        Text(FString::Printf(TEXT("HDG %03d (%s) | ALT %+.1fm | WP %d/%d: %.0fm | dZ %+.1fm"),
+            FMath::RoundToInt(YawDeg), Card[CIdx], PLoc.Z * 0.01, Mode->GetActiveWaypointIndex() + 1, Mode->GetTotalSiteCount(), DistM, DeltaZM),
             Bx + 14.f * S, By + 5.f * S, .78f, .92f, Regular);
     }
 
@@ -215,6 +215,7 @@ void AGenesisLabHUD::DrawHUD()
             if (Mode->GetTotalSiteCount() >= 14) DrawRoute(0, 13);
             if (Mode->GetTotalSiteCount() >= 15) DrawRoute(6, 14);
             if (Mode->GetTotalSiteCount() >= 16) DrawRoute(11, 15);
+            if (Mode->GetTotalSiteCount() >= 17) DrawRoute(8, 16);
         }
         const int32 TotalSites = Mode->GetTotalSiteCount();
         const int32 WpIdx = Mode->GetActiveWaypointIndex();
