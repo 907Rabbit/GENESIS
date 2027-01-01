@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "CoreMinimal.h"
 
@@ -152,6 +152,20 @@ FString GetNearestUncollectedSpecimenSummary(const FVector& LocationCm);
     void UpdateEnvironment(double DeltaSeconds, const FVector& PlayerLocationCm, bool bFrozen);
     FString GetEnvironmentSummary(const FVector& PlayerLocationCm);
     bool DescribeDroppedPileVisual(int32 Index, FString& OutDetail);
+
+    // CORE-006-F: Lab 01 workbench repair and crafting.
+    bool IsNearWorkbench(const FVector& PlayerLocationCm);
+    bool IsWorkbenchRepaired();
+    bool IsWaterRecipeUnlocked();
+    int32 GetInsulationCount();
+    int32 GetPurifiedWaterCount();
+    int32 GetSelectedRecipe();
+    void SetWorkbenchRepaired(bool bRepaired);
+    void SetInsulationCount(int32 Count);
+    void SetPurifiedWaterCount(int32 Count);
+    void CycleWorkbenchRecipe();
+    bool TryUseWorkbench(FString& OutDetail);
+    FString GetWorkbenchSummary(const FVector& PlayerLocationCm);
 }
 
 

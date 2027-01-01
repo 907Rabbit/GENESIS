@@ -1427,7 +1427,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             const bool bSaved = SaveExplorationProgress();
             FString SavedText;
             FFileHelper::LoadFileToString(SavedText, *ExplorationSavePath);
-            const bool bVersioned = SavedText.Contains(TEXT("v2 ")) && (SavedText.Contains(TEXT("survival 1")) || SavedText.Contains(TEXT("survival 2")) || SavedText.Contains(TEXT("survival 3")));
+            const bool bVersioned = SavedText.Contains(TEXT("v2 ")) && (SavedText.Contains(TEXT("survival 1")) || SavedText.Contains(TEXT("survival 2")) || SavedText.Contains(TEXT("survival 3")) || SavedText.Contains(TEXT("survival 4")));
 
             FString DropDetail;
             const bool bMutated = GenesisOpenWorld::DropSelectedInventoryResource(Pawn->GetActorLocation(), DropDetail);
@@ -1610,7 +1610,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             const FString ExplorationSavePath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("GenesisExplorationProgress.sav"));
             FString SavedText;
             FFileHelper::LoadFileToString(SavedText, *ExplorationSavePath);
-            const bool bSurvival2 = SavedText.Contains(TEXT("survival 2")) || SavedText.Contains(TEXT("survival 3"));
+            const bool bSurvival2 = SavedText.Contains(TEXT("survival 2")) || SavedText.Contains(TEXT("survival 3")) || SavedText.Contains(TEXT("survival 4"));
             const FVector Here = Pawn->GetActorLocation();
             FString Survival1 = FString::Printf(TEXT("v2 %.3f %.3f %.3f %.3f %d %d %u %u %u %d survival 1 %d %d %d %d 0 0\n"),
                 Here.X, Here.Y, Here.Z, Player->GetControlRotation().Yaw, 0, 0,
@@ -1756,7 +1756,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             const FString ExplorationSavePath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("GenesisExplorationProgress.sav"));
             FString SavedText;
             FFileHelper::LoadFileToString(SavedText, *ExplorationSavePath);
-            const bool bSurvival3 = SavedText.Contains(TEXT("survival 3"));
+            const bool bSurvival3 = SavedText.Contains(TEXT("survival 3")) || SavedText.Contains(TEXT("survival 4"));
 
             const FVector Here = Pawn->GetActorLocation();
             const FString Prefix = FString::Printf(TEXT("v2 %.3f %.3f %.3f %.3f %d %d %u %u %u %d"),
@@ -1854,6 +1854,122 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         }
         break;
     case 89:
+        {
+            const FVector Bench(120.0, -250.0, 94.0);
+            const FVector Polar(-2200.0, 30750.0, 580.0);
+            Pawn->SetActorLocation(Bench, false, nullptr, ETeleportType::TeleportPhysics);
+            const bool bNear = GenesisOpenWorld::IsNearWorkbench(Pawn->GetActorLocation());
+
+            auto ApplyCounts = [&](int32 Scrap, int32 Stone, int32 Cells)
+            {
+                FString Fragment = GenesisOpenWorld::ExportSurvivalSaveFragment();
+                TArray<FString> Tokens;
+                Fragment.ParseIntoArrayWS(Tokens);
+                if (Tokens.Num() > 4)
+                {
+                    Tokens[2] = FString::FromInt(Scrap);
+                    Tokens[3] = FString::FromInt(Stone);
+                    Tokens[4] = FString::FromInt(Cells);
+                }
+                Fragment = FString::Join(Tokens, TEXT(" "));
+                Tokens.Reset();
+                Fragment.ParseIntoArrayWS(Tokens);
+                int32 Consumed = 0;
+                FString Error;
+                if (GenesisOpenWorld::ValidateSurvivalSaveFragment(Tokens, 0, Consumed, Error))
+                {
+                    GenesisOpenWorld::ApplySurvivalSaveFragment(Tokens, 0);
+                }
+            };
+
+            GenesisOpenWorld::SetWorkbenchRepaired(false);
+            ApplyCounts(0, 0, 0);
+            FString Detail;
+            const bool bRepairRejected = !GenesisOpenWorld::TryUseWorkbench(Detail) && !GenesisOpenWorld::IsWorkbenchRepaired()
+                && GenesisOpenWorld::GetInventoryCount(0) == 0;
+
+            ApplyCounts(1, 1, 0);
+            const int32 ScrapForRepair = GenesisOpenWorld::GetInventoryCount(0);
+            const bool bRepairedCall = GenesisOpenWorld::TryUseWorkbench(Detail);
+            const bool bRepaired = bRepairedCall && GenesisOpenWorld::IsWorkbenchRepaired()
+                && GenesisOpenWorld::GetInventoryCount(0) == 0;
+
+            const int32 ScrapBeforeFail = GenesisOpenWorld::GetInventoryCount(0);
+            const int32 StoneBeforeFail = GenesisOpenWorld::GetInventoryCount(1);
+            ApplyCounts(0, 0, 0);
+            const bool bCraftRejected = !GenesisOpenWorld::TryUseWorkbench(Detail)
+                && GenesisOpenWorld::GetInventoryCount(0) == 0 && GenesisOpenWorld::GetInventoryCount(1) == 0
+                && GenesisOpenWorld::GetInsulationCount() == 0;
+            ApplyCounts(1, 1, 0);
+
+            const bool bInsulation = GenesisOpenWorld::GetSelectedRecipe() == 0 && GenesisOpenWorld::TryUseWorkbench(Detail)
+                && GenesisOpenWorld::GetInsulationCount() == 1
+                && GenesisOpenWorld::GetInventoryCount(0) == 0 && GenesisOpenWorld::GetInventoryCount(1) == 0;
+
+            GenesisOpenWorld::SetWarmth(100.0);
+            for (int32 i = 0; i < 8; ++i) GenesisOpenWorld::UpdateEnvironment(0.25, Polar, false);
+            const double WarmthInsulated = GenesisOpenWorld::GetWarmth();
+            GenesisOpenWorld::SetInsulationCount(0);
+            GenesisOpenWorld::SetWarmth(100.0);
+            for (int32 i = 0; i < 8; ++i) GenesisOpenWorld::UpdateEnvironment(0.25, Polar, false);
+            const double WarmthBare = GenesisOpenWorld::GetWarmth();
+            const bool bColdTie = WarmthInsulated > WarmthBare + 1.0;
+            GenesisOpenWorld::SetInsulationCount(1);
+
+            GenesisOpenWorld::CycleWorkbenchRecipe();
+            const bool bWaterLockedBefore = !GenesisOpenWorld::IsWaterRecipeUnlocked();
+            const bool bLocked = GenesisOpenWorld::GetSelectedRecipe() == 1
+                && (!bWaterLockedBefore || (!GenesisOpenWorld::TryUseWorkbench(Detail) && GenesisOpenWorld::GetPurifiedWaterCount() == 0));
+
+            GenesisOpenWorld::MarkSpecimenMeasured(0, 1.0);
+            const bool bUnlocked = GenesisOpenWorld::IsWaterRecipeUnlocked();
+            ApplyCounts(0, 1, 1);
+            const bool bWaterCrafted = GenesisOpenWorld::TryUseWorkbench(Detail) && GenesisOpenWorld::GetPurifiedWaterCount() == 1
+                && GenesisOpenWorld::GetInventoryCount(1) == 0 && GenesisOpenWorld::GetInventoryCount(2) == 0;
+
+            GenesisOpenWorld::SetHydration(20.0);
+            GenesisOpenWorld::UpdateEnvironment(0.25, FVector(-44000.0, 0.0, 200.0), false);
+            const bool bWaterTie = GenesisOpenWorld::GetPurifiedWaterCount() == 0 && GenesisOpenWorld::GetHydration() > 40.0;
+
+            GenesisOpenWorld::SetPurifiedWaterCount(1);
+            const bool bSaved = SaveExplorationProgress();
+            GenesisOpenWorld::SetWorkbenchRepaired(false);
+            GenesisOpenWorld::SetInsulationCount(0);
+            GenesisOpenWorld::SetPurifiedWaterCount(0);
+            const bool bLoaded = LoadExplorationProgress();
+            FString SavedText;
+            const FString ExplorationSavePath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("GenesisExplorationProgress.sav"));
+            FFileHelper::LoadFileToString(SavedText, *ExplorationSavePath);
+            const bool bPersist = bSaved && bLoaded && GenesisOpenWorld::IsWorkbenchRepaired()
+                && GenesisOpenWorld::GetInsulationCount() == 1 && GenesisOpenWorld::GetPurifiedWaterCount() == 1
+                && SavedText.Contains(TEXT("survival 4"));
+
+            const FVector Here = Pawn->GetActorLocation();
+            const FString Survival3 = FString::Printf(TEXT("v2 %.3f %.3f %.3f %.3f %d %d %u %u %u %d survival 3 0 0 0 0 0 0 100.000 100.000 0.000 100.000 100.000\n"),
+                Here.X, Here.Y, Here.Z, Player->GetControlRotation().Yaw, 0, 0,
+                GenesisOpenWorld::GetDiscoveredSitesMask(), GenesisOpenWorld::GetLoggedTerminalsMask(),
+                GenesisOpenWorld::GetCollectedSpecimensMask(), GenesisOpenWorld::GetCarriedSpecimenIndex());
+            const bool bOldWritten = FFileHelper::SaveStringToFile(Survival3, *ExplorationSavePath);
+            const bool bOldLoaded = LoadExplorationProgress();
+            const bool bOldDefaults = bOldWritten && bOldLoaded && !GenesisOpenWorld::IsWorkbenchRepaired()
+                && GenesisOpenWorld::GetInsulationCount() == 0 && GenesisOpenWorld::GetPurifiedWaterCount() == 0;
+
+            Pawn->SetActorLocation(Bench, false, nullptr, ETeleportType::TeleportPhysics);
+            SetInventoryOpen(false);
+            Capture(TEXT("46-world-workbench"));
+
+            QualificationTrace += FString::Printf(TEXT("Workbench near=%d repair_reject=%d repaired=%d scrap_for_repair=%d repair_call=%d craft_reject=%d insulation=%d cold_tie=%d insulated=%.2f bare=%.2f locked=%d unlocked=%d water_crafted=%d water_tie=%d persist=%d old_defaults=%d\n"),
+                bNear ? 1 : 0, bRepairRejected ? 1 : 0, bRepaired ? 1 : 0, ScrapForRepair, bRepairedCall ? 1 : 0, bCraftRejected ? 1 : 0, bInsulation ? 1 : 0,
+                bColdTie ? 1 : 0, WarmthInsulated, WarmthBare, bLocked ? 1 : 0, bUnlocked ? 1 : 0, bWaterCrafted ? 1 : 0,
+                bWaterTie ? 1 : 0, bPersist ? 1 : 0, bOldDefaults ? 1 : 0);
+            if (!CheckQualification(bNear && bRepairRejected && bRepaired && bCraftRejected, TEXT("CORE-006-F workbench repair consumes salvage or changes nothing"))) return;
+            if (!CheckQualification(bInsulation && bColdTie, TEXT("CORE-006-F insulation crafts exactly and halves polar cold exposure"))) return;
+            if (!CheckQualification(bLocked && bUnlocked && bWaterCrafted && bWaterTie, TEXT("CORE-006-F purified water unlocks from specimen analysis and restores hydration"))) return;
+            if (!CheckQualification(bPersist && bOldDefaults, TEXT("CORE-006-F survival version 4 persists the workbench and older survival saves still load"))) return;
+            Next();
+        }
+        break;
+    case 90:
         SetInventoryOpen(false);
 
         SetAtmospherePreset(0);
@@ -1872,7 +1988,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 90:
+    case 91:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

@@ -871,6 +871,15 @@ bool AGenesisLabGameMode::CollectOrLoadSpecimen()
     if (!Pawn) return false;
     const FVector Loc = Pawn->GetActorLocation();
 
+    // CORE-006-F: [K] uses the Lab 01 workbench when the player is beside it and is not loading a specimen.
+    if (GenesisOpenWorld::IsNearWorkbench(Loc) && GenesisOpenWorld::GetCarriedSpecimenMassKg() <= 0.5)
+    {
+        FString Detail;
+        const bool bUsed = GenesisOpenWorld::TryUseWorkbench(Detail);
+        Message = Detail;
+        return bUsed;
+    }
+
     // 1. If inside Lab 01 or at Field Station 02 Pad and carrying a field specimen, load it onto the authoritative CORE rail!
     const bool bAtLabOrPad = !GenesisOpenWorld::IsOutdoors(Loc) || GenesisOpenWorld::IsNearFieldPad(Loc);
     const double CarriedMass = GenesisOpenWorld::GetCarriedSpecimenMassKg();
@@ -980,6 +989,16 @@ void AGenesisLabGameMode::SetInventoryOpen(bool bOpen)
 }
 void AGenesisLabGameMode::CycleInventorySelection()
 {
+    auto* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+    APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+    if (Pawn && GenesisOpenWorld::IsNearWorkbench(Pawn->GetActorLocation()) && GenesisOpenWorld::IsWorkbenchRepaired())
+    {
+        GenesisOpenWorld::CycleWorkbenchRecipe();
+        Message = GenesisOpenWorld::GetSelectedRecipe() == 0
+            ? TEXT("Workbench recipe: insulation")
+            : TEXT("Workbench recipe: purified water");
+        return;
+    }
     GenesisOpenWorld::CycleInventorySelection();
     Message = FString::Printf(TEXT("Selected inventory stack: %s"), GenesisOpenWorld::GetInventoryResourceName(GenesisOpenWorld::GetSelectedInventoryKind()));
 }

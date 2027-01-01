@@ -115,6 +115,12 @@ struct FStreamState
     double Warmth = 100.0;
     double Hydration = 100.0;
     bool bColdExperienced = false;
+    // CORE-006-F
+    bool bWorkbenchRepaired = false;
+    bool bWaterRecipeUnlocked = false;
+    int32 InsulationCount = 0;
+    int32 PurifiedWaterCount = 0;
+    int32 SelectedRecipe = 0;
 };
 
 FStreamState GStream;
@@ -630,6 +636,11 @@ void ResetStreamingState()
     GStream.Warmth = 100.0;
     GStream.Hydration = 100.0;
     GStream.bColdExperienced = false;
+    GStream.bWorkbenchRepaired = false;
+    GStream.bWaterRecipeUnlocked = false;
+    GStream.InsulationCount = 0;
+    GStream.PurifiedWaterCount = 0;
+    GStream.SelectedRecipe = 0;
     for (FStreamState::FDroppedResourcePile& Pile : GStream.DroppedPiles)
     {
         if (AActor* Visual = Pile.Visual.Get()) Visual->Destroy();
@@ -1780,6 +1791,14 @@ void BuildOpenWorld(
     }
 
 
+    // CORE-006-F: one broken workbench in Lab 01, clear of the authoritative rail.
+    {
+        const double Wx = 120.0, Wy = -250.0, Wz = 0.0;
+        SpawnBox(World, Cube, {Wx, Wy, Wz + 42.0}, {160, 70, 84}, Steel);
+        SpawnBox(World, Cube, {Wx, Wy, Wz + 90.0}, {176, 82, 12}, Wood);
+        SpawnLabel(World, {Wx, Wy, Wz + 140.0}, {0, -90, 0}, TEXT("WORKBENCH  [K]"), 12.f);
+    }
+
     // CORE-006-A: finite resource nodes at existing sites, clear of specimen plinths.
     {
         struct FNodeVisual { double X, Y, Z; int32 Kind; const TCHAR* Label; };
@@ -2224,6 +2243,7 @@ FString GetNearestUncollectedSpecimenSummary(const FVector& LocationCm)
 void MarkSpecimenMeasured(int32 Index, double /*MeasuredMassKg*/)
 {
     if (Index >= 0 && Index < UE_ARRAY_COUNT(FieldSpecimens)) GStream.MeasuredSpecimens.Add(Index);
+    if (GStream.MeasuredSpecimens.Num() > 0) GStream.bWaterRecipeUnlocked = true;
 }
 bool IsSpecimenMeasured(int32 Index) { return GStream.MeasuredSpecimens.Contains(Index); }
 int32 GetMeasuredSpecimenCount() { return GStream.MeasuredSpecimens.Num(); }
@@ -2599,7 +2619,7 @@ FString ExportSurvivalSaveFragment()
     {
         if (GStream.DepletedResourceNodes.Contains(i)) Mask |= (1u << i);
     }
-    Out = FString::Printf(TEXT("survival 3 %d %d %d %d %u %d"),
+    Out = FString::Printf(TEXT("survival 4 %d %d %d %d %u %d"),
         GStream.ScrapMetalCount, GStream.StoneResourceCount, GStream.EnergyCellCount,
         GStream.SelectedInventoryKind, Mask, GStream.DroppedPiles.Num());
     for (const FStreamState::FDroppedResourcePile& Pile : GStream.DroppedPiles)
@@ -2608,6 +2628,12 @@ FString ExportSurvivalSaveFragment()
     }
     Out += FString::Printf(TEXT(" %.3f %.3f"), GStream.Stamina, GStream.EnergyReserve);
     Out += FString::Printf(TEXT(" %.3f %.3f %.3f"), GStream.SurvivalClockSeconds, GStream.Warmth, GStream.Hydration);
+    Out += FString::Printf(TEXT(" %d %d %d %d %d"),
+        GStream.bWorkbenchRepaired ? 1 : 0,
+        GStream.bWaterRecipeUnlocked ? 1 : 0,
+        GStream.InsulationCount,
+        GStream.PurifiedWaterCount,
+        GStream.SelectedRecipe);
     return Out;
 }
 
@@ -2620,7 +2646,7 @@ bool ValidateSurvivalSaveFragment(const TArray<FString>& Tokens, int32 StartInde
         return false;
     }
     int64 Version = 0, Scrap = 0, Stone = 0, Cells = 0, Selected = 0, Mask = 0, Piles = 0;
-    if (!ParseStrictInt64(Tokens[StartIndex + 1], Version) || (Version != 1 && Version != 2 && Version != 3))
+    if (!ParseStrictInt64(Tokens[StartIndex + 1], Version) || (Version != 1 && Version != 2 && Version != 3 && Version != 4))
     {
         OutError = TEXT("unsupported survival version");
         return false;
@@ -2739,6 +2765,63 @@ bool ValidateSurvivalSaveFragment(const TArray<FString>& Tokens, int32 StartInde
         }
         Cursor += 3;
     }
+    if (Version == 4)
+    {
+        if (Cursor + 1 >= Tokens.Num())
+        {
+            OutError = TEXT("stamina and energy missing");
+            return false;
+        }
+        double Stamina = 0.0, Energy = 0.0;
+        if (!ParseStrictDouble(Tokens[Cursor], Stamina) || !ParseStrictDouble(Tokens[Cursor + 1], Energy))
+        {
+            OutError = TEXT("stamina or energy is malformed");
+            return false;
+        }
+        if (Stamina < 0.0 || Stamina > 100.0 || Energy < 0.0 || Energy > 100.0)
+        {
+            OutError = TEXT("stamina or energy out of range");
+            return false;
+        }
+        Cursor += 2;
+        if (Cursor + 2 >= Tokens.Num())
+        {
+            OutError = TEXT("survival clock, warmth or hydration missing");
+            return false;
+        }
+        double Clock = 0.0, Warmth = 0.0, Hydration = 0.0;
+        if (!ParseStrictDouble(Tokens[Cursor], Clock) || !ParseStrictDouble(Tokens[Cursor + 1], Warmth) || !ParseStrictDouble(Tokens[Cursor + 2], Hydration))
+        {
+            OutError = TEXT("survival clock, warmth or hydration is malformed");
+            return false;
+        }
+        if (Clock < 0.0 || Warmth < 0.0 || Warmth > 100.0 || Hydration < 0.0 || Hydration > 100.0)
+        {
+            OutError = TEXT("survival clock, warmth or hydration out of range");
+            return false;
+        }
+        Cursor += 3;
+        if (Cursor + 4 >= Tokens.Num())
+        {
+            OutError = TEXT("workbench state missing");
+            return false;
+        }
+        int64 Repaired = 0, Unlocked = 0, Insulation = 0, Water = 0, Recipe = 0;
+        if (!ParseStrictInt64(Tokens[Cursor], Repaired) || !ParseStrictInt64(Tokens[Cursor + 1], Unlocked) ||
+            !ParseStrictInt64(Tokens[Cursor + 2], Insulation) || !ParseStrictInt64(Tokens[Cursor + 3], Water) ||
+            !ParseStrictInt64(Tokens[Cursor + 4], Recipe))
+        {
+            OutError = TEXT("workbench state is malformed");
+            return false;
+        }
+        if ((Repaired != 0 && Repaired != 1) || (Unlocked != 0 && Unlocked != 1) ||
+            Insulation < 0 || Insulation > 1000 || Water < 0 || Water > 1000 || Recipe < 0 || Recipe > 1)
+        {
+            OutError = TEXT("workbench state out of range");
+            return false;
+        }
+        Cursor += 5;
+    }
     if (Cursor != Tokens.Num())
     {
         OutError = TEXT("unexpected trailing survival data");
@@ -2774,7 +2857,7 @@ void ApplySurvivalSaveFragment(const TArray<FString>& Tokens, int32 StartIndex)
         Cursor += 5;
     }
     const int64 Version = FCString::Atoi64(*Tokens[StartIndex + 1]);
-    if ((Version == 2 || Version == 3) && Cursor + 1 < Tokens.Num())
+    if ((Version == 2 || Version == 3 || Version == 4) && Cursor + 1 < Tokens.Num())
     {
         GStream.Stamina = FMath::Clamp(FCString::Atod(*Tokens[Cursor]), 0.0, 100.0);
         GStream.EnergyReserve = FMath::Clamp(FCString::Atod(*Tokens[Cursor + 1]), 0.0, 100.0);
@@ -2785,12 +2868,13 @@ void ApplySurvivalSaveFragment(const TArray<FString>& Tokens, int32 StartIndex)
         GStream.Stamina = 100.0;
         GStream.EnergyReserve = 100.0;
     }
-    if (Version == 3 && Cursor + 2 < Tokens.Num())
+    if ((Version == 3 || Version == 4) && Cursor + 2 < Tokens.Num())
     {
         GStream.SurvivalClockSeconds = FMath::Max(0.0, FCString::Atod(*Tokens[Cursor]));
         GStream.Warmth = FMath::Clamp(FCString::Atod(*Tokens[Cursor + 1]), 0.0, 100.0);
         GStream.Hydration = FMath::Clamp(FCString::Atod(*Tokens[Cursor + 2]), 0.0, 100.0);
         GStream.bColdExperienced = GStream.Warmth < 99.5;
+        Cursor += 3;
     }
     else
     {
@@ -2798,6 +2882,22 @@ void ApplySurvivalSaveFragment(const TArray<FString>& Tokens, int32 StartIndex)
         GStream.Warmth = 100.0;
         GStream.Hydration = 100.0;
         GStream.bColdExperienced = false;
+    }
+    if (Version == 4 && Cursor + 4 < Tokens.Num())
+    {
+        GStream.bWorkbenchRepaired = FCString::Atoi(*Tokens[Cursor]) != 0;
+        GStream.bWaterRecipeUnlocked = FCString::Atoi(*Tokens[Cursor + 1]) != 0;
+        GStream.InsulationCount = FCString::Atoi(*Tokens[Cursor + 2]);
+        GStream.PurifiedWaterCount = FCString::Atoi(*Tokens[Cursor + 3]);
+        GStream.SelectedRecipe = FCString::Atoi(*Tokens[Cursor + 4]);
+    }
+    else
+    {
+        GStream.bWorkbenchRepaired = false;
+        GStream.bWaterRecipeUnlocked = false;
+        GStream.InsulationCount = 0;
+        GStream.PurifiedWaterCount = 0;
+        GStream.SelectedRecipe = 0;
     }
     GStream.CellRechargeCredit = 0.0;
 }
@@ -2817,6 +2917,11 @@ void ApplyDefaultSurvivalState()
     GStream.Warmth = 100.0;
     GStream.Hydration = 100.0;
     GStream.bColdExperienced = false;
+    GStream.bWorkbenchRepaired = false;
+    GStream.bWaterRecipeUnlocked = false;
+    GStream.InsulationCount = 0;
+    GStream.PurifiedWaterCount = 0;
+    GStream.SelectedRecipe = 0;
 }
 
 
@@ -2849,6 +2954,11 @@ void RestoreVitalsToFull()
     GStream.Warmth = 100.0;
     GStream.Hydration = 100.0;
     GStream.bColdExperienced = false;
+    GStream.bWorkbenchRepaired = false;
+    GStream.bWaterRecipeUnlocked = false;
+    GStream.InsulationCount = 0;
+    GStream.PurifiedWaterCount = 0;
+    GStream.SelectedRecipe = 0;
 }
 
 bool CanSprint() { return GStream.Stamina > 0.001 && GStream.EnergyReserve > 0.001; }
@@ -2967,8 +3077,14 @@ void UpdateEnvironment(double DeltaSeconds, const FVector& PlayerLocationCm, boo
     }
     else if (IsPolarColdZone(PlayerLocationCm))
     {
-        GStream.Warmth = FMath::Max(0.0, GStream.Warmth - PolarColdPerSecond * Dt);
+        const double ColdRate = GStream.InsulationCount > 0 ? PolarColdPerSecond * 0.5 : PolarColdPerSecond;
+        GStream.Warmth = FMath::Max(0.0, GStream.Warmth - ColdRate * Dt);
         GStream.bColdExperienced = true;
+    }
+    if (GStream.PurifiedWaterCount > 0 && GStream.Hydration < 40.0 && !IsMountainStreamWater(PlayerLocationCm))
+    {
+        GStream.PurifiedWaterCount -= 1;
+        GStream.Hydration = FMath::Min(MaxEnvironmentValue, GStream.Hydration + 40.0);
     }
     GStream.Warmth = FMath::Clamp(GStream.Warmth, 0.0, MaxEnvironmentValue);
     GStream.Hydration = FMath::Clamp(GStream.Hydration, 0.0, MaxEnvironmentValue);
@@ -3011,6 +3127,86 @@ bool DescribeDroppedPileVisual(int32 Index, FString& OutDetail)
     OutDetail = FString::Printf(TEXT("mobility=%s material=%s graphite=%d"),
         bStatic ? TEXT("Static") : TEXT("Movable"), *MatName, bGraphite ? 1 : 0);
     return bStatic && bGraphite;
+}
+
+
+bool IsNearWorkbench(const FVector& LocationCm)
+{
+    return !IsOutdoors(LocationCm) && FVector2D::Distance(FVector2D(LocationCm.X, LocationCm.Y), FVector2D(120.0, -250.0)) <= 280.0;
+}
+
+bool IsWorkbenchRepaired() { return GStream.bWorkbenchRepaired; }
+bool IsWaterRecipeUnlocked() { return GStream.bWaterRecipeUnlocked || GStream.MeasuredSpecimens.Num() > 0; }
+int32 GetInsulationCount() { return GStream.InsulationCount; }
+int32 GetPurifiedWaterCount() { return GStream.PurifiedWaterCount; }
+int32 GetSelectedRecipe() { return GStream.SelectedRecipe; }
+
+void SetWorkbenchRepaired(bool bRepaired) { GStream.bWorkbenchRepaired = bRepaired; }
+void SetInsulationCount(int32 Count) { GStream.InsulationCount = FMath::Max(0, Count); }
+void SetPurifiedWaterCount(int32 Count) { GStream.PurifiedWaterCount = FMath::Max(0, Count); }
+
+void CycleWorkbenchRecipe()
+{
+    GStream.SelectedRecipe = (GStream.SelectedRecipe + 1) % 2;
+}
+
+bool TryUseWorkbench(FString& OutDetail)
+{
+    if (!GStream.bWorkbenchRepaired)
+    {
+        if (GStream.ScrapMetalCount < 1)
+        {
+            OutDetail = TEXT("Workbench repair needs 1 scrap metal. Nothing changed.");
+            return false;
+        }
+        GStream.ScrapMetalCount -= 1;
+        GStream.bWorkbenchRepaired = true;
+        OutDetail = TEXT("Workbench repaired with 1 scrap metal. [Y] selects a recipe, [K] crafts.");
+        return true;
+    }
+
+    if (GStream.SelectedRecipe == 0)
+    {
+        if (GStream.ScrapMetalCount < 1 || GStream.StoneResourceCount < 1)
+        {
+            OutDetail = TEXT("Insulation needs 1 scrap metal and 1 stone. Nothing changed.");
+            return false;
+        }
+        GStream.ScrapMetalCount -= 1;
+        GStream.StoneResourceCount -= 1;
+        GStream.InsulationCount += 1;
+        OutDetail = TEXT("Crafted insulation. Polar cold exposure is halved while insulation is carried.");
+        return true;
+    }
+
+    if (!IsWaterRecipeUnlocked())
+    {
+        OutDetail = TEXT("Purified-water recipe is locked until a specimen is analyzed on the CORE rail. Nothing changed.");
+        return false;
+    }
+    if (GStream.StoneResourceCount < 1 || GStream.EnergyCellCount < 1)
+    {
+        OutDetail = TEXT("Purified water needs 1 stone and 1 energy cell. Nothing changed.");
+        return false;
+    }
+    GStream.StoneResourceCount -= 1;
+    GStream.EnergyCellCount -= 1;
+    GStream.PurifiedWaterCount += 1;
+    OutDetail = TEXT("Crafted purified-water supply. It restores hydration when water is low.");
+    return true;
+}
+
+FString GetWorkbenchSummary(const FVector& LocationCm)
+{
+    if (!IsNearWorkbench(LocationCm)) return FString();
+    if (!GStream.bWorkbenchRepaired)
+    {
+        return TEXT("WORKBENCH BROKEN   [K] REPAIR WITH 1 SCRAP");
+    }
+    const TCHAR* Recipe = GStream.SelectedRecipe == 0 ? TEXT("INSULATION") : TEXT("PURIFIED WATER");
+    return FString::Printf(TEXT("WORKBENCH READY   RECIPE %s   [Y] SELECT   [K] CRAFT   INSULATION %d   WATER %d%s"),
+        Recipe, GStream.InsulationCount, GStream.PurifiedWaterCount,
+        IsWaterRecipeUnlocked() ? TEXT("") : TEXT("   WATER RECIPE LOCKED"));
 }
 
 } // namespace GenesisOpenWorld
