@@ -1,4 +1,8 @@
-# GENESIS CORE-005 Cumulative Summary Report (Increments A through U)
+# GENESIS CORE-005 Cumulative Summary Report (Increments A through Z)
+
+- **Classification**: **CORE005_OPEN_WORLD_PASS_BOUNDED**
+- **Closure baseline**: CORE-005-Z, commit 4525b90. Z was the final content increment; this closeout adds no game content.
+- **Testing**: This bounded pass rests on automated qualification. **No human playtest has happened. No DualShock 3 hardware check has happened.**
 
 ## Overview
 GENESIS CORE-005 expands the qualified CORE-004-A first-person graphite laboratory (Lab 01) into a continuous, chunk-streamed, strictly achromatic grayscale open world built on Unreal Engine 5.8 (GenesisBenchmark) while preserving **198/198 protected CORE/R8/scheduler/Graphite baseline files** with **0 violations** across every increment.
@@ -9,7 +13,7 @@ GENESIS CORE-005 expands the qualified CORE-004-A first-person graphite laborato
 - **Protected Source Baselines**: **198/198 PASS** (0 violations) via canonical PROTECTED_SOURCE_COMPARISON.csv
 - **Grayscale Purity**: **100% PASS** (0 non-grayscale pixels; 38/38 D3D12 screenshots in Editor & Packaged CORE-005-Z)
 
-## World Sites (21 Connected Landmarks)
+## World Sites (26 Connected Landmarks)
 1. **LAB 01 — AUTHORITATIVE LABORATORY** (0, 0, Z=0 m): Frozen CORE inertia rail, vaulted west portal, rooftop observatory stairs.
 2. **MONOLITH ARRAY** (-5800, 0): Standing graphite survey monoliths outside the west portal.
 3. **OBSERVATION RIDGE** (-11500, -1400): Elevated western ridgeline overlook.
@@ -41,7 +45,7 @@ GENESIS CORE-005 expands the qualified CORE-004-A first-person graphite laborato
 - **Move / Look**: WASD + Mouse (or Sony DualShock 3 Left/Right Stick via RawInput)
 - **Authoritative CORE Physics**: [1] Spawn/Remove | [2] Mass 1/2 kg | [3] Impulse | [4] Authoritative Save/Restore | [Space] Play/Pause | [P] Step Tick | [N] Single-step (kept on N) | [R] Reset
 - **Open-World Navigation**: [T]/[Tab] Cycle Waypoint | [U] Next Undiscovered Site | [G] In-World Tactical Survey Map | [Enter]/[H] Fast Travel to Surveyed Site
-- **Field Research & Specimens**: [J] Read Survey Terminal Lore (26 logs) | [K] Collect Field Specimen / Load Carried Specimen onto Authoritative CORE Rail at Lab 01 or Field Pad 02 | [C] Specimen Catalog Overlay (6 specimens, collected & CORE-measured status) | [B] Survey Progress summary (sites and specimens)
+- **Field Research & Specimens**: [J] Read Survey Terminal Lore (26 logs) | [K] Collect Field Specimen / Load Carried Specimen onto Authoritative CORE Rail at Lab 01 or Field Pad 02 | [C] Specimen Catalog Overlay (18 specimens, collected & CORE-measured status, nearest uncollected specimen) | [B] Survey Progress summary (sites and specimens, nearest unsurveyed site and nearest uncollected specimen)
 - **Visuals, Save & Help**: [V] Grayscale Atmosphere Preset | [L] Visual-only grayscale sun cycle (moved from [N] in CORE-005-S) | [F2] Graphics Preset (Performance default / Quality Lumen+VSM+TSR) | [F6]/[F7] Lightweight Exploration Save/Load (separate from authoritative CORE save/restore; persists transform, discovered sites, logs, and specimens) | [F1] Controls Help | [Esc] Pause Menu
 
 ## Increment History, FPS & Build Inventory (A-Z)
@@ -84,3 +88,15 @@ GENESIS CORE-005 expands the qualified CORE-004-A first-person graphite laborato
 3. **Human Playtest Pending (NOT claimed done)**: Launch G:\GENESIS\PLAYABLE\CORE005_Z\Launch GENESIS.cmd to playtest all 26 sites, [K] specimen collection & CORE rail loading, [C] Specimen Catalog, [F1] Controls Help, [G] Survey Map, [F2] Perf/Quality, and [F6]/[F7] exploration save/load.
 4. **Physical DualShock 3 Hardware Check Pending (NOT claimed done)**: Connect Sony DualShock 3 (USB\VID_054C&PID_0268) to confirm native hardware input.
 5. **PLAYABLE\CORE005_S_obstructed_view is a discarded 546 MB package from the first CORE-005-S camera. It is left on disk and is not a shipped build.**
+
+## Final Closure
+
+- **CORE-005 is closed at Z.** The completed world contains 26 sites, 26 survey logs and 18 specimens. No rebuild was needed for this documentation closeout; the final build remains G:\GENESIS\PLAYABLE\CORE005_Z.
+- **Final qualification**: CORE-005-Z NullRHI, D3D12 editor and packaged runs passed. The packaged build measured 227.9167 FPS (CONTAMINATED), above the 65 FPS target. The final binding audit reported 31 mapped actions, 31 bound actions, 0 unbound actions and 0 key conflicts.
+- **Controls history**: Before CORE-005-R, several exploration actions were mapped in DefaultInput.ini but were not bound in character code. They worked only through automated qualification. CORE-005-R bound them, and CORE-005-S added the runtime binding audit.
+- **Performance bounds**: Earlier increments A through E were about 27–28 FPS. M (57.58 FPS), N (62.03 FPS) and P (63.55 FPS) were also below 65 FPS. The final Z result is labeled CONTAMINATED; the preceding Y increment measured 234.79 FPS under QUIET conditions. These results do not establish performance on other hardware.
+- **Portable export**: G:\GENESIS\EXPORTS\GENESIS_CORE005_PORTABLE.zip covers A through Z (source, configs, scripts and evidence; no PLAYABLE builds). Its size, file count and SHA-256 are recorded separately in G:\GENESIS\EXPORTS\GENESIS_CORE005_EXPORT_VERIFICATION.json. The previous A–U export is retained as G:\GENESIS\EXPORTS\GENESIS_CORE005_PORTABLE_AU.zip, and the earlier A–I export as G:\GENESIS\EXPORTS\GENESIS_CORE005_PORTABLE_AI.zip. Exports are local and are not committed to git.
+- **Human testing**: No human playtest has happened. No DualShock 3 hardware check has happened.
+- **Next phase**: EVIDENCE\CORE006_PLAN.md proposes the survival and resources phase. It is planning only.
+
+**Final classification**: **CORE005_OPEN_WORLD_PASS_BOUNDED**
