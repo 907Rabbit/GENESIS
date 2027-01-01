@@ -52,6 +52,7 @@ constexpr FLandmark Landmarks[] = {
     { TEXT("VAULTED ARCHIVE READING ROOM"), 8000.0, 36000.0, 3000.0 },
     { TEXT("ANNULAR CONTROL GALLERY"), 42000.0, -22000.0, 3000.0 },
     { TEXT("TERRACED SPECIMEN LABORATORY"), -46000.0, -14000.0, 3000.0 },
+    { TEXT("COLLAPSED STACK ALLEY"), 46000.0, 24000.0, 3000.0 },
 };
 
 struct FStreamState
@@ -483,6 +484,8 @@ double SampleTerrainHeightCm(double X, double Y)
         Z = FMath::Lerp(400.0, Z, SmoothStep(1800.0, 3400.0, CtrlD));
         const double LabD = FVector2D::Distance(FVector2D(X, Y), FVector2D(-46000.0, -14000.0));
         Z = FMath::Lerp(600.0, Z, SmoothStep(1800.0, 3400.0, LabD));
+        const double AlleyD = FVector2D::Distance(FVector2D(X, Y), FVector2D(46000.0, 24000.0));
+        Z = FMath::Lerp(200.0, Z, SmoothStep(1800.0, 3400.0, AlleyD));
         if (Y > 19600.0 && Y < 31200.0)
         {
             const double CondDx = FMath::Abs(X - (-2200.0));
@@ -1639,6 +1642,37 @@ void BuildOpenWorld(
         SpawnLabel(World, {Lx - 520.0, Ly - 1600.0, Lz + 280.0}, {0, -90, 0}, TEXT("TERRACED SPECIMEN LABORATORY  /  +6.0 M"), 18.f);
     }
 
+
+    // 8f15. CORE-005-X: Site #24 COLLAPSED STACK ALLEY (+46000, +24000, Z = +200 cm) - Ruined stacked street (HISM-batched)
+    {
+        const double Ax = 46000.0, Ay = 24000.0, Az = 200.0;
+        SpawnBox(World, Cube, {Ax, Ay, Az - 22.0}, {1800, 4200, 44}, Concrete);
+        for (int32 Side = -1; Side <= 1; Side += 2)
+        {
+            for (int32 Bay = -3; Bay <= 3; ++Bay)
+            {
+                const double By = Ay + Bay * 520.0;
+                const double Height = 620.0 + ((Bay + 3) % 3) * 180.0;
+                SpawnBox(World, Cube, {Ax + Side * 760.0, By, Az + Height * 0.5}, {180, 420, Height}, Stone);
+                if ((Bay % 2) == 0)
+                {
+                    SpawnBox(World, Cube, {Ax + Side * 620.0, By, Az + Height - 40.0}, {280, 360, 28}, Concrete);
+                }
+            }
+        }
+        // Broken floor slabs and fallen blocks along the alley
+        SpawnBox(World, Cube, {Ax - 180.0, Ay - 200.0, Az + 18.0}, {260, 180, 36}, Concrete, true, FRotator(0, 18.0, 0));
+        SpawnBox(World, Cube, {Ax + 220.0, Ay + 640.0, Az + 22.0}, {220, 160, 44}, Stone, true, FRotator(0, -24.0, 8.0));
+        SpawnBox(World, Cube, {Ax - 80.0, Ay + 1280.0, Az + 16.0}, {300, 140, 32}, Concrete, true, FRotator(0, 32.0, 0));
+        // Partial upper span across the alley
+        SpawnBox(World, Cube, {Ax, Ay + 900.0, Az + 780.0}, {900, 80, 36}, Steel);
+        SpawnBox(World, Cube, {Ax + 260.0, Ay - 1450.0, Az + 42.0}, {60, 60, 84}, Steel);
+        SpawnBox(World, Cube, {Ax + 260.0, Ay - 1450.0, Az + 100.0}, {36, 36, 36}, Concrete, true, FRotator(0, 45.0, 0));
+        SpawnLabel(World, {Ax + 260.0, Ay - 1450.0, Az + 145.0}, {0, -90, 0}, TEXT("SPECIMEN 16: COLLAPSED STACK FRAGMENT (1 KG) [K]"), 10.f);
+        SpawnLamp(World, {Ax, Ay, Az + 900.0}, 2400.f, 2.6f);
+        SpawnLabel(World, {Ax - 420.0, Ay - 1700.0, Az + 280.0}, {0, -90, 0}, TEXT("COLLAPSED STACK ALLEY  /  +2.0 M"), 18.f);
+    }
+
     // 8g. CORE-005-I: 10 Discoverable Scientific Survey Terminals (all HISM-batched) & Ambient Graphite Dust Weather
     {
         for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
@@ -1836,6 +1870,7 @@ FVector GetFastTravelLocationCm(int32 SiteIndex)
     case 20: return FVector(8000.0, 34450.0, 500.0 + 100.0); // VAULTED ARCHIVE READING ROOM
     case 21: return FVector(42000.0, -23550.0, 400.0 + 100.0); // ANNULAR CONTROL GALLERY
     case 22: return FVector(-46000.0, -15550.0, 600.0 + 100.0); // TERRACED SPECIMEN LABORATORY
+    case 23: return FVector(46000.0, 22450.0, 200.0 + 100.0); // COLLAPSED STACK ALLEY
     default: return FVector(-335.0, -180.0, 94.0);
     }
 }
@@ -1866,6 +1901,7 @@ constexpr const TCHAR* SurveyLogBodies[] = {
     TEXT("LOG 21 / VAULTED ARCHIVE READING ROOM: North reading room with arched ribs, tall archive stacks on both sides of the aisle, reading tables and a 1 kg folio."),
     TEXT("LOG 22 / ANNULAR CONTROL GALLERY: Southeast circular control room with a ring of operator consoles, an upper gallery, a suspended central core and a 1 kg core sample."),
     TEXT("LOG 23 / TERRACED SPECIMEN LABORATORY: Southwest laboratory with a central stair, side work benches, bookshelf stacks and a 1 kg sample slide."),
+    TEXT("LOG 24 / COLLAPSED STACK ALLEY: Northeast ruined street with stacked broken floors, fallen slabs and a 1 kg stack fragment."),
 };
 } // namespace
 
@@ -1963,6 +1999,7 @@ constexpr FFieldSpecimen FieldSpecimens[] = {
     { TEXT("READING ROOM FOLIO"), 8260.0, 34550.0, 1.0 },
     { TEXT("CONTROL GALLERY CORE SAMPLE"), 42260.0, -23450.0, 1.0 },
     { TEXT("LABORATORY SAMPLE SLIDE"), -45740.0, -15450.0, 1.0 },
+    { TEXT("COLLAPSED STACK FRAGMENT"), 46260.0, 22550.0, 1.0 },
 };
 } // namespace
 
