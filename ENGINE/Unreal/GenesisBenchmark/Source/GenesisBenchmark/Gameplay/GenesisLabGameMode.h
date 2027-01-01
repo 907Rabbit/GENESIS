@@ -81,6 +81,7 @@ public:
     int32 GetInstancedBatchCount() const;
     int32 GetTotalStaticInstances() const;
     void ToggleGraphicsPreset();
+    void ToggleSurvivalMode();
     void SetGraphicsPreset(bool bQuality);
     bool IsQualityGraphicsPreset() const { return bQualityGraphics; }
     FString GetGraphicsPresetName() const { return bQualityGraphics ? TEXT("QUALITY") : TEXT("PERFORMANCE"); }

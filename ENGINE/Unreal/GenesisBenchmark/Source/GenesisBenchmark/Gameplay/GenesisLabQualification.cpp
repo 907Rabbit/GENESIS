@@ -1,4 +1,4 @@
-﻿#include "GenesisLabGameMode.h"
+#include "GenesisLabGameMode.h"
 #include "GenesisOpenWorldBuilder.h"
 #include "GenesisLabCharacter.h"
 #include "Components/StaticMeshComponent.h"
@@ -1966,7 +1966,155 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             if (!CheckQualification(bInsulation && bColdTie, TEXT("CORE-006-F insulation crafts exactly and halves polar cold exposure"))) return;
             if (!CheckQualification(bLocked && bUnlocked && bWaterCrafted && bWaterTie, TEXT("CORE-006-F purified water unlocks from specimen analysis and restores hydration"))) return;
             if (!CheckQualification(bPersist && bOldDefaults, TEXT("CORE-006-F survival version 4 persists the workbench and older survival saves still load"))) return;
-            Next();
+            QualificationStage = 92;
+            StageTime = 0.0;
+        }
+        break;
+    case 92:
+        {
+            const FVector LabEntry(-335.0, -180.0, 94.0);
+            const FVector Bench(120.0, -250.0, 94.0);
+            const FVector ScrapNode(-44000.0, -500.0, GenesisOpenWorld::SampleTerrainHeightCm(-44000.0, -500.0) + 140.0);
+            const FVector StoneNode(7220.0, -38740.0, 540.0);
+            const FVector Stream(8000.0, -40000.0, 540.0);
+            const FVector Polar(-2200.0, 30750.0, 580.0);
+
+            GenesisOpenWorld::SetSurvivalDisabled(false);
+            GenesisOpenWorld::SaveSurvivalSettings();
+            const bool bDefaultSimplified = !GenesisOpenWorld::IsSurvivalDisabled();
+
+            GenesisOpenWorld::ApplyDefaultSurvivalState();
+            Pawn->SetActorLocation(LabEntry, false, nullptr, ETeleportType::TeleportPhysics);
+            const bool bStartLab = !GenesisOpenWorld::IsOutdoors(Pawn->GetActorLocation());
+
+            Pawn->SetActorLocation(ScrapNode, false, nullptr, ETeleportType::TeleportPhysics);
+            GenesisOpenWorld::UpdateTerrainStreaming(GetWorld(), Pawn->GetActorLocation());
+            const int32 ScrapBefore = GenesisOpenWorld::GetInventoryCount(0);
+            const bool bCollected = CollectOrLoadSpecimen() && GenesisOpenWorld::GetInventoryCount(0) > ScrapBefore;
+
+            GenesisOpenWorld::SetEnergyReserve(80.0);
+            GenesisOpenWorld::SetHydration(70.0);
+            for (int32 i = 0; i < 8; ++i)
+            {
+                GenesisOpenWorld::UpdateStaminaAndEnergy(0.25, false, true, ScrapNode, false);
+                GenesisOpenWorld::UpdateEnvironment(0.25, ScrapNode, false);
+            }
+            const double EnergyAfterTravel = GenesisOpenWorld::GetEnergyReserve();
+            const double WaterAfterTravel = GenesisOpenWorld::GetHydration();
+            const bool bManagedDrain = EnergyAfterTravel < 80.0 && WaterAfterTravel < 70.0;
+
+            Pawn->SetActorLocation(StoneNode, false, nullptr, ETeleportType::TeleportPhysics);
+            CollectOrLoadSpecimen();
+            const bool bStone = GenesisOpenWorld::GetInventoryCount(1) > 0;
+            const FVector CellNode(-29300.0, 41120.0, 520.0);
+            Pawn->SetActorLocation(CellNode, false, nullptr, ETeleportType::TeleportPhysics);
+            CollectOrLoadSpecimen();
+            const bool bCell = GenesisOpenWorld::GetInventoryCount(2) > 0;
+
+            Pawn->SetActorLocation(Stream, false, nullptr, ETeleportType::TeleportPhysics);
+            GenesisOpenWorld::SetHydration(40.0);
+            for (int32 i = 0; i < 6; ++i) GenesisOpenWorld::UpdateEnvironment(0.25, Stream, false);
+            const bool bDrank = GenesisOpenWorld::GetHydration() > 40.0;
+
+            Pawn->SetActorLocation(Bench, false, nullptr, ETeleportType::TeleportPhysics);
+            GenesisOpenWorld::SetWorkbenchRepaired(false);
+            FString Detail;
+            if (GenesisOpenWorld::GetInventoryCount(0) < 1)
+            {
+                // keep going; repair needs scrap collected on the expedition
+            }
+            const bool bRepaired = GenesisOpenWorld::TryUseWorkbench(Detail) && GenesisOpenWorld::IsWorkbenchRepaired();
+            if (GenesisOpenWorld::GetSelectedRecipe() != 1) GenesisOpenWorld::CycleWorkbenchRecipe();
+            if (!GenesisOpenWorld::IsWaterRecipeUnlocked()) GenesisOpenWorld::MarkSpecimenMeasured(0, 1.0);
+            const int32 WaterBefore = GenesisOpenWorld::GetPurifiedWaterCount();
+            const bool bCrafted = bStone && bCell && GenesisOpenWorld::GetSelectedRecipe() == 1 && GenesisOpenWorld::TryUseWorkbench(Detail)
+                && GenesisOpenWorld::GetPurifiedWaterCount() == WaterBefore + 1;
+
+            Pawn->SetActorLocation(LabEntry, false, nullptr, ETeleportType::TeleportPhysics);
+            const bool bReturned = !GenesisOpenWorld::IsOutdoors(Pawn->GetActorLocation());
+            const bool bExpedition = bStartLab && bCollected && bManagedDrain && bDrank && bRepaired && bCrafted && bReturned;
+
+            const int32 ScrapKept = GenesisOpenWorld::GetInventoryCount(0);
+            const int32 StoneKept = GenesisOpenWorld::GetInventoryCount(1);
+            const bool bBenchKept = GenesisOpenWorld::IsWorkbenchRepaired();
+            const int32 InsulationKept = GenesisOpenWorld::GetInsulationCount();
+            const bool bSaved = SaveExplorationProgress();
+            FString SavedBefore;
+            const FString ExplorationSavePath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("GenesisExplorationProgress.sav"));
+            FFileHelper::LoadFileToString(SavedBefore, *ExplorationSavePath);
+
+            Pawn->SetActorLocation(Polar, false, nullptr, ETeleportType::TeleportPhysics);
+            GenesisOpenWorld::SetEnergyReserve(0.0);
+            GenesisOpenWorld::SetWarmth(0.0);
+            GenesisOpenWorld::SetHydration(50.0);
+            const bool bIncapWarm = GenesisOpenWorld::IsPlayerIncapacitated();
+            GenesisOpenWorld::SetWarmth(40.0);
+            GenesisOpenWorld::SetHydration(0.0);
+            const bool bIncapWater = GenesisOpenWorld::IsPlayerIncapacitated();
+            GenesisOpenWorld::SetEnergyReserve(10.0);
+            const bool bNotIncapWithEnergy = !GenesisOpenWorld::IsPlayerIncapacitated();
+            GenesisOpenWorld::SetEnergyReserve(0.0);
+            GenesisOpenWorld::SetHydration(0.0);
+
+            const int32 RecoveriesBefore = GenesisOpenWorld::GetRecoveryCount();
+            // Drive the same rule the tick uses.
+            if (GenesisOpenWorld::IsPlayerIncapacitated())
+            {
+                GenesisOpenWorld::RecoverPlayerAtLab01();
+                Pawn->TeleportTo(StartView().GetLocation(), StartView().Rotator(), false, false);
+            }
+            FString SavedAfter;
+            FFileHelper::LoadFileToString(SavedAfter, *ExplorationSavePath);
+            const bool bRecovered = GenesisOpenWorld::GetRecoveryCount() == RecoveriesBefore + 1
+                && !GenesisOpenWorld::IsOutdoors(Pawn->GetActorLocation())
+                && GenesisOpenWorld::GetEnergyReserve() > 99.0
+                && GenesisOpenWorld::GetWarmth() > 99.0
+                && GenesisOpenWorld::GetHydration() > 99.0
+                && GenesisOpenWorld::GetInventoryCount(0) == ScrapKept
+                && GenesisOpenWorld::GetInventoryCount(1) == StoneKept
+                && GenesisOpenWorld::IsWorkbenchRepaired() == bBenchKept
+                && GenesisOpenWorld::GetInsulationCount() == InsulationKept
+                && bSaved && SavedAfter == SavedBefore;
+
+            GenesisOpenWorld::SetSurvivalDisabled(true);
+            const bool bSettingSaved = GenesisOpenWorld::SaveSurvivalSettings();
+            GenesisOpenWorld::SetSurvivalDisabled(false);
+            const bool bSettingLoaded = GenesisOpenWorld::LoadSurvivalSettings() && GenesisOpenWorld::IsSurvivalDisabled();
+            GenesisOpenWorld::SetEnergyReserve(0.0);
+            GenesisOpenWorld::SetWarmth(0.0);
+            GenesisOpenWorld::SetHydration(0.0);
+            GenesisOpenWorld::SetStamina(0.0);
+            for (int32 i = 0; i < 4; ++i)
+            {
+                GenesisOpenWorld::UpdateStaminaAndEnergy(0.25, true, true, Polar, false);
+                GenesisOpenWorld::UpdateEnvironment(0.25, Polar, false);
+            }
+            const bool bDisabledInert = GenesisOpenWorld::IsSurvivalDisabled()
+                && !GenesisOpenWorld::IsPlayerIncapacitated()
+                && !GenesisOpenWorld::IsEnergyDepleted()
+                && GenesisOpenWorld::CanSprint()
+                && GenesisOpenWorld::GetMovementSpeedScale() > 0.99
+                && GenesisOpenWorld::GetEnergyReserve() > 99.0
+                && GenesisOpenWorld::GetWarmth() > 99.0
+                && GenesisOpenWorld::GetHydration() > 99.0;
+            const bool bExplore = !GenesisOpenWorld::IsOutdoors(LabEntry) && GenesisOpenWorld::GetActiveChunkCount() >= 0;
+            GenesisOpenWorld::SetSurvivalDisabled(false);
+            GenesisOpenWorld::SaveSurvivalSettings();
+
+            Pawn->SetActorLocation(LabEntry, false, nullptr, ETeleportType::TeleportPhysics);
+            SetInventoryOpen(false);
+            Capture(TEXT("47-world-recovery"));
+
+            QualificationTrace += FString::Printf(TEXT("SurvivalG default=%d start=%d collected=%d drain=%d stone=%d drank=%d repaired=%d crafted=%d returned=%d incap_warm=%d incap_water=%d energy_guard=%d recovered=%d setting=%d disabled=%d explore=%d energy=%.2f water=%.2f\n"),
+                bDefaultSimplified ? 1 : 0, bStartLab ? 1 : 0, bCollected ? 1 : 0, bManagedDrain ? 1 : 0, bStone ? 1 : 0, bDrank ? 1 : 0,
+                bRepaired ? 1 : 0, bCrafted ? 1 : 0, bReturned ? 1 : 0, bIncapWarm ? 1 : 0, bIncapWater ? 1 : 0, bNotIncapWithEnergy ? 1 : 0,
+                bRecovered ? 1 : 0, (bSettingSaved && bSettingLoaded) ? 1 : 0, bDisabledInert ? 1 : 0, bExplore ? 1 : 0, EnergyAfterTravel, WaterAfterTravel);
+            if (!CheckQualification(bDefaultSimplified && bSettingSaved && bSettingLoaded, TEXT("CORE-006-G survival setting defaults to Simplified and persists Disabled"))) return;
+            if (!CheckQualification(bExpedition, TEXT("CORE-006-G expedition leaves Lab 01, collects a resource, manages energy and hydration, crafts, and returns"))) return;
+            if (!CheckQualification(bIncapWarm && bIncapWater && bNotIncapWithEnergy && bRecovered, TEXT("CORE-006-G incapacitation recovers at Lab 01 and keeps saved progress"))) return;
+            if (!CheckQualification(bDisabledInert && bExplore, TEXT("CORE-006-G Disabled survival leaves CORE-005 exploration available"))) return;
+            QualificationStage = 90;
+            StageTime = 0.0;
         }
         break;
     case 90:

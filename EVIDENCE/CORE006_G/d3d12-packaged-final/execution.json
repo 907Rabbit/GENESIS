@@ -1,0 +1,27 @@
+{
+    "executable":  "G:\\GENESIS\\PLAYABLE\\CORE006_G\\Windows\\GenesisBenchmark\\Binaries\\Win64\\GenesisBenchmark.exe",
+    "executable_sha256":  "F0789054F7E9CD71E6071F8DC77B8F101DE32DCBD0A6DAD207DEECC4BA40B797",
+    "arguments":  [
+                      "-game",
+                      "-unattended",
+                      "-nosplash",
+                      "-NoSound",
+                      "-stdout",
+                      "-FullStdOutLogOutput",
+                      "-DDC=NoZenLocalFallback",
+                      "-UserDir=\"G:\\GENESIS\\EVIDENCE\\CORE006_G\\d3d12-packaged-final\\UserData\"",
+                      "-abslog=\"G:\\GENESIS\\EVIDENCE\\CORE006_G\\d3d12-packaged-final\\runtime.log\"",
+                      "-GenesisLabEvidence=\"G:\\GENESIS\\EVIDENCE\\CORE006_G\\d3d12-packaged-final\"",
+                      "-d3d12",
+                      "-windowed",
+                      "-ResX=1280",
+                      "-ResY=720",
+                      "-ForceRes",
+                      "-GN001Graphite"
+                  ],
+    "exit_code":  0,
+    "started_utc":  "2027-01-01T12:32:55.6256396Z",
+    "ended_utc":  "2027-01-01T12:35:37.4827924Z",
+    "c_free_bytes":  37462028288,
+    "g_free_bytes":  505591906304
+}

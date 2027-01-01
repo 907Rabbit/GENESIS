@@ -1,4 +1,4 @@
-﻿#include "GenesisOpenWorldBuilder.h"
+#include "GenesisOpenWorldBuilder.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
@@ -10,6 +10,8 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "ProceduralMeshComponent.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 
 namespace GenesisOpenWorld
 {
@@ -121,7 +123,11 @@ struct FStreamState
     int32 InsulationCount = 0;
     int32 PurifiedWaterCount = 0;
     int32 SelectedRecipe = 0;
+    // CORE-006-G: 0 = Simplified (default), 1 = Disabled.
+    bool bSurvivalDisabled = false;
+    int32 RecoveryCount = 0;
 };
+
 
 FStreamState GStream;
 
@@ -2940,7 +2946,7 @@ double GetStamina() { return GStream.Stamina; }
 double GetEnergyReserve() { return GStream.EnergyReserve; }
 double GetMaxStamina() { return MaxStaminaValue; }
 double GetMaxEnergyReserve() { return MaxEnergyValue; }
-bool IsEnergyDepleted() { return GStream.EnergyReserve <= 0.001; }
+bool IsEnergyDepleted() { return !GStream.bSurvivalDisabled && GStream.EnergyReserve <= 0.001; }
 
 void SetStamina(double Value) { GStream.Stamina = FMath::Clamp(Value, 0.0, MaxStaminaValue); }
 void SetEnergyReserve(double Value) { GStream.EnergyReserve = FMath::Clamp(Value, 0.0, MaxEnergyValue); }
@@ -2961,7 +2967,7 @@ void RestoreVitalsToFull()
     GStream.SelectedRecipe = 0;
 }
 
-bool CanSprint() { return GStream.Stamina > 0.001 && GStream.EnergyReserve > 0.001; }
+bool CanSprint() { return GStream.bSurvivalDisabled || (GStream.Stamina > 0.001 && GStream.EnergyReserve > 0.001); }
 
 double GetMovementSpeedScale()
 {
@@ -2970,6 +2976,12 @@ double GetMovementSpeedScale()
 
 void UpdateStaminaAndEnergy(double DeltaSeconds, bool bSprinting, bool bMoving, const FVector& PlayerLocationCm, bool bFrozen)
 {
+    if (GStream.bSurvivalDisabled)
+    {
+        GStream.Stamina = MaxStaminaValue;
+        GStream.EnergyReserve = MaxEnergyValue;
+        return;
+    }
     if (bFrozen || DeltaSeconds <= 0.0) return;
     const double Dt = FMath::Min(DeltaSeconds, 0.25);
     const bool bSprintActive = bSprinting && bMoving && CanSprint();
@@ -3058,6 +3070,12 @@ FString GetEnvironmentStateName(const FVector& PlayerLocationCm)
 
 void UpdateEnvironment(double DeltaSeconds, const FVector& PlayerLocationCm, bool bFrozen)
 {
+    if (GStream.bSurvivalDisabled)
+    {
+        GStream.Warmth = MaxEnvironmentValue;
+        GStream.Hydration = MaxEnvironmentValue;
+        return;
+    }
     if (bFrozen || DeltaSeconds <= 0.0) return;
     const double Dt = FMath::Min(DeltaSeconds, 0.25);
     GStream.SurvivalClockSeconds += Dt;
@@ -3092,6 +3110,10 @@ void UpdateEnvironment(double DeltaSeconds, const FVector& PlayerLocationCm, boo
 
 FString GetEnvironmentSummary(const FVector& PlayerLocationCm)
 {
+    if (GStream.bSurvivalDisabled)
+    {
+        return TEXT("SURVIVAL DISABLED");
+    }
     const FString State = GetEnvironmentStateName(PlayerLocationCm);
     FString Warning;
     if (GStream.Warmth < 40.0) Warning += TEXT("   COLD");
@@ -3208,5 +3230,75 @@ FString GetWorkbenchSummary(const FVector& LocationCm)
         Recipe, GStream.InsulationCount, GStream.PurifiedWaterCount,
         IsWaterRecipeUnlocked() ? TEXT("") : TEXT("   WATER RECIPE LOCKED"));
 }
+
+
+
+
+bool IsSurvivalDisabled() { return GStream.bSurvivalDisabled; }
+const TCHAR* GetSurvivalModeName() { return GStream.bSurvivalDisabled ? TEXT("DISABLED") : TEXT("SIMPLIFIED"); }
+
+void SetSurvivalDisabled(bool bDisabled)
+{
+    GStream.bSurvivalDisabled = bDisabled;
+    if (bDisabled)
+    {
+        GStream.Stamina = 100.0;
+        GStream.EnergyReserve = 100.0;
+        GStream.Warmth = 100.0;
+        GStream.Hydration = 100.0;
+    }
+}
+
+bool ToggleSurvivalMode()
+{
+    SetSurvivalDisabled(!GStream.bSurvivalDisabled);
+    return SaveSurvivalSettings();
+}
+
+FString SurvivalSettingsPath()
+{
+    return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("GenesisSurvivalSettings.sav"));
+}
+
+bool SaveSurvivalSettings()
+{
+    const FString Data = GStream.bSurvivalDisabled ? TEXT("survival_mode disabled\n") : TEXT("survival_mode simplified\n");
+    return FFileHelper::SaveStringToFile(Data, *SurvivalSettingsPath());
+}
+
+bool LoadSurvivalSettings()
+{
+    FString Data;
+    if (!FFileHelper::LoadFileToString(Data, *SurvivalSettingsPath()))
+    {
+        GStream.bSurvivalDisabled = false;
+        return false;
+    }
+    GStream.bSurvivalDisabled = Data.Contains(TEXT("disabled"));
+    if (GStream.bSurvivalDisabled) SetSurvivalDisabled(true);
+    return true;
+}
+
+bool IsPlayerIncapacitated()
+{
+    if (GStream.bSurvivalDisabled) return false;
+    const bool bEnergyGone = GStream.EnergyReserve <= 0.001;
+    const bool bWarmthGone = GStream.Warmth <= 0.001;
+    const bool bWaterGone = GStream.Hydration <= 0.001;
+    return bEnergyGone && (bWarmthGone || bWaterGone);
+}
+
+void RecoverPlayerAtLab01()
+{
+    // Restore only the survival meters. Inventory, drops, depleted nodes, workbench and discoveries stay.
+    GStream.Stamina = 100.0;
+    GStream.EnergyReserve = 100.0;
+    GStream.Warmth = 100.0;
+    GStream.Hydration = 100.0;
+    GStream.CellRechargeCredit = 0.0;
+    ++GStream.RecoveryCount;
+}
+
+int32 GetRecoveryCount() { return GStream.RecoveryCount; }
 
 } // namespace GenesisOpenWorld

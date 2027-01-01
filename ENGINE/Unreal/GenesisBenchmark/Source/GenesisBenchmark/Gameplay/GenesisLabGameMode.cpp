@@ -1,4 +1,4 @@
-﻿#include "GenesisLabGameMode.h"
+#include "GenesisLabGameMode.h"
 #include "GenesisLabCharacter.h"
 #include "GenesisLabDualShock3.h"
 #include "GenesisLabHUD.h"
@@ -99,6 +99,8 @@ void AGenesisLabGameMode::BeginPlay()
         IFileManager::Get().MakeDirectory(*EvidencePath, true);
         SavePath = FPaths::Combine(EvidencePath, TEXT("QualificationExperiment.gnl"));
     }
+    // CORE-006-G: survival mode persists in GenesisSurvivalSettings.sav. Missing file means Simplified.
+    GenesisOpenWorld::LoadSurvivalSettings();
     Host = GetWorld()->SpawnActor<AGenesisSimulationHost>();
     if (Host)
     {
@@ -178,6 +180,32 @@ void AGenesisLabGameMode::Tick(float DeltaSeconds)
             GenesisOpenWorld::UpdateStaminaAndEnergy(DeltaSeconds, bSprinting, bMoving, Pawn->GetActorLocation(), bFrozen);
             // CORE-006-E: explicit survival clock. [L] only changes the visual sun and does not drive this clock.
             GenesisOpenWorld::UpdateEnvironment(DeltaSeconds, Pawn->GetActorLocation(), bFrozen);
+            // CORE-006-G: Simplified only. Incapacitated when energy is depleted and warmth or hydration is 0.
+            // Recovery returns the player to the Lab 01 entry and restores meters. Saved progress is not rewritten.
+            if (!bFrozen && GenesisOpenWorld::IsPlayerIncapacitated())
+            {
+                const FString ProgressPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("GenesisExplorationProgress.sav"));
+                FString SavedBefore;
+                const bool bHadSave = FFileHelper::LoadFileToString(SavedBefore, *ProgressPath);
+                GenesisOpenWorld::RecoverPlayerAtLab01();
+                if (LabPawn)
+                {
+                    LabPawn->GetCharacterMovement()->StopMovementImmediately();
+                    LabPawn->TeleportTo(StartView().GetLocation(), StartView().Rotator(), false, false);
+                    Player->SetControlRotation(StartView().Rotator());
+                    LabPawn->ApplySurvivalMovementSpeed();
+                }
+                FString SavedAfter;
+                const bool bStillSave = FFileHelper::LoadFileToString(SavedAfter, *ProgressPath);
+                if (bHadSave && (!bStillSave || SavedAfter != SavedBefore))
+                {
+                    Message = TEXT("Recovery warning: exploration save changed");
+                }
+                else
+                {
+                    Message = TEXT("Incapacitated. Recovered at Lab 01. Saved progress kept.");
+                }
+            }
             if (LabPawn) LabPawn->ApplySurvivalMovementSpeed();
             GenesisOpenWorld::UpdateTerrainStreaming(GetWorld(), Pawn->GetActorLocation());
             FString SurveyNote;
@@ -1020,4 +1048,10 @@ void AGenesisLabGameMode::SetSunCycleEnabled(bool bEnable)
     Message = bEnable
         ? TEXT("Visual-only grayscale sun cycle ON [L] (authoritative CORE time unaffected)")
         : TEXT("Visual-only grayscale sun cycle OFF [L]");
+}
+
+void AGenesisLabGameMode::ToggleSurvivalMode()
+{
+    GenesisOpenWorld::ToggleSurvivalMode();
+    Message = FString::Printf(TEXT("Survival mode: %s [F3]"), GenesisOpenWorld::GetSurvivalModeName());
 }

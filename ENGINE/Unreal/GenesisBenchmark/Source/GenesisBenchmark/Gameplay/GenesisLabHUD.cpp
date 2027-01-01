@@ -1,4 +1,4 @@
-﻿#include "GenesisLabHUD.h"
+#include "GenesisLabHUD.h"
 #include "GenesisLabGameMode.h"
 #include "GenesisOpenWorldBuilder.h"
 #include "Engine/Canvas.h"
@@ -421,7 +421,7 @@ void AGenesisLabHUD::DrawHUD()
             TEXT("OPEN WORLD NAV     : [T/Tab] Waypoint  [U] Next Undiscovered  [G] Survey Map  [Enter/H] Fast Travel"),
             TEXT("FIELD RESEARCH     : [J] Survey Log  [K] Collect/Load Specimen or Resource  [C] Catalog  [B] Survey Progress"),
             TEXT("INVENTORY          : [I] Inventory  [Y] Select/Recipe  [O] Drop One  [K] Recover or Workbench"),
-            TEXT("VISUALS & SAVE     : [V] Atmosphere  [L] Sun Cycle  [F2] Perf/Quality  [F6/F7] Save/Load"),
+            TEXT("VISUALS & SAVE     : [V] Atmosphere  [L] Sun Cycle  [F2] Perf/Quality  [F3] Survival Mode  [F6/F7] Save/Load"),
             TEXT("MENU / HELP        : [Esc] Pause Menu  [F1] Controls Reference"),
         };
         for (int32 i = 0; i < UE_ARRAY_COUNT(HelpLines); ++i)

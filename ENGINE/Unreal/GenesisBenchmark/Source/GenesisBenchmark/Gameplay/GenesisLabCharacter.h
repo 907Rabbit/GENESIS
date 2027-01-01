@@ -45,6 +45,7 @@ private:
     void CycleAtmosphere();
     void ToggleSurveyMap();
     void ToggleGraphicsPreset();
+    void ToggleSurvivalMode();
     void FastTravelToWaypoint();
     void ToggleSurveyLog();
     void SaveExplorationProgress();

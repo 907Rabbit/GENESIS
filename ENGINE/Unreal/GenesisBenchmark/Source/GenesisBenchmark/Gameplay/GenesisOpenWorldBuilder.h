@@ -163,6 +163,18 @@ FString GetNearestUncollectedSpecimenSummary(const FVector& LocationCm);
     void SetWorkbenchRepaired(bool bRepaired);
     void SetInsulationCount(int32 Count);
     void SetPurifiedWaterCount(int32 Count);
+
+    // CORE-006-G: survival settings, incapacitation and Lab 01 recovery.
+    bool IsSurvivalDisabled();
+    const TCHAR* GetSurvivalModeName();
+    void SetSurvivalDisabled(bool bDisabled);
+    bool ToggleSurvivalMode();
+    bool SaveSurvivalSettings();
+    bool LoadSurvivalSettings();
+    bool IsPlayerIncapacitated();
+    void RecoverPlayerAtLab01();
+    int32 GetRecoveryCount();
+
     void CycleWorkbenchRecipe();
     bool TryUseWorkbench(FString& OutDetail);
     FString GetWorkbenchSummary(const FVector& PlayerLocationCm);

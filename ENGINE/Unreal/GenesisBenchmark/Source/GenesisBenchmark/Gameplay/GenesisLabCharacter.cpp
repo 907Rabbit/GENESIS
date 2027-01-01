@@ -64,6 +64,7 @@ void AGenesisLabCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindAction(TEXT("LabAtmosphere"), IE_Pressed, this, &AGenesisLabCharacter::CycleAtmosphere);
     Input->BindAction(TEXT("LabMap"), IE_Pressed, this, &AGenesisLabCharacter::ToggleSurveyMap);
     Input->BindAction(TEXT("LabGraphicsPreset"), IE_Pressed, this, &AGenesisLabCharacter::ToggleGraphicsPreset);
+    Input->BindAction(TEXT("LabSurvivalMode"), IE_Pressed, this, &AGenesisLabCharacter::ToggleSurvivalMode);
     Input->BindAction(TEXT("LabFastTravel"), IE_Pressed, this, &AGenesisLabCharacter::FastTravelToWaypoint);
     Input->BindAction(TEXT("LabSurveyLog"), IE_Pressed, this, &AGenesisLabCharacter::ToggleSurveyLog);
     Input->BindAction(TEXT("LabSaveExploration"), IE_Pressed, this, &AGenesisLabCharacter::SaveExplorationProgress);
@@ -122,6 +123,7 @@ void AGenesisLabCharacter::CycleAtmosphere() { if (CanNavigate()) Lab()->CycleAt
 void AGenesisLabCharacter::ToggleSurveyMap() { if (CanNavigate()) Lab()->ToggleSurveyMap(); }
 
 void AGenesisLabCharacter::ToggleGraphicsPreset() { if (CanNavigate()) Lab()->ToggleGraphicsPreset(); }
+void AGenesisLabCharacter::ToggleSurvivalMode() { if (auto* Mode = Lab()) Mode->ToggleSurvivalMode(); }
 void AGenesisLabCharacter::FastTravelToWaypoint() { if (CanNavigate()) Lab()->FastTravelToWaypoint(); }
 
 void AGenesisLabCharacter::ToggleSurveyLog() { if (CanNavigate()) Lab()->ToggleSurveyLog(); }
