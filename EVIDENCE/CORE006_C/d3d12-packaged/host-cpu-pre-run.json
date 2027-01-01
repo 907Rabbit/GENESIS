@@ -1,0 +1,10 @@
+{
+    "timestamp_local":  "2026-12-31T23:38:31.3023072-09:00",
+    "attempt":  11,
+    "status":  "QUIET",
+    "total_cpu_mean_pct":  24.76,
+    "total_cpu_max_pct":  55.9,
+    "llama_server_pid":  26208,
+    "llama_server_present":  true,
+    "llama_server_cpu_delta_10s":  -295186.688
+}

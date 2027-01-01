@@ -1417,7 +1417,107 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         }
         break;
     case 83:
+        {
+            const FString ExplorationSavePath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("GenesisExplorationProgress.sav"));
+            const FString SavedSurvival = GenesisOpenWorld::GetInventoryStateSignature();
+            const int32 SavedDepleted = GenesisOpenWorld::GetDepletedResourceNodeCount();
+            const int32 SpecBefore = GetCollectedSpecimenCount();
+            const int32 MeasuredBefore = GetMeasuredSpecimenCount();
+            const FVector PosBefore = Pawn->GetActorLocation();
+            const bool bSaved = SaveExplorationProgress();
+            FString SavedText;
+            FFileHelper::LoadFileToString(SavedText, *ExplorationSavePath);
+            const bool bVersioned = SavedText.Contains(TEXT("v2 ")) && SavedText.Contains(TEXT("survival 1"));
+
+            FString DropDetail;
+            const bool bMutated = GenesisOpenWorld::DropSelectedInventoryResource(Pawn->GetActorLocation(), DropDetail);
+            const FString MutatedSurvival = GenesisOpenWorld::GetInventoryStateSignature();
+            const bool bLoaded = LoadExplorationProgress();
+            const FString RestoredSurvival = GenesisOpenWorld::GetInventoryStateSignature();
+            const bool bRoundTrip = bSaved && bVersioned && bMutated && MutatedSurvival != SavedSurvival && bLoaded
+                && RestoredSurvival == SavedSurvival
+                && GenesisOpenWorld::GetDepletedResourceNodeCount() == SavedDepleted
+                && FVector::Dist(PosBefore, Pawn->GetActorLocation()) < 10.0
+                && GetCollectedSpecimenCount() == SpecBefore && GetMeasuredSpecimenCount() == MeasuredBefore;
+
+            const FVector LegacyPos = Pawn->GetActorLocation();
+            const FString Legacy = FString::Printf(TEXT("v1 %.3f %.3f %.3f %.3f %d %d %u %u %u %d\n"),
+                LegacyPos.X, LegacyPos.Y, LegacyPos.Z, Player->GetControlRotation().Yaw, 0, 0,
+                GenesisOpenWorld::GetDiscoveredSitesMask(), GenesisOpenWorld::GetLoggedTerminalsMask(),
+                GenesisOpenWorld::GetCollectedSpecimensMask(), GenesisOpenWorld::GetCarriedSpecimenIndex());
+            const bool bLegacyWritten = FFileHelper::SaveStringToFile(Legacy, *ExplorationSavePath);
+            const bool bLegacyLoaded = LoadExplorationProgress();
+            const bool bLegacyDefaults = bLegacyWritten && bLegacyLoaded
+                && GenesisOpenWorld::GetInventoryCount(0) == 0 && GenesisOpenWorld::GetInventoryCount(1) == 0 && GenesisOpenWorld::GetInventoryCount(2) == 0
+                && GenesisOpenWorld::GetDroppedPileCount() == 0 && GenesisOpenWorld::GetDepletedResourceNodeCount() == 0
+                && GenesisOpenWorld::GetCarriedResourceMassKg() <= 0.001
+                && GetCollectedSpecimenCount() == SpecBefore && GetMeasuredSpecimenCount() == MeasuredBefore;
+
+            const bool bVersionedRestoredFile = FFileHelper::SaveStringToFile(SavedText, *ExplorationSavePath);
+            const bool bVersionedReloaded = LoadExplorationProgress();
+            const bool bRestoredAgain = bVersionedRestoredFile && bVersionedReloaded && GenesisOpenWorld::GetInventoryStateSignature() == SavedSurvival;
+
+            QualificationTrace += FString::Printf(TEXT("SurvivalRoundTrip saved=%d versioned=%d mutated=%d loaded=%d saved_sig=[%s] mutated_sig=[%s] restored_sig=[%s] depleted=%d round_trip=%d\n"),
+                bSaved ? 1 : 0, bVersioned ? 1 : 0, bMutated ? 1 : 0, bLoaded ? 1 : 0,
+                *SavedSurvival, *MutatedSurvival, *RestoredSurvival, SavedDepleted, bRoundTrip ? 1 : 0);
+            QualificationTrace += FString::Printf(TEXT("SurvivalLegacy written=%d loaded=%d defaults=%d restored_versioned=%d sig=[%s] specimens=%d/%d measured=%d\n"),
+                bLegacyWritten ? 1 : 0, bLegacyLoaded ? 1 : 0, bLegacyDefaults ? 1 : 0, bRestoredAgain ? 1 : 0,
+                *GenesisOpenWorld::GetInventoryStateSignature(), GetCollectedSpecimenCount(), GetTotalSpecimenCount(), GetMeasuredSpecimenCount());
+            if (!CheckQualification(bRoundTrip && bRestoredAgain, TEXT("CORE-006-C exploration save/load round trip preserves inventory, dropped items and depleted nodes"))) return;
+            if (!CheckQualification(bLegacyDefaults, TEXT("CORE-006-C CORE-005 exploration save loads with default survival values"))) return;
+            Next();
+        }
+        break;
+    case 84:
+        {
+            const FString ExplorationSavePath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("GenesisExplorationProgress.sav"));
+            const FString CorePath = FPaths::Combine(EvidencePath, TEXT("QualificationExperiment.gnl"));
+            const FString CorePathAlt = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Lab/Experiment.gnl"));
+            auto HashFile = [](const FString& Path) -> FString
+            {
+                TArray<uint8> Bytes;
+                if (!FFileHelper::LoadFileToArray(Bytes, *Path)) return TEXT("ABSENT");
+                return FString::Printf(TEXT("%d:%u"), Bytes.Num(), FCrc::MemCrc32(Bytes.GetData(), Bytes.Num()));
+            };
+            const FString CoreBefore = HashFile(CorePath);
+            const FString CoreAltBefore = HashFile(CorePathAlt);
+            const FString BeforeMalformed = GenesisOpenWorld::GetInventoryStateSignature();
+            const FVector PosBefore = Pawn->GetActorLocation();
+            const int32 SpecBefore = GetCollectedSpecimenCount();
+            const int32 MeasuredBefore = GetMeasuredSpecimenCount();
+            const bool bNonDefault = GenesisOpenWorld::GetDepletedResourceNodeCount() > 0
+                || GenesisOpenWorld::GetDroppedPileCount() > 0
+                || GenesisOpenWorld::GetCarriedResourceMassKg() > 0.001;
+            const FString Malformed = FString::Printf(TEXT("v2 %.3f %.3f %.3f %.3f %d %d %u %u %u %d survival 1 -1 0 0 0 0 0\n"),
+                PosBefore.X, PosBefore.Y, PosBefore.Z, Player->GetControlRotation().Yaw, 0, 0,
+                GenesisOpenWorld::GetDiscoveredSitesMask(), GenesisOpenWorld::GetLoggedTerminalsMask(),
+                GenesisOpenWorld::GetCollectedSpecimensMask(), GenesisOpenWorld::GetCarriedSpecimenIndex());
+            const bool bMalformedWritten = FFileHelper::SaveStringToFile(Malformed, *ExplorationSavePath);
+            const bool bMalformedLoaded = LoadExplorationProgress();
+            const FString AfterMalformed = GenesisOpenWorld::GetInventoryStateSignature();
+            const bool bRejected = bMalformedWritten && !bMalformedLoaded && bNonDefault
+                && BeforeMalformed == AfterMalformed
+                && FVector::Dist(PosBefore, Pawn->GetActorLocation()) < 1.0
+                && GetCollectedSpecimenCount() == SpecBefore && GetMeasuredSpecimenCount() == MeasuredBefore;
+            const FString CoreAfter = HashFile(CorePath);
+            const FString CoreAltAfter = HashFile(CorePathAlt);
+            const bool bCoreSeparate = CoreBefore == CoreAfter && CoreAltBefore == CoreAltAfter
+                && !ExplorationSavePath.Equals(CorePath) && !ExplorationSavePath.Equals(CorePathAlt);
+
+            SetInventoryOpen(true);
+            Capture(TEXT("43-world-survival-save"));
+            QualificationTrace += FString::Printf(TEXT("SurvivalMalformed written=%d loaded=%d rejected=%d non_default=%d before=[%s] after=[%s] core=%s->%s core_alt=%s->%s separate=%d\n"),
+                bMalformedWritten ? 1 : 0, bMalformedLoaded ? 1 : 0, bRejected ? 1 : 0, bNonDefault ? 1 : 0,
+                *BeforeMalformed, *AfterMalformed, *CoreBefore, *CoreAfter, *CoreAltBefore, *CoreAltAfter, bCoreSeparate ? 1 : 0);
+            if (!CheckQualification(bRejected, TEXT("CORE-006-C malformed survival data is rejected without changing current state"))) return;
+            if (!CheckQualification(bCoreSeparate, TEXT("CORE-006-C authoritative CORE saves stay separate from exploration saves"))) return;
+            Next();
+        }
+        break;
+    case 85:
+        SetInventoryOpen(false);
         SetAtmospherePreset(0);
+
 
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
@@ -1432,7 +1532,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 84:
+    case 86:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

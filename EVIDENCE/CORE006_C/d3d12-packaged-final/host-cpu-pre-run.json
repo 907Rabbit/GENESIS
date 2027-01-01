@@ -1,0 +1,12 @@
+{
+    "timestamp_local":  "2026-12-31T23:46:34.9557544-09:00",
+    "attempt":  13,
+    "status":  "CONTAMINATED",
+    "total_cpu_mean_pct":  79.6,
+    "total_cpu_max_pct":  82.33,
+    "llama_server_pid_before":  26208,
+    "llama_server_pid":  26208,
+    "llama_server_present":  true,
+    "llama_server_cpu_delta_10s":  119.516,
+    "llama_pid_stable":  true
+}

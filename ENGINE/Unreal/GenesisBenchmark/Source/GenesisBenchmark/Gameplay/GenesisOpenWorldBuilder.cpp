@@ -2513,4 +2513,191 @@ FString GetInventoryStateSignature()
         GStream.DroppedPiles.Num(), GStream.DepletedResourceNodes.Num(), CarriedMassKg(), GStream.SelectedInventoryKind);
 }
 
+
+namespace
+{
+bool ParseStrictInt64(const FString& Text, int64& Out)
+{
+    if (Text.IsEmpty()) return false;
+    int32 Index = 0;
+    if (Text[0] == TCHAR('-') || Text[0] == TCHAR('+')) Index = 1;
+    if (Index >= Text.Len()) return false;
+    for (; Index < Text.Len(); ++Index)
+    {
+        if (!FChar::IsDigit(Text[Index])) return false;
+    }
+    Out = FCString::Atoi64(*Text);
+    return true;
+}
+
+bool ParseStrictDouble(const FString& Text, double& Out)
+{
+    if (Text.IsEmpty()) return false;
+    bool bDigit = false;
+    bool bDot = false;
+    for (int32 Index = 0; Index < Text.Len(); ++Index)
+    {
+        const TCHAR C = Text[Index];
+        if (Index == 0 && (C == TCHAR('-') || C == TCHAR('+'))) continue;
+        if (C == TCHAR('.'))
+        {
+            if (bDot) return false;
+            bDot = true;
+            continue;
+        }
+        if (!FChar::IsDigit(C)) return false;
+        bDigit = true;
+    }
+    if (!bDigit) return false;
+    Out = FCString::Atod(*Text);
+    return FMath::IsFinite(Out);
+}
+
+void ClearDroppedPiles()
+{
+    for (FStreamState::FDroppedResourcePile& Pile : GStream.DroppedPiles)
+    {
+        if (AActor* Visual = Pile.Visual.Get()) Visual->Destroy();
+    }
+    GStream.DroppedPiles.Empty();
+}
+}
+
+FString ExportSurvivalSaveFragment()
+{
+    FString Out = FString::Printf(TEXT("survival 1 %d %d %d %d %u %d"),
+        GStream.ScrapMetalCount, GStream.StoneResourceCount, GStream.EnergyCellCount,
+        GStream.SelectedInventoryKind, 0u, GStream.DroppedPiles.Num());
+    uint32 Mask = 0;
+    for (int32 i = 0; i < UE_ARRAY_COUNT(ResourceNodes); ++i)
+    {
+        if (GStream.DepletedResourceNodes.Contains(i)) Mask |= (1u << i);
+    }
+    Out = FString::Printf(TEXT("survival 1 %d %d %d %d %u %d"),
+        GStream.ScrapMetalCount, GStream.StoneResourceCount, GStream.EnergyCellCount,
+        GStream.SelectedInventoryKind, Mask, GStream.DroppedPiles.Num());
+    for (const FStreamState::FDroppedResourcePile& Pile : GStream.DroppedPiles)
+    {
+        Out += FString::Printf(TEXT(" %d %d %.3f %.3f %.3f"), Pile.Kind, Pile.Count, Pile.Location.X, Pile.Location.Y, Pile.Location.Z);
+    }
+    return Out;
+}
+
+bool ValidateSurvivalSaveFragment(const TArray<FString>& Tokens, int32 StartIndex, int32& OutConsumed, FString& OutError)
+{
+    OutConsumed = 0;
+    if (StartIndex < 0 || StartIndex + 7 > Tokens.Num() || Tokens[StartIndex] != TEXT("survival"))
+    {
+        OutError = TEXT("missing survival block");
+        return false;
+    }
+    int64 Version = 0, Scrap = 0, Stone = 0, Cells = 0, Selected = 0, Mask = 0, Piles = 0;
+    if (!ParseStrictInt64(Tokens[StartIndex + 1], Version) || Version != 1)
+    {
+        OutError = TEXT("unsupported survival version");
+        return false;
+    }
+    if (!ParseStrictInt64(Tokens[StartIndex + 2], Scrap) || !ParseStrictInt64(Tokens[StartIndex + 3], Stone) ||
+        !ParseStrictInt64(Tokens[StartIndex + 4], Cells) || !ParseStrictInt64(Tokens[StartIndex + 5], Selected) ||
+        !ParseStrictInt64(Tokens[StartIndex + 6], Mask) || !ParseStrictInt64(Tokens[StartIndex + 7], Piles))
+    {
+        OutError = TEXT("survival counts are not integers");
+        return false;
+    }
+    if (Scrap < 0 || Stone < 0 || Cells < 0 || Scrap > 1000 || Stone > 1000 || Cells > 1000)
+    {
+        OutError = TEXT("inventory count out of range");
+        return false;
+    }
+    if (Selected < 0 || Selected > 2)
+    {
+        OutError = TEXT("selected stack out of range");
+        return false;
+    }
+    const uint32 AllowedMask = (UE_ARRAY_COUNT(ResourceNodes) >= 32) ? 0xffffffffu : ((1u << UE_ARRAY_COUNT(ResourceNodes)) - 1u);
+    if (Mask < 0 || static_cast<uint64>(Mask) > AllowedMask)
+    {
+        OutError = TEXT("depleted node mask out of range");
+        return false;
+    }
+    if (Piles < 0 || Piles > 64)
+    {
+        OutError = TEXT("dropped pile count out of range");
+        return false;
+    }
+    const double Mass = Scrap * ResourceUnitMassKg[0] + Stone * ResourceUnitMassKg[1] + Cells * ResourceUnitMassKg[2];
+    if (Mass > CarryCapacityKg + 0.001)
+    {
+        OutError = TEXT("inventory exceeds carrying mass");
+        return false;
+    }
+    int32 Cursor = StartIndex + 8;
+    for (int64 i = 0; i < Piles; ++i)
+    {
+        if (Cursor + 4 >= Tokens.Num())
+        {
+            OutError = TEXT("dropped pile truncated");
+            return false;
+        }
+        int64 Kind = 0, Count = 0;
+        double X = 0, Y = 0, Z = 0;
+        if (!ParseStrictInt64(Tokens[Cursor], Kind) || !ParseStrictInt64(Tokens[Cursor + 1], Count) ||
+            !ParseStrictDouble(Tokens[Cursor + 2], X) || !ParseStrictDouble(Tokens[Cursor + 3], Y) || !ParseStrictDouble(Tokens[Cursor + 4], Z))
+        {
+            OutError = TEXT("dropped pile is malformed");
+            return false;
+        }
+        if (Kind < 0 || Kind > 2 || Count <= 0 || Count > 1000)
+        {
+            OutError = TEXT("dropped pile contents out of range");
+            return false;
+        }
+        Cursor += 5;
+    }
+    if (Cursor != Tokens.Num())
+    {
+        OutError = TEXT("unexpected trailing survival data");
+        return false;
+    }
+    OutConsumed = Cursor - StartIndex;
+    return true;
+}
+
+void ApplySurvivalSaveFragment(const TArray<FString>& Tokens, int32 StartIndex)
+{
+    ClearDroppedPiles();
+    GStream.ScrapMetalCount = FCString::Atoi(*Tokens[StartIndex + 2]);
+    GStream.StoneResourceCount = FCString::Atoi(*Tokens[StartIndex + 3]);
+    GStream.EnergyCellCount = FCString::Atoi(*Tokens[StartIndex + 4]);
+    GStream.SelectedInventoryKind = FCString::Atoi(*Tokens[StartIndex + 5]);
+    const uint32 Mask = static_cast<uint32>(FCString::Atoi64(*Tokens[StartIndex + 6]));
+    GStream.DepletedResourceNodes.Empty();
+    for (int32 i = 0; i < UE_ARRAY_COUNT(ResourceNodes); ++i)
+    {
+        if (Mask & (1u << i)) GStream.DepletedResourceNodes.Add(i);
+    }
+    const int32 Piles = FCString::Atoi(*Tokens[StartIndex + 7]);
+    int32 Cursor = StartIndex + 8;
+    for (int32 i = 0; i < Piles; ++i)
+    {
+        FStreamState::FDroppedResourcePile Pile;
+        Pile.Kind = FCString::Atoi(*Tokens[Cursor]);
+        Pile.Count = FCString::Atoi(*Tokens[Cursor + 1]);
+        Pile.Location = FVector(FCString::Atod(*Tokens[Cursor + 2]), FCString::Atod(*Tokens[Cursor + 3]), FCString::Atod(*Tokens[Cursor + 4]));
+        GStream.DroppedPiles.Add(Pile);
+        RefreshDroppedVisual(GStream.DroppedPiles.Last());
+        Cursor += 5;
+    }
+}
+
+void ApplyDefaultSurvivalState()
+{
+    ClearDroppedPiles();
+    GStream.ScrapMetalCount = 0;
+    GStream.StoneResourceCount = 0;
+    GStream.EnergyCellCount = 0;
+    GStream.SelectedInventoryKind = 0;
+    GStream.DepletedResourceNodes.Empty();
+}
+
 } // namespace GenesisOpenWorld

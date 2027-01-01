@@ -117,5 +117,12 @@ FString GetNearestUncollectedSpecimenSummary(const FVector& LocationCm);
     bool DropSelectedInventoryResource(const FVector& PlayerLocationCm, FString& OutDetail);
     bool TryRecoverNearestDroppedResource(const FVector& PlayerLocationCm, FString& OutDetail);
     FString GetInventoryStateSignature();
+
+    // CORE-006-C: versioned survival data for F6/F7 exploration saves.
+    FString ExportSurvivalSaveFragment();
+    bool ValidateSurvivalSaveFragment(const TArray<FString>& Tokens, int32 StartIndex, int32& OutConsumed, FString& OutError);
+    void ApplySurvivalSaveFragment(const TArray<FString>& Tokens, int32 StartIndex);
+    void ApplyDefaultSurvivalState();
 }
+
 

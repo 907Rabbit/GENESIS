@@ -767,10 +767,12 @@ bool AGenesisLabGameMode::SaveExplorationProgress()
     if (!Pawn || !PC) return false;
     const FVector P = Pawn->GetActorLocation();
     const double Yaw = PC->GetControlRotation().Yaw;
-    const FString Data = FString::Printf(TEXT("v1 %.3f %.3f %.3f %.3f %d %d %u %u %u %d\n"),
+    // CORE-006-C: v2 exploration save appends versioned survival data. Authoritative CORE saves stay separate.
+    const FString Data = FString::Printf(TEXT("v2 %.3f %.3f %.3f %.3f %d %d %u %u %u %d %s\n"),
         P.X, P.Y, P.Z, Yaw, ActiveWaypointIndex, AtmospherePreset,
         GenesisOpenWorld::GetDiscoveredSitesMask(), GenesisOpenWorld::GetLoggedTerminalsMask(),
-        GenesisOpenWorld::GetCollectedSpecimensMask(), GenesisOpenWorld::GetCarriedSpecimenIndex());
+        GenesisOpenWorld::GetCollectedSpecimensMask(), GenesisOpenWorld::GetCarriedSpecimenIndex(),
+        *GenesisOpenWorld::ExportSurvivalSaveFragment());
     const FString Path = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("GenesisExplorationProgress.sav"));
     const bool bOk = FFileHelper::SaveStringToFile(Data, *Path);
     Message = bOk ? TEXT("Exploration progress saved [F6] (authoritative physics separate)") : TEXT("Failed to save exploration progress");
@@ -791,7 +793,35 @@ bool AGenesisLabGameMode::LoadExplorationProgress()
     }
     TArray<FString> Tok;
     Data.TrimStartAndEnd().ParseIntoArrayWS(Tok);
-    if (Tok.Num() < 9 || Tok[0] != TEXT("v1")) return false;
+    const bool bLegacy = Tok.Num() >= 1 && Tok[0] == TEXT("v1");
+    const bool bCurrent = Tok.Num() >= 1 && Tok[0] == TEXT("v2");
+    if ((!bLegacy && !bCurrent) || Tok.Num() < 9)
+    {
+        Message = TEXT("Exploration save rejected: unrecognized format");
+        return false;
+    }
+    if (bLegacy && Tok.Num() > 11)
+    {
+        Message = TEXT("Exploration save rejected: unexpected legacy data");
+        return false;
+    }
+    if (bCurrent && Tok.Num() < 11)
+    {
+        Message = TEXT("Exploration save rejected: incomplete v2 save");
+        return false;
+    }
+    int32 SurvivalStart = INDEX_NONE;
+    int32 SurvivalConsumed = 0;
+    if (bCurrent)
+    {
+        SurvivalStart = 11;
+        FString SurvivalError;
+        if (!GenesisOpenWorld::ValidateSurvivalSaveFragment(Tok, SurvivalStart, SurvivalConsumed, SurvivalError))
+        {
+            Message = FString::Printf(TEXT("Exploration save rejected: %s"), *SurvivalError);
+            return false;
+        }
+    }
     const FVector P(FCString::Atod(*Tok[1]), FCString::Atod(*Tok[2]), FCString::Atod(*Tok[3]));
     const double Yaw = FCString::Atod(*Tok[4]);
     const int32 Wp = FCString::Atoi(*Tok[5]);
@@ -804,6 +834,15 @@ bool AGenesisLabGameMode::LoadExplorationProgress()
         const uint32 SpecMask = static_cast<uint32>(FCString::Atoi64(*Tok[9]));
         const int32 CarriedIdx = FCString::Atoi(*Tok[10]);
         GenesisOpenWorld::RestoreSpecimenState(SpecMask, CarriedIdx);
+    }
+    if (bLegacy)
+    {
+        // CORE-005 exploration saves have no survival block. Load them with default survival values.
+        GenesisOpenWorld::ApplyDefaultSurvivalState();
+    }
+    else
+    {
+        GenesisOpenWorld::ApplySurvivalSaveFragment(Tok, SurvivalStart);
     }
     GenesisOpenWorld::UpdateTerrainStreaming(GetWorld(), P);
     Pawn->SetActorLocation(P, false, nullptr, ETeleportType::TeleportPhysics);
