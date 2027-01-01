@@ -954,12 +954,60 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             Capture(TEXT("31-world-gantry-drydock"));
             QualificationTrace += FString::Printf(TEXT("GantryDrydock pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d\n"),
                 Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount());
-            if (!CheckQualification(Region == TEXT("GANTRY DRYDOCK SLIP") && GetDiscoveredSiteCount() == GetTotalSiteCount() && bSpec11,
+            if (!CheckQualification(Region == TEXT("GANTRY DRYDOCK SLIP") && GetDiscoveredSiteCount() >= 19 && bSpec11,
                 TEXT("CORE-005-S Gantry Drydock Slip (19/19 sites) & Specimen #11"))) return;
             Next();
         }
         break;
     case 60:
+        // CORE-005-T: survey progress summary [B], Site #20 GRAPHITE GEARWORKS HALL, Specimen #12
+        {
+            FString Detail;
+            const bool bAudit = AuditInputBindings(Pawn, Detail);
+            bool bProgressOnB = false;
+            for (const FInputActionKeyMapping& M : GetDefault<UInputSettings>()->GetActionMappings())
+            {
+                if (M.ActionName == FName(TEXT("LabSurveyProgress")) && M.Key == EKeys::B) bProgressOnB = true;
+            }
+            QualificationTrace += FString::Printf(TEXT("InputBindingAudit %s progress_B=%d\n"), *Detail, bProgressOnB ? 1 : 0);
+            if (!CheckQualification(bAudit && bProgressOnB,
+                TEXT("CORE-005-T binding audit still passes and survey progress is mapped to [B]"))) return;
+        }
+        SetSurveyProgressOpen(true);
+        if (!CheckQualification(IsSurveyProgressOpen() && !IsSpecimenCatalogOpen(),
+            TEXT("CORE-005-T [B] survey progress summary opens and closes the specimen catalog"))) return;
+        SetWaypointIndex(18);
+        {
+            const bool bNextUndisc = SelectNextUndiscoveredWaypoint();
+            if (!CheckQualification(bNextUndisc && GetActiveWaypointIndex() == 19,
+                TEXT("CORE-005-T [U] next-undiscovered waypoint selects GRAPHITE GEARWORKS HALL"))) return;
+        }
+        SetSurveyProgressOpen(false);
+        SetWaypointIndex(19);
+        Pawn->SetActorLocation(FVector(-36000.0, 19680.0, 800.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(6.0, 90.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 61:
+        if (StageTime < 0.85)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Region = GetPlayerRegion(Pos);
+            const bool bSpec12 = CollectOrLoadSpecimen();
+            Capture(TEXT("32-world-gearworks-hall"));
+            QualificationTrace += FString::Printf(TEXT("GearworksHall pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d\n"),
+                Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount());
+            if (!CheckQualification(Region == TEXT("GRAPHITE GEARWORKS HALL") && GetDiscoveredSiteCount() == GetTotalSiteCount() && bSpec12,
+                TEXT("CORE-005-T Graphite Gearworks Hall (20/20 sites) & Specimen #12"))) return;
+            Next();
+        }
+        break;
+    case 62:
         SetAtmospherePreset(0);
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
@@ -974,7 +1022,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 61:
+    case 63:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();

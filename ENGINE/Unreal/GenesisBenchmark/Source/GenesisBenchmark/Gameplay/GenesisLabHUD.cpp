@@ -98,7 +98,7 @@ void AGenesisLabHUD::DrawHUD()
     const float Bottom = H - 86 * S;
     Ink(L, Bottom, 1040, 59, .015f, .94f);
     Text(Mode->GetMessage(), L + 13 * S, Bottom + 8 * S, 1.f, .96f, Regular);
-    Text(TEXT("Q Spawn   M Mass   E/R2 Select   F/R1 Impulse   P/Start Pause   [L] Sun Cycle   Esc/Select Controls"),
+    Text(TEXT("Q Spawn   M Mass   E/R2 Select   F/R1 Impulse   P/Start Pause   [L] Sun Cycle   [B] Progress   Esc/Select Controls"),
         L + 13 * S, Bottom + 34 * S, .87f, .72f, Regular);
 
     const float Right = W - 333 * S;
@@ -218,6 +218,7 @@ void AGenesisLabHUD::DrawHUD()
             if (Mode->GetTotalSiteCount() >= 17) DrawRoute(8, 16);
             if (Mode->GetTotalSiteCount() >= 18) DrawRoute(14, 17);
             if (Mode->GetTotalSiteCount() >= 19) DrawRoute(6, 18);
+            if (Mode->GetTotalSiteCount() >= 20) DrawRoute(12, 19);
         }
         const int32 TotalSites = Mode->GetTotalSiteCount();
         const int32 WpIdx = Mode->GetActiveWaypointIndex();
@@ -275,8 +276,37 @@ void AGenesisLabHUD::DrawHUD()
                 i + 1, *GenesisOpenWorld::GetSpecimenNameByIndex(i), GenesisOpenWorld::GetSpecimenMassByIndex(i), *Status),
                 Cx + 20 * S, Cy + (54.f + i * 34.f) * S, .82f, bMeas ? .96f : (bCol ? .78f : .48f), Regular);
         }
-        Text(TEXT("Bring collected specimens [K] to Lab 01 or Field Pad 02 to measure on the authoritative rail."),
+        Text(TEXT("Bring collected specimens [K] to Lab 01 or Field Pad 02 to measure on the authoritative rail.  [B] Survey Progress"),
             Cx + 16 * S, Cy + (Ch - 28.f) * S, .74f, .64f, Regular);
+    }
+
+    // CORE-005-T: Survey progress summary [B]
+    if (Mode->IsSurveyProgressOpen() && !Mode->IsMenuOpen())
+    {
+        const float Pw = 760.f, Ph = 560.f;
+        const float Px = (W - Pw * S) * 0.5f, Py = (H - Ph * S) * 0.5f;
+        Ink(Px, Py, Pw, Ph, .02f, .94f);
+        Ink(Px, Py, Pw, 2, .90f);
+        const int32 Sites = Mode->GetDiscoveredSiteCount();
+        const int32 SiteTotal = Mode->GetTotalSiteCount();
+        const int32 Specs = Mode->GetCollectedSpecimenCount();
+        const int32 SpecTotal = Mode->GetTotalSpecimenCount();
+        const bool bComplete = Sites == SiteTotal && Specs == SpecTotal && SiteTotal > 0;
+        Text(FString::Printf(TEXT("SURVEY PROGRESS   |   SITES %d/%d   |   SPECIMENS %d/%d   |   MEASURED %d   |   [B] CLOSE"),
+            Sites, SiteTotal, Specs, SpecTotal, Mode->GetMeasuredSpecimenCount()),
+            Px + 16 * S, Py + 12 * S, .82f, .96f, Regular);
+        Text(bComplete ? TEXT("SURVEY COMPLETE") : TEXT("SURVEY IN PROGRESS"),
+            Px + 16 * S, Py + 36 * S, .78f, bComplete ? .96f : .70f, Regular);
+        for (int32 i = 0; i < SiteTotal; ++i)
+        {
+            const bool bFound = Mode->IsSiteDiscovered(i);
+            const int32 Col = i / 10;
+            const int32 Row = i % 10;
+            Text(FString::Printf(TEXT("%02d  %-32s  %s"), i + 1, *Mode->GetSiteName(i), bFound ? TEXT("SURVEYED") : TEXT("UNSURVEYED")),
+                Px + (18.f + Col * 370.f) * S, Py + (68.f + Row * 28.f) * S, .68f, bFound ? .92f : .46f, Regular);
+        }
+        Text(FString::Printf(TEXT("Specimens collected %d/%d. Open the catalog with [C]."), Specs, SpecTotal),
+            Px + 16 * S, Py + (Ph - 28.f) * S, .72f, .64f, Regular);
     }
 
     // Graphite Controls Reference Overlay [F1]
@@ -292,7 +322,7 @@ void AGenesisLabHUD::DrawHUD()
             TEXT("LAB PHYSICS (CORE) : [1] Spawn/Remove  [2] Mass 1/2kg  [3] Impulse  [4] Save/Restore"),
             TEXT("SIM TIME CONTROL   : [Space] Play/Pause  [P] Step Tick  [R] Reset"),
             TEXT("OPEN WORLD NAV     : [T/Tab] Waypoint  [U] Next Undiscovered  [G] Survey Map  [Enter/H] Fast Travel"),
-            TEXT("FIELD RESEARCH     : [J] Survey Log  [K] Collect/Load Specimen  [C] Specimen Catalog"),
+            TEXT("FIELD RESEARCH     : [J] Survey Log  [K] Collect/Load Specimen  [C] Catalog  [B] Survey Progress"),
             TEXT("VISUALS & SAVE     : [V] Atmosphere  [L] Sun Cycle  [F2] Perf/Quality  [F6/F7] Save/Load"),
             TEXT("MENU / HELP        : [Esc] Pause Menu  [F1] Controls Reference"),
         };

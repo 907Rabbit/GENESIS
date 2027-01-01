@@ -72,6 +72,7 @@ void AGenesisLabCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindAction(TEXT("LabHelp"), IE_Pressed, this, &AGenesisLabCharacter::ToggleControlsHelp);
     Input->BindAction(TEXT("LabSunCycle"), IE_Pressed, this, &AGenesisLabCharacter::ToggleSunCycle);
     Input->BindAction(TEXT("LabNextUndiscovered"), IE_Pressed, this, &AGenesisLabCharacter::NextUndiscoveredWaypoint);
+    Input->BindAction(TEXT("LabSurveyProgress"), IE_Pressed, this, &AGenesisLabCharacter::ToggleSurveyProgress);
 }
 
 AGenesisLabGameMode* AGenesisLabCharacter::Lab() const { return GetWorld()->GetAuthGameMode<AGenesisLabGameMode>(); }
@@ -124,3 +125,4 @@ void AGenesisLabCharacter::ToggleControlsHelp() { if (CanNavigate()) Lab()->Togg
 void AGenesisLabCharacter::ToggleSunCycle() { if (CanNavigate()) Lab()->ToggleSunCycle(); }
 
 void AGenesisLabCharacter::NextUndiscoveredWaypoint() { if (CanNavigate()) Lab()->SelectNextUndiscoveredWaypoint(); }
+void AGenesisLabCharacter::ToggleSurveyProgress() { if (CanNavigate()) Lab()->ToggleSurveyProgress(); }

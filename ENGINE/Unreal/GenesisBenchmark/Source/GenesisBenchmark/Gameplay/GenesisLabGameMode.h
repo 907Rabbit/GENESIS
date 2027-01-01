@@ -100,6 +100,9 @@ public:
     void ToggleSpecimenCatalog();
     void SetSpecimenCatalogOpen(bool bOpen);
     bool IsSpecimenCatalogOpen() const { return bSpecimenCatalogOpen; }
+    void ToggleSurveyProgress();
+    void SetSurveyProgressOpen(bool bOpen);
+    bool IsSurveyProgressOpen() const { return bSurveyProgressOpen; }
     void ToggleControlsHelp();
     void SetControlsHelpOpen(bool bOpen);
     bool IsControlsHelpOpen() const { return bControlsHelpOpen; }
@@ -123,6 +126,7 @@ private:
     bool bSurveyLogOpen = false;
     bool bSpecimenCatalogOpen = false;
     bool bControlsHelpOpen = false;
+    bool bSurveyProgressOpen = false;
     bool bSunCycleEnabled = false;
     double SunCyclePhase = 0.0;
     double LastSunPitchDeg = -45.0;

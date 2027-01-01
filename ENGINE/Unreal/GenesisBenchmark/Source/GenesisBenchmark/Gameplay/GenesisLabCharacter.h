@@ -52,4 +52,5 @@ private:
     void ToggleControlsHelp();
     void ToggleSunCycle();
     void NextUndiscoveredWaypoint();
+    void ToggleSurveyProgress();
 };

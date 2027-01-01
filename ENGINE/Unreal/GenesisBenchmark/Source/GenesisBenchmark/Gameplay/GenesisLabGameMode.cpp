@@ -847,13 +847,19 @@ void AGenesisLabGameMode::ToggleSpecimenCatalog() { SetSpecimenCatalogOpen(!bSpe
 void AGenesisLabGameMode::SetSpecimenCatalogOpen(bool bOpen)
 {
     bSpecimenCatalogOpen = bOpen;
-    if (bOpen) { bControlsHelpOpen = false; bSurveyLogOpen = false; bSurveyMapOpen = false; }
+    if (bOpen) { bControlsHelpOpen = false; bSurveyProgressOpen = false; bSurveyLogOpen = false; bSurveyMapOpen = false; }
+}
+void AGenesisLabGameMode::ToggleSurveyProgress() { SetSurveyProgressOpen(!bSurveyProgressOpen); }
+void AGenesisLabGameMode::SetSurveyProgressOpen(bool bOpen)
+{
+    bSurveyProgressOpen = bOpen;
+    if (bOpen) { bSpecimenCatalogOpen = false; bControlsHelpOpen = false; bSurveyLogOpen = false; bSurveyMapOpen = false; }
 }
 void AGenesisLabGameMode::ToggleControlsHelp() { SetControlsHelpOpen(!bControlsHelpOpen); }
 void AGenesisLabGameMode::SetControlsHelpOpen(bool bOpen)
 {
     bControlsHelpOpen = bOpen;
-    if (bOpen) { bSpecimenCatalogOpen = false; bSurveyLogOpen = false; bSurveyMapOpen = false; }
+    if (bOpen) { bSpecimenCatalogOpen = false; bSurveyProgressOpen = false; bSurveyLogOpen = false; bSurveyMapOpen = false; }
 }
 int32 AGenesisLabGameMode::GetMeasuredSpecimenCount() const { return GenesisOpenWorld::GetMeasuredSpecimenCount(); }
 

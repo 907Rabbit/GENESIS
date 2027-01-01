@@ -48,6 +48,7 @@ constexpr FLandmark Landmarks[] = {
     { TEXT("MONOLITH PENDULUM ROTUNDA"), -26000.0, -22000.0, 3000.0 },
     { TEXT("SUBTERRANEAN CATWALK CONCOURSE"), 19500.0, 25500.0, 3000.0 },
     { TEXT("GANTRY DRYDOCK SLIP"), 33000.0, 9000.0, 3000.0 },
+    { TEXT("GRAPHITE GEARWORKS HALL"), -36000.0, 21000.0, 3000.0 },
 };
 
 struct FStreamState
@@ -471,6 +472,8 @@ double SampleTerrainHeightCm(double X, double Y)
         Z = FMath::Lerp(-600.0, Z, SmoothStep(1600.0, 3200.0, ConcD));
         const double DryD = FVector2D::Distance(FVector2D(X, Y), FVector2D(33000.0, 9000.0));
         Z = FMath::Lerp(300.0, Z, SmoothStep(1800.0, 3400.0, DryD));
+        const double GearD = FVector2D::Distance(FVector2D(X, Y), FVector2D(-36000.0, 21000.0));
+        Z = FMath::Lerp(800.0, Z, SmoothStep(1800.0, 3400.0, GearD));
         if (Y > 19600.0 && Y < 31200.0)
         {
             const double CondDx = FMath::Abs(X - (-2200.0));
@@ -1449,6 +1452,49 @@ void BuildOpenWorld(
         SpawnLabel(World, {Dx - 1500.0, Dy + 1000.0, Dz + 420.0}, {0, 90, 0}, TEXT("GANTRY DRYDOCK SLIP  /  +3.0 M"), 20.f);
     }
 
+
+    // 8f11. CORE-005-T: Site #20 GRAPHITE GEARWORKS HALL (-36000, +21000, Z = +800 cm) - Gear train machine hall (HISM-batched)
+    {
+        const double Gx = -36000.0, Gy = 21000.0, Gz = 800.0;
+        SpawnBox(World, Cube, {Gx, Gy, Gz - 22.0}, {4200, 3000, 44}, Concrete);
+        SpawnBox(World, Cube, {Gx - 2000.0, Gy + 200.0, Gz + 520.0}, {80, 2500, 1040}, Stone);
+        SpawnBox(World, Cube, {Gx + 2000.0, Gy + 200.0, Gz + 520.0}, {80, 2500, 1040}, Stone);
+        SpawnBox(World, Cube, {Gx, Gy + 1450.0, Gz + 620.0}, {4080, 80, 1240}, Stone);
+        for (int32 i = -2; i <= 2; ++i)
+        {
+            SpawnBox(World, Cube, {Gx + i * 780.0, Gy + 200.0, Gz + 1280.0}, {70, 2500, 70}, Steel);
+        }
+        SpawnBox(World, Cube, {Gx, Gy + 350.0, Gz + 40.0}, {1800, 1100, 80}, Steel);
+        const double HubX = Gx - 280.0, HubY = Gy + 280.0, HubZ = Gz + 520.0;
+        SpawnBox(World, Cube, {HubX, HubY, HubZ}, {220, 90, 220}, Steel);
+        for (int32 t = 0; t < 12; ++t)
+        {
+            const double Ang = FMath::DegreesToRadians(t * 30.0);
+            const double Rx = FMath::Cos(Ang);
+            const double Rz = FMath::Sin(Ang);
+            SpawnBox(World, Cube, {HubX + Rx * 430.0, HubY, HubZ + Rz * 430.0}, {150, 70, 90}, Steel, true, FRotator(FMath::RadiansToDegrees(Ang), 0.0, 0.0));
+            SpawnBox(World, Cube, {HubX + Rx * 250.0, HubY, HubZ + Rz * 250.0}, {280, 46, 36}, Concrete, true, FRotator(FMath::RadiansToDegrees(Ang), 0.0, 0.0));
+        }
+        const double SmX = Gx + 620.0, SmZ = Gz + 360.0;
+        SpawnBox(World, Cube, {SmX, HubY, SmZ}, {140, 80, 140}, Steel);
+        for (int32 t = 0; t < 8; ++t)
+        {
+            const double Ang = FMath::DegreesToRadians(t * 45.0 + 22.5);
+            const double Rx = FMath::Cos(Ang);
+            const double Rz = FMath::Sin(Ang);
+            SpawnBox(World, Cube, {SmX + Rx * 250.0, HubY, SmZ + Rz * 250.0}, {110, 64, 70}, Steel, true, FRotator(FMath::RadiansToDegrees(Ang), 0.0, 0.0));
+        }
+        SpawnBox(World, Cube, {Gx - 1200.0, Gy + 900.0, Gz + 700.0}, {90, 90, 1200}, Steel);
+        SpawnBox(World, Cube, {Gx + 1300.0, Gy + 900.0, Gz + 700.0}, {90, 90, 1200}, Steel);
+        SpawnBox(World, Cube, {Gx + 50.0, Gy + 900.0, Gz + 1240.0}, {2600, 80, 80}, Steel);
+        SpawnBox(World, Cube, {Gx - 700.0, Gy + 900.0, Gz + 980.0}, {70, 70, 520}, Steel);
+        SpawnBox(World, Cube, {Gx + 280.0, Gy - 700.0, Gz + 42.0}, {60, 60, 84}, Steel);
+        SpawnBox(World, Cube, {Gx + 280.0, Gy - 700.0, Gz + 100.0}, {36, 36, 36}, Concrete, true, FRotator(0, 45.0, 0));
+        SpawnLabel(World, {Gx + 280.0, Gy - 700.0, Gz + 145.0}, {0, -90, 0}, TEXT("SPECIMEN 12: GEARWORKS PINION (1 KG) [K]"), 10.f);
+        SpawnLamp(World, {Gx, Gy + 200.0, Gz + 1100.0}, 2400.f, 2.8f);
+        SpawnLabel(World, {Gx - 900.0, Gy - 900.0, Gz + 280.0}, {0, -90, 0}, TEXT("GRAPHITE GEARWORKS HALL  /  +8.0 M"), 20.f);
+    }
+
     // 8g. CORE-005-I: 10 Discoverable Scientific Survey Terminals (all HISM-batched) & Ambient Graphite Dust Weather
     {
         for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
@@ -1624,6 +1670,7 @@ FVector GetFastTravelLocationCm(int32 SiteIndex)
     case 16: return FVector(-26750.0, -22000.0, 1800.0 + 100.0); // MONOLITH PENDULUM ROTUNDA
     case 17: return FVector(18800.0, 25500.0, -600.0 + 100.0); // SUBTERRANEAN CATWALK CONCOURSE
     case 18: return FVector(33000.0, 7900.0, 300.0 + 100.0); // GANTRY DRYDOCK SLIP
+    case 19: return FVector(-36000.0, 19850.0, 800.0 + 100.0); // GRAPHITE GEARWORKS HALL
     default: return FVector(-335.0, -180.0, 94.0);
     }
 }
@@ -1650,6 +1697,7 @@ constexpr const TCHAR* SurveyLogBodies[] = {
     TEXT("LOG 17 / MONOLITH PENDULUM ROTUNDA: Octagonal SW metrology pavilion housing a 14 m suspended steel calibration pendulum and 1 kg reference mass."),
     TEXT("LOG 18 / SUBTERRANEAN CATWALK CONCOURSE: Sunken NE concourse with twin parallel elevated steel catwalks beneath rhythmic overhead acoustic ribs and a 2 kg inertial slug."),
     TEXT("LOG 19 / GANTRY DRYDOCK SLIP: East shipyard drydock with a stepped hull cradle, twin lattice gantry towers and an overhead crane beam carrying a 2 kg keel block."),
+    TEXT("LOG 20 / GRAPHITE GEARWORKS HALL: Northwest machine hall with a large drive gear, a meshing pinion, overhead pipe runs and a 1 kg gearworks pinion."),
 };
 } // namespace
 
@@ -1743,6 +1791,7 @@ constexpr FFieldSpecimen FieldSpecimens[] = {
     { TEXT("PENDULUM CALIBRATION MASS"), -26420.0, -22000.0, 1.0 },
     { TEXT("CONCOURSE INERTIAL SLUG"), 19200.0, 25500.0, 2.0 },
     { TEXT("DRYDOCK KEEL BLOCK"), 32700.0, 10000.0, 2.0 },
+    { TEXT("GEARWORKS PINION"), -35720.0, 20300.0, 1.0 },
 };
 } // namespace
 
