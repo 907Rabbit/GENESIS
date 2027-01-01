@@ -98,7 +98,7 @@ void AGenesisLabHUD::DrawHUD()
     const float Bottom = H - 86 * S;
     Ink(L, Bottom, 1040, 59, .015f, .94f);
     Text(Mode->GetMessage(), L + 13 * S, Bottom + 8 * S, 1.f, .96f, Regular);
-    Text(TEXT("Q Spawn   M Mass   E/R2 Select   F/R1 Impulse   P/Start Pause   Lab 01 & Field Pad 02 Active   Esc/Select Controls"),
+    Text(TEXT("Q Spawn   M Mass   E/R2 Select   F/R1 Impulse   P/Start Pause   [L] Sun Cycle   Esc/Select Controls"),
         L + 13 * S, Bottom + 34 * S, .87f, .72f, Regular);
 
     const float Right = W - 333 * S;
@@ -217,6 +217,7 @@ void AGenesisLabHUD::DrawHUD()
             if (Mode->GetTotalSiteCount() >= 16) DrawRoute(11, 15);
             if (Mode->GetTotalSiteCount() >= 17) DrawRoute(8, 16);
             if (Mode->GetTotalSiteCount() >= 18) DrawRoute(14, 17);
+            if (Mode->GetTotalSiteCount() >= 19) DrawRoute(6, 18);
         }
         const int32 TotalSites = Mode->GetTotalSiteCount();
         const int32 WpIdx = Mode->GetActiveWaypointIndex();
@@ -292,7 +293,7 @@ void AGenesisLabHUD::DrawHUD()
             TEXT("SIM TIME CONTROL   : [Space] Play/Pause  [P] Step Tick  [R] Reset"),
             TEXT("OPEN WORLD NAV     : [T/Tab] Waypoint  [U] Next Undiscovered  [G] Survey Map  [Enter/H] Fast Travel"),
             TEXT("FIELD RESEARCH     : [J] Survey Log  [K] Collect/Load Specimen  [C] Specimen Catalog"),
-            TEXT("VISUALS & SAVE     : [V] Atmosphere  [N] Sun Cycle  [F2] Perf/Quality  [F6/F7] Save/Load"),
+            TEXT("VISUALS & SAVE     : [V] Atmosphere  [L] Sun Cycle  [F2] Perf/Quality  [F6/F7] Save/Load"),
             TEXT("MENU / HELP        : [Esc] Pause Menu  [F1] Controls Reference"),
         };
         for (int32 i = 0; i < UE_ARRAY_COUNT(HelpLines); ++i)

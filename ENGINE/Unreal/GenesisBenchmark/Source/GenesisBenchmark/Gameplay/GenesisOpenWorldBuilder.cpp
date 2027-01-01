@@ -47,6 +47,7 @@ constexpr FLandmark Landmarks[] = {
     { TEXT("CANTILEVER ARCHIVE CITADEL"), 22000.0, -19500.0, 3200.0 },
     { TEXT("MONOLITH PENDULUM ROTUNDA"), -26000.0, -22000.0, 3000.0 },
     { TEXT("SUBTERRANEAN CATWALK CONCOURSE"), 19500.0, 25500.0, 3000.0 },
+    { TEXT("GANTRY DRYDOCK SLIP"), 33000.0, 9000.0, 3000.0 },
 };
 
 struct FStreamState
@@ -468,6 +469,8 @@ double SampleTerrainHeightCm(double X, double Y)
         Z = FMath::Lerp(1800.0, Z, SmoothStep(1400.0, 2800.0, PendD));
         const double ConcD = FVector2D::Distance(FVector2D(X, Y), FVector2D(19500.0, 25500.0));
         Z = FMath::Lerp(-600.0, Z, SmoothStep(1600.0, 3200.0, ConcD));
+        const double DryD = FVector2D::Distance(FVector2D(X, Y), FVector2D(33000.0, 9000.0));
+        Z = FMath::Lerp(300.0, Z, SmoothStep(1800.0, 3400.0, DryD));
         if (Y > 19600.0 && Y < 31200.0)
         {
             const double CondDx = FMath::Abs(X - (-2200.0));
@@ -1397,6 +1400,55 @@ void BuildOpenWorld(
         SpawnLabel(World, {Kx + 900.0, Ky, Kz + 520.0}, {0, 180, 0}, TEXT("SUBTERRANEAN CATWALK CONCOURSE  /  -6.0 M"), 20.f);
     }
 
+    // 8f10. CORE-005-S: Site #19 GANTRY DRYDOCK SLIP (+33000, +9000, Z = +300 cm) - Shipyard gantry & hull cradle (HISM-batched)
+    {
+        const double Dx = 33000.0, Dy = 9000.0, Dz = 300.0;
+        // Drydock floor slab with a recessed central slip channel
+        SpawnBox(World, Cube, {Dx, Dy, Dz - 22}, {4600, 3200, 44}, Concrete);
+        SpawnBox(World, Cube, {Dx, Dy, Dz - 60.0}, {4000, 900, 40}, Stone);
+        // Stepped hull cradle: curved-profile keel blocks rising toward both sides of the slip
+        for (int32 i = -3; i <= 3; ++i)
+        {
+            const double Bx = Dx + i * 520.0;
+            SpawnBox(World, Cube, {Bx, Dy, Dz + 30.0}, {160, 260, 60}, Steel);
+            for (int32 Side = -1; Side <= 1; Side += 2)
+            {
+                SpawnBox(World, Cube, {Bx, Dy + Side * 330.0, Dz + 70.0}, {150, 200, 140}, Stone);
+                SpawnBox(World, Cube, {Bx, Dy + Side * 560.0, Dz + 150.0}, {150, 220, 300}, Stone);
+            }
+        }
+        // Hull rib arcs suggested by angled steel frames over the cradle
+        for (int32 i = -2; i <= 2; ++i)
+        {
+            const double Bx = Dx + i * 780.0;
+            SpawnBox(World, Cube, {Bx, Dy - 760.0, Dz + 520.0}, {60, 60, 760}, Steel, true, FRotator(0, 0, 22.0));
+            SpawnBox(World, Cube, {Bx, Dy + 760.0, Dz + 520.0}, {60, 60, 760}, Steel, true, FRotator(0, 0, -22.0));
+        }
+        // Twin gantry towers flanking the slip, lattice cross-braced
+        for (int32 Side = -1; Side <= 1; Side += 2)
+        {
+            const double Ty = Dy + Side * 1350.0;
+            for (int32 End = -1; End <= 1; End += 2)
+            {
+                SpawnBox(World, Cube, {Dx + End * 1900.0, Ty, Dz + 1100.0}, {180, 180, 2200}, Stone);
+            }
+            for (int32 k = 0; k < 5; ++k)
+            {
+                SpawnBox(World, Cube, {Dx - 1500.0 + k * 750.0, Ty, Dz + 500.0 + k * 300.0}, {900, 40, 40}, Steel, true, FRotator(0, 0, (k % 2 == 0) ? 24.0 : -24.0));
+            }
+        }
+        // Overhead gantry crane beam spanning the slip, with a hanging hoist block
+        SpawnBox(World, Cube, {Dx, Dy, Dz + 2150.0}, {4200, 260, 160}, Steel);
+        SpawnBox(World, Cube, {Dx + 600.0, Dy, Dz + 1700.0}, {30, 30, 800}, Steel);
+        SpawnBox(World, Cube, {Dx + 600.0, Dy, Dz + 1260.0}, {160, 160, 120}, Steel);
+        // Specimen #11 plinth on the north dock edge
+        SpawnBox(World, Cube, {Dx - 300.0, Dy + 1000.0, Dz + 42.0}, {60, 60, 84}, Steel);
+        SpawnBox(World, Cube, {Dx - 300.0, Dy + 1000.0, Dz + 100.0}, {36, 36, 36}, Concrete, true, FRotator(0, 45.0, 0));
+        SpawnLabel(World, {Dx - 300.0, Dy + 1000.0, Dz + 145.0}, {0, 90, 0}, TEXT("SPECIMEN 11: DRYDOCK KEEL BLOCK (2 KG) [K]"), 10.f);
+        SpawnLamp(World, {Dx, Dy, Dz + 1900.0}, 2600.f, 3.0f);
+        SpawnLabel(World, {Dx - 1500.0, Dy + 1000.0, Dz + 420.0}, {0, 90, 0}, TEXT("GANTRY DRYDOCK SLIP  /  +3.0 M"), 20.f);
+    }
+
     // 8g. CORE-005-I: 10 Discoverable Scientific Survey Terminals (all HISM-batched) & Ambient Graphite Dust Weather
     {
         for (int32 i = 0; i < UE_ARRAY_COUNT(Landmarks); ++i)
@@ -1571,6 +1623,7 @@ FVector GetFastTravelLocationCm(int32 SiteIndex)
     case 15: return FVector(21200.0, -19500.0, 2600.0 + 100.0); // CANTILEVER ARCHIVE CITADEL
     case 16: return FVector(-26750.0, -22000.0, 1800.0 + 100.0); // MONOLITH PENDULUM ROTUNDA
     case 17: return FVector(18800.0, 25500.0, -600.0 + 100.0); // SUBTERRANEAN CATWALK CONCOURSE
+    case 18: return FVector(33000.0, 7900.0, 300.0 + 100.0); // GANTRY DRYDOCK SLIP
     default: return FVector(-335.0, -180.0, 94.0);
     }
 }
@@ -1596,6 +1649,7 @@ constexpr const TCHAR* SurveyLogBodies[] = {
     TEXT("LOG 16 / CANTILEVER ARCHIVE CITADEL: Twin-tower SE brutalist megastructure joined by a 36 m suspended steel sky-catwalk and 2 kg calibration weight."),
     TEXT("LOG 17 / MONOLITH PENDULUM ROTUNDA: Octagonal SW metrology pavilion housing a 14 m suspended steel calibration pendulum and 1 kg reference mass."),
     TEXT("LOG 18 / SUBTERRANEAN CATWALK CONCOURSE: Sunken NE concourse with twin parallel elevated steel catwalks beneath rhythmic overhead acoustic ribs and a 2 kg inertial slug."),
+    TEXT("LOG 19 / GANTRY DRYDOCK SLIP: East shipyard drydock with a stepped hull cradle, twin lattice gantry towers and an overhead crane beam carrying a 2 kg keel block."),
 };
 } // namespace
 
@@ -1688,6 +1742,7 @@ constexpr FFieldSpecimen FieldSpecimens[] = {
     { TEXT("CITADEL CALIBRATION WEIGHT"), 22350.0, -19500.0, 2.0 },
     { TEXT("PENDULUM CALIBRATION MASS"), -26420.0, -22000.0, 1.0 },
     { TEXT("CONCOURSE INERTIAL SLUG"), 19200.0, 25500.0, 2.0 },
+    { TEXT("DRYDOCK KEEL BLOCK"), 32700.0, 10000.0, 2.0 },
 };
 } // namespace
 

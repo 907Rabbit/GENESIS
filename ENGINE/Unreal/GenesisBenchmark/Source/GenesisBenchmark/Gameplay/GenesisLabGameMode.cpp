@@ -862,6 +862,6 @@ void AGenesisLabGameMode::SetSunCycleEnabled(bool bEnable)
 {
     bSunCycleEnabled = bEnable;
     Message = bEnable
-        ? TEXT("Visual-only grayscale sun cycle ON [N] (authoritative CORE time unaffected)")
-        : TEXT("Visual-only grayscale sun cycle OFF [N]");
+        ? TEXT("Visual-only grayscale sun cycle ON [L] (authoritative CORE time unaffected)")
+        : TEXT("Visual-only grayscale sun cycle OFF [L]");
 }

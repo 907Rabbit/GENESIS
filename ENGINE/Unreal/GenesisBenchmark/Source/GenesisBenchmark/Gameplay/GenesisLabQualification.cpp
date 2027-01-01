@@ -1,4 +1,4 @@
-﻿#include "GenesisLabGameMode.h"
+#include "GenesisLabGameMode.h"
 #include "GenesisLabCharacter.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -8,6 +8,64 @@
 #include "Misc/Paths.h"
 #include "RHI.h"
 #include "UnrealClient.h"
+#include "Components/InputComponent.h"
+#include "GameFramework/InputSettings.h"
+#include "GameFramework/PlayerInput.h"
+
+// CORE-005-S: input binding audit. Enumerates the live action mappings (DefaultInput.ini as loaded by UInputSettings)
+// and the action bindings actually registered on the possessed character's input component.
+static bool AuditInputBindings(APawn* InPawn, FString& OutDetail)
+{
+    const UInputSettings* Settings = GetDefault<UInputSettings>();
+    const TArray<FInputActionKeyMapping>& Mappings = Settings->GetActionMappings();
+    const UInputComponent* IC = InPawn ? InPawn->InputComponent : nullptr;
+    TSet<FName> BoundActions;
+    if (IC)
+    {
+        for (int32 i = 0; i < IC->GetNumActionBindings(); ++i)
+        {
+            BoundActions.Add(IC->GetActionBinding(i).GetActionName());
+        }
+    }
+    TSet<FName> MappedActions;
+    TMap<FKey, TSet<FName>> KeyActions;
+    for (const FInputActionKeyMapping& M : Mappings)
+    {
+        MappedActions.Add(M.ActionName);
+        KeyActions.FindOrAdd(M.Key).Add(M.ActionName);
+    }
+    TArray<FString> Unbound;
+    for (const FName& A : MappedActions)
+    {
+        if (!BoundActions.Contains(A)) Unbound.Add(A.ToString());
+    }
+    TArray<FString> Conflicts;
+    int32 AllowedShared = 0;
+    for (const auto& Pair : KeyActions)
+    {
+        if (Pair.Value.Num() < 2) continue;
+        // Known contextual share: controller bottom face button is Jump in play and Exit only while the pause menu is open.
+        const bool bJumpExit = Pair.Value.Num() == 2 && Pair.Value.Contains(FName(TEXT("LabJump"))) && Pair.Value.Contains(FName(TEXT("LabExit")));
+        if (bJumpExit) { ++AllowedShared; continue; }
+        TArray<FString> Names;
+        for (const FName& A : Pair.Value) Names.Add(A.ToString());
+        Names.Sort();
+        Conflicts.Add(Pair.Key.ToString() + TEXT("=[") + FString::Join(Names, TEXT(",")) + TEXT("]"));
+    }
+    bool bSunOnL = false, bStepOnN = false, bSunOnN = false;
+    for (const FInputActionKeyMapping& M : Mappings)
+    {
+        if (M.ActionName == FName(TEXT("LabSunCycle")) && M.Key == EKeys::L) bSunOnL = true;
+        if (M.ActionName == FName(TEXT("LabSunCycle")) && M.Key == EKeys::N) bSunOnN = true;
+        if (M.ActionName == FName(TEXT("LabStep")) && M.Key == EKeys::N) bStepOnN = true;
+    }
+    Unbound.Sort();
+    Conflicts.Sort();
+    OutDetail = FString::Printf(TEXT("mapped_actions=%d bound_actions=%d input_component=%d unbound=%d [%s] key_conflicts=%d [%s] contextual_jump_exit_shares=%d sun_L=%d sun_N=%d step_N=%d"),
+        MappedActions.Num(), BoundActions.Num(), IC ? 1 : 0, Unbound.Num(), *FString::Join(Unbound, TEXT(",")),
+        Conflicts.Num(), *FString::Join(Conflicts, TEXT(",")), AllowedShared, bSunOnL ? 1 : 0, bSunOnN ? 1 : 0, bStepOnN ? 1 : 0);
+    return IC && MappedActions.Num() > 0 && Unbound.Num() == 0 && Conflicts.Num() == 0 && bSunOnL && !bSunOnN && bStepOnN;
+}
 
 void AGenesisLabGameMode::Capture(const TCHAR* Name)
 {
@@ -856,12 +914,52 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
             Capture(TEXT("30-world-catwalk-concourse"));
             QualificationTrace += FString::Printf(TEXT("CatwalkConcourse pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d\n"),
                 Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount());
-            if (!CheckQualification(Region == TEXT("SUBTERRANEAN CATWALK CONCOURSE") && GetDiscoveredSiteCount() == GetTotalSiteCount() && bSpec10,
+            if (!CheckQualification(Region == TEXT("SUBTERRANEAN CATWALK CONCOURSE") && GetDiscoveredSiteCount() >= 18 && bSpec10,
                 TEXT("CORE-005-R Subterranean Catwalk Concourse (18/18 sites), Specimen #10 & [U] next undiscovered waypoint"))) return;
             Next();
         }
         break;
     case 58:
+        // CORE-005-S: input binding audit, Site #19 GANTRY DRYDOCK SLIP, Specimen #11, sun cycle moved to [L]
+        {
+            FString Detail;
+            const bool bAudit = AuditInputBindings(Pawn, Detail);
+            QualificationTrace += FString::Printf(TEXT("InputBindingAudit %s\n"), *Detail);
+            UE_LOG(LogTemp, Display, TEXT("CORE005B_QUAL InputBindingAudit %s"), *Detail);
+            if (!CheckQualification(bAudit,
+                TEXT("CORE-005-S every mapped input action is bound, no key drives two actions, sun cycle on [L] and single-step on [N]"))) return;
+        }
+        SetWaypointIndex(17);
+        {
+            const bool bNextUndisc = SelectNextUndiscoveredWaypoint();
+            if (!CheckQualification(bNextUndisc && GetActiveWaypointIndex() == 18,
+                TEXT("CORE-005-S [U] next-undiscovered waypoint selects GANTRY DRYDOCK SLIP"))) return;
+        }
+        SetWaypointIndex(18);
+        Pawn->SetActorLocation(FVector(32380.0, 7660.0, 300.0 + 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+        Player->SetControlRotation(FRotator(8.0, 68.0, 0.0));
+        FirstPlayerPosition = Pawn->GetActorLocation();
+        Next();
+        break;
+    case 59:
+        if (StageTime < 0.85)
+        {
+            Pawn->MoveForward(1.f);
+            break;
+        }
+        {
+            const FVector Pos = Pawn->GetActorLocation();
+            const FString Region = GetPlayerRegion(Pos);
+            const bool bSpec11 = CollectOrLoadSpecimen();
+            Capture(TEXT("31-world-gantry-drydock"));
+            QualificationTrace += FString::Printf(TEXT("GantryDrydock pos=(%.1f,%.1f,%.1f) region=%s sites=%d/%d spec=%d/%d\n"),
+                Pos.X, Pos.Y, Pos.Z, *Region, GetDiscoveredSiteCount(), GetTotalSiteCount(), GetCollectedSpecimenCount(), GetTotalSpecimenCount());
+            if (!CheckQualification(Region == TEXT("GANTRY DRYDOCK SLIP") && GetDiscoveredSiteCount() == GetTotalSiteCount() && bSpec11,
+                TEXT("CORE-005-S Gantry Drydock Slip (19/19 sites) & Specimen #11"))) return;
+            Next();
+        }
+        break;
+    case 60:
         SetAtmospherePreset(0);
         if (!CheckQualification(ResetExperiment() && !IsLocationOutdoors(Pawn->GetActorLocation()) &&
             !Read().Entity && !GetSelection(),
@@ -876,7 +974,7 @@ void AGenesisLabGameMode::TickQualification(float DeltaSeconds)
         AimAtBody();
         Next();
         break;
-    case 59:
+    case 61:
         if (StageTime < 2.0) break;
         {
             const double Now = FPlatformTime::Seconds();
